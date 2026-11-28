@@ -38,6 +38,8 @@ const CHANNEL_ACCESS_KEYS: readonly string[] = [
 const EXPOSED_ONLY_PATHS: readonly (readonly string[])[] = [['schedule', 'failure_target']]
 const MCP_SECTION = 'mcp'
 const MODEL_DEFAULTS_SECTION = 'model_defaults'
+const MODELS_SECTION = 'models'
+const MODEL_TIERS_SECTION = 'model_tiers'
 const MCP_SERVERS_PATH: readonly string[] = [MCP_SECTION, 'servers']
 const MCP_SERVER_CLI_ONLY_KEYS: readonly string[] = ['transport', 'command', 'args', 'env', 'url']
 /** Anywhere in the tree. A write may drop one (the provider's own address and key variable take
@@ -107,6 +109,7 @@ export function cliOnlyChanges(body: ConfigTree, disk: ConfigTree): readonly str
     ...mcpServerChanges(body, disk),
     ...venueCredentialChanges(body, disk),
     ...endpointChanges(body, disk),
+    ...providerChanges(body, disk),
   ]
 }
 
@@ -234,8 +237,89 @@ function isProviderKeyVar(entry: ConfigTree, key: string, defaults: unknown): bo
     typeof provider === 'string' &&
     PROVIDER_KEY_VARS.get(provider) === entry[key] &&
     !hasEndpoint(entry) &&
-    !(provider === memberOf(defaults, 'provider') && hasEndpoint(defaults))
+    !(isTakingDefaults(entry, defaults) && hasEndpoint(defaults))
   )
+}
+
+/** A model's `provider` decides whether it takes `[model_defaults]`'s address (`connectionDefaults`
+ *  in the model resolver), so changing it, or the defaults' own, can start or stop that for an entry
+ *  whose key variable is unchanged: the key then goes to another address. The picker's switch passes:
+ *  it also sets the new provider's own variable, and the entry ends up on that provider's address. */
+function providerChanges(root: ConfigTree, disk: ConfigTree): readonly string[] {
+  const defaults = memberOf(root, MODEL_DEFAULTS_SECTION)
+
+  if (!hasEndpoint(defaults)) {
+    return []
+  }
+
+  const wasDefaults = memberOf(disk, MODEL_DEFAULTS_SECTION)
+  const paths = modelLists(root, disk).flatMap((list) =>
+    movedProviderPaths(list, { body: defaults, disk: wasDefaults })
+  )
+
+  return [...new Set(paths)]
+}
+
+interface ModelList {
+  readonly path: string
+  readonly entries: unknown
+  readonly was: unknown
+}
+
+/** Every list whose entries take `[model_defaults]`: `[[models]]` and each `[model_tiers]` chain. */
+function modelLists(root: ConfigTree, disk: ConfigTree): readonly ModelList[] {
+  const tiers = memberOf(root, MODEL_TIERS_SECTION)
+  const wasTiers = memberOf(disk, MODEL_TIERS_SECTION)
+  const tierLists = isPlainRecord(tiers)
+    ? Object.entries(tiers).map(([name, entries]) => ({
+        path: childPath(MODEL_TIERS_SECTION, name),
+        entries,
+        was: memberOf(wasTiers, name),
+      }))
+    : []
+
+  return [
+    {
+      path: MODELS_SECTION,
+      entries: memberOf(root, MODELS_SECTION),
+      was: memberOf(disk, MODELS_SECTION),
+    },
+    ...tierLists,
+  ]
+}
+
+function movedProviderPaths(
+  list: ModelList,
+  defaults: { readonly body: unknown; readonly disk: unknown }
+): readonly string[] {
+  if (!Array.isArray(list.entries)) {
+    return []
+  }
+
+  return list.entries.flatMap((entry: unknown, index) => {
+    const was = counterpartAt(list.was, entry, index)
+
+    if (
+      !(isPlainRecord(entry) && isPlainRecord(was)) ||
+      hasEndpoint(entry) ||
+      isTakingDefaults(entry, defaults.body) === isTakingDefaults(was, defaults.disk) ||
+      isProviderKeyVar(entry, PROVIDER_KEY_VAR, defaults.body)
+    ) {
+      return []
+    }
+
+    return [
+      entry.provider === was.provider
+        ? childPath(MODEL_DEFAULTS_SECTION, 'provider')
+        : childPath(childPath(list.path, index), 'provider'),
+    ]
+  })
+}
+
+/** Whether an entry's provider is the one whose address and router preferences `[model_defaults]`
+ *  holds, as in `connectionDefaults`. */
+function isTakingDefaults(entry: ConfigTree, defaults: unknown): boolean {
+  return entry.provider === undefined || entry.provider === memberOf(defaults, 'provider')
 }
 
 function hasEndpoint(value: unknown): boolean {
