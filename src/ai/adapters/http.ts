@@ -35,23 +35,13 @@ export async function openSseStream(
   const response = await fetchOrThrow(url, init)
 
   if (!response.ok) {
-    const body = unwrapOpenRouterBody(await readErrorBody(response))
-    const err = classifyHttpError(response.status, body)
-    const retryAfterMs = RETRY_AFTER_CODES.has(err.code)
-      ? parseRetryAfterMs(
-          response.headers.get('retry-after'),
-          (options.now ?? Date.now)(),
-          RETRY_MAX_DELAY_MS
-        )
-      : undefined
+    const body = await readErrorBody(response)
 
-    throw new LLMError(err.code, err.message, {
-      cause: err,
-      usage: REFUSED_USAGE,
-      usageSource: 'estimated',
-      ...(err.fallbackAllowed ? { fallbackAllowed: true } : {}),
-      ...(err.answeredByProvider ? { answeredByProvider: true } : {}),
-      ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+    throw toRefusalError({
+      status: response.status,
+      body,
+      retryAfter: response.headers.get('retry-after'),
+      nowMs: (options.now ?? Date.now)(),
     })
   }
 
@@ -60,6 +50,31 @@ export async function openSseStream(
   }
 
   return response.body
+}
+
+interface Refusal {
+  readonly status: number
+  readonly body: string
+  readonly retryAfter: string | null
+  readonly nowMs: number
+}
+
+// A request the provider answered with a refusal, as the chain's error: the verdict from the status
+// and the (unwrapped) body, and the Retry-After only where the code is one the chain waits on.
+export function toRefusalError(refusal: Refusal): LLMError {
+  const err = classifyHttpError(refusal.status, unwrapOpenRouterBody(refusal.body))
+  const retryAfterMs = RETRY_AFTER_CODES.has(err.code)
+    ? parseRetryAfterMs(refusal.retryAfter, refusal.nowMs, RETRY_MAX_DELAY_MS)
+    : undefined
+
+  return new LLMError(err.code, err.message, {
+    cause: err,
+    usage: REFUSED_USAGE,
+    usageSource: 'estimated',
+    ...(err.fallbackAllowed ? { fallbackAllowed: true } : {}),
+    ...(err.answeredByProvider ? { answeredByProvider: true } : {}),
+    ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
+  })
 }
 
 async function fetchOrThrow(url: string, init: RequestInit): Promise<Response> {

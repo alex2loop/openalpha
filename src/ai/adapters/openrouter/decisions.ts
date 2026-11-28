@@ -8,13 +8,23 @@ import type { ChainEntry, Transport } from '@/ai/types'
 import type { DecisionQueries, DecisionQuery, LLMRequest, LLMResponse } from '@/core/llm'
 import type { OnStreamEvent, TokenUsage } from '@/core/stream-events'
 import { resolveAuthHeaders } from '@/ai/adapters/auth-headers'
-import { classifyHttpError, classifyNetworkError } from '@/ai/adapters/errors'
+import { classifyNetworkError } from '@/ai/adapters/errors'
+import { toRefusalError } from '@/ai/adapters/http'
 import { resolveEndpointUrl } from '@/ai/adapters/runner'
 import { LLMError } from '@/core/errors'
-import { HttpRequestError, httpRequestWithSignal, parseRetryAfterMs } from '@/core/http-client'
-import { RETRY_MAX_DELAY_MS } from '@/core/utils/retry'
+import { HttpRequestError, httpRequestWithSignal } from '@/core/http-client'
 
 const DECISIONS_PATH = 'decisions'
+const FIRST_NON_SUCCESS_STATUS = 300
+const LAST_HTTP_STATUS = 599
+/** Every non-2xx status, so the client hands back the refusal's body instead of dropping it: the
+ *  chain's classifier reads the provider's wording (moderation, no endpoints, unknown model). */
+const ERROR_BODY_STATUSES: readonly number[] = Object.freeze(
+  Array.from(
+    { length: LAST_HTTP_STATUS - FIRST_NON_SUCCESS_STATUS + 1 },
+    (_, offset) => FIRST_NON_SUCCESS_STATUS + offset
+  )
+)
 /** Nothing is streamed and nothing is sampled, so the usage the router reports is all there is. */
 const NO_TOKENS: TokenUsage = Object.freeze({ input: 0, output: 0 })
 const USAGE = z.object({
@@ -70,8 +80,18 @@ async function post(
       method: 'POST',
       headers: { ...auth, 'content-type': 'application/json' },
       body: JSON.stringify(toBody(entry.model, asked)),
+      errorBodyStatuses: ERROR_BODY_STATUSES,
       signal: req.signal,
     })
+
+    if (response.status >= FIRST_NON_SUCCESS_STATUS) {
+      throw toRefusalError({
+        status: response.status,
+        body: response.text,
+        retryAfter: response.headers.get('retry-after'),
+        nowMs: Date.now(),
+      })
+    }
 
     return toReply(response.text)
   } catch (err: unknown) {
@@ -79,24 +99,11 @@ async function post(
   }
 }
 
-// The shared client reports every non-2xx and network failure as an HttpRequestError (a tool
-// error), which the provider chain cannot classify; an abort is not one and passes through.
+// A refusal comes back as a response (above), so what the shared client still throws is a network
+// failure (a tool error the provider chain cannot classify). The chain's own errors and an abort
+// are not HttpRequestErrors and pass through.
 function toChainError(err: unknown): unknown {
-  if (!(err instanceof HttpRequestError)) {
-    return err
-  }
-
-  if (err.status === undefined) {
-    return classifyNetworkError(err)
-  }
-
-  const retryAfterMs = parseRetryAfterMs(err.retryAfter, Date.now(), RETRY_MAX_DELAY_MS)
-
-  return classifyHttpError(
-    err.status,
-    err.message,
-    retryAfterMs === undefined ? undefined : { retryAfterMs }
-  )
+  return err instanceof HttpRequestError ? classifyNetworkError(err) : err
 }
 
 function toBody(model: string, asked: DecisionQueries): Record<string, unknown> {

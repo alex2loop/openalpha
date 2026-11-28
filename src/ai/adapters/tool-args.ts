@@ -1,5 +1,6 @@
 import type { Logger } from '@/core/logging/logger'
 import { formatErrForLog, scrubCredentials } from '@/core/security/credentials'
+import { isPlainRecord } from '@/core/utils/collections'
 
 const TOOL_ARGS_PREVIEW_CHARS = 80
 const TRAILING_COMMA_RE = /,\s*([}\]])$/
@@ -77,20 +78,21 @@ function advanceJsonScan(state: JsonScanState, char: string): boolean {
 }
 
 // Truncated JSON is repaired when it can be; otherwise the raw string is handed back to the model
-// as `{ raw }` so it sees its own malformed output and can self-correct on the next turn. Never
-// throws.
+// as `{ raw }` so it sees its own malformed output and can self-correct on the next turn. Parsed
+// arguments that are not an object are replayed in history verbatim and providers reject those, so
+// they fall back the same way (`null` means no arguments). Never throws.
 export function parseToolArgs(raw: string, logger: Logger, adapter: string): unknown {
   if (raw.length === 0) {
     return {}
   }
 
   try {
-    return JSON.parse(raw)
+    return toArgsObject(JSON.parse(raw), raw)
   } catch (err: unknown) {
     const repaired = repairJson(raw)
 
     if (repaired !== undefined) {
-      return repaired
+      return toArgsObject(repaired, raw)
     }
 
     logger.warn('adapter.tool_args_parse_failed', {
@@ -101,4 +103,12 @@ export function parseToolArgs(raw: string, logger: Logger, adapter: string): unk
 
     return { raw }
   }
+}
+
+function toArgsObject(parsed: unknown, raw: string): Record<string, unknown> {
+  if (isPlainRecord(parsed)) {
+    return parsed
+  }
+
+  return parsed === null ? {} : { raw }
 }
