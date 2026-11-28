@@ -81,7 +81,11 @@ function advanceJsonScan(state: JsonScanState, char: string): boolean {
 // as `{ raw }` so it sees its own malformed output and can self-correct on the next turn. Parsed
 // arguments that are not an object are replayed in history verbatim and providers reject those, so
 // they fall back the same way (`null` means no arguments). Never throws.
-export function parseToolArgs(raw: string, logger: Logger, adapter: string): unknown {
+export function parseToolArgs(
+  raw: string,
+  logger: Logger,
+  adapter: string
+): Record<string, unknown> {
   if (raw.length === 0) {
     return {}
   }

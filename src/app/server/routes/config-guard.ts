@@ -63,6 +63,13 @@ const PROVIDER_KEY_VARS: ReadonlyMap<string, string> = new Map(
   buildProviderCatalog().providers.map((provider) => [provider.id, provider.envVar])
 )
 
+/** A model list in the body, where it sits, and the file's list it is compared against. */
+interface ModelList {
+  readonly path: string
+  readonly entries: unknown
+  readonly was: unknown
+}
+
 /** The tree with every literal secret replaced by `REDACTED_SECRET`. */
 export function toRedactedConfig(tree: unknown): unknown {
   return toRedacted(tree, false)
@@ -260,12 +267,6 @@ function providerChanges(root: ConfigTree, disk: ConfigTree): readonly string[] 
   return [...new Set(paths)]
 }
 
-interface ModelList {
-  readonly path: string
-  readonly entries: unknown
-  readonly was: unknown
-}
-
 /** Every list whose entries take `[model_defaults]`: `[[models]]` and each `[model_tiers]` chain. */
 function modelLists(root: ConfigTree, disk: ConfigTree): readonly ModelList[] {
   const tiers = memberOf(root, MODEL_TIERS_SECTION)
@@ -303,7 +304,7 @@ function movedProviderPaths(
       !(isPlainRecord(entry) && isPlainRecord(was)) ||
       hasEndpoint(entry) ||
       isTakingDefaults(entry, defaults.body) === isTakingDefaults(was, defaults.disk) ||
-      isProviderKeyVar(entry, PROVIDER_KEY_VAR, defaults.body)
+      isPickerSwitch(entry, defaults.body)
     ) {
       return []
     }
@@ -314,6 +315,19 @@ function movedProviderPaths(
         : childPath(childPath(list.path, index), 'provider'),
     ]
   })
+}
+
+/** What the model picker writes on a switch: the new provider, its own key variable (none for a
+ *  provider signed in without a key), and no address, so the entry leaves the defaults' address. */
+function isPickerSwitch(entry: ConfigTree, defaults: unknown): boolean {
+  const ownKeyVar =
+    typeof entry.provider === 'string' ? PROVIDER_KEY_VARS.get(entry.provider) : undefined
+
+  return (
+    ownKeyVar !== undefined &&
+    !isTakingDefaults(entry, defaults) &&
+    entry[PROVIDER_KEY_VAR] === (ownKeyVar === '' ? undefined : ownKeyVar)
+  )
 }
 
 /** Whether an entry's provider is the one whose address and router preferences `[model_defaults]`

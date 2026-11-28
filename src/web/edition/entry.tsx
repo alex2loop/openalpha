@@ -30,6 +30,7 @@ if (canRunPage()) {
     .then((result) => {
       connectResult.value = result
     })
+    // A failed exchange already answers as `{ failed }`; nothing that reaches here can be shown.
     .catch(() => undefined)
 
   const stopEdition = startEdition(workerKeys)

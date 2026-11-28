@@ -21,6 +21,14 @@ const HELP_COMMAND_NAME = 'help'
 
 export const HELP_COMMAND = `${COMMAND_PREFIX}${HELP_COMMAND_NAME}`
 
+/** Who a command list is for. `readsAs` is where the answer is read when that is not where the
+ *  command ran (`SlashContext.readsAs`); a member left out does not narrow the list. */
+interface CommandViewer {
+  readonly surface: CommandSurface | undefined
+  readonly readsAs: CommandSurface | undefined
+  readonly role: CommandRole | undefined
+}
+
 interface ParsedCommand {
   readonly raw: string
   readonly args: readonly string[]
@@ -53,14 +61,6 @@ export function commandHeadOf(line: string): string | null {
  *  that surface's markup; the core and plugin commands answer in general markdown instead. */
 export function writesSurfaceText(command: SlashCommand | undefined): boolean {
   return command?.group !== undefined
-}
-
-/** Who a command list is for. `readsAs` is where the answer is read when that is not where the
- *  command ran (`SlashContext.readsAs`); a member left out does not narrow the list. */
-interface CommandViewer {
-  readonly surface: CommandSurface | undefined
-  readonly readsAs: CommandSurface | undefined
-  readonly role: CommandRole | undefined
 }
 
 export function isCommandVisible(policy: SlashInvocationPolicy, viewer: CommandViewer): boolean {

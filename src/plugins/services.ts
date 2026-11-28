@@ -229,7 +229,6 @@ function appendPluginAgent(entry: PluginAgentEntry): void {
 
   try {
     const allToolNames = trusted ? ctx.allToolNames : safeToolNames
-
     const profile = loadAgentFromText(text, source.id, { ...ctx, allToolNames, trusted })
 
     if (!trusted) {

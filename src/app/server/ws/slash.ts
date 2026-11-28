@@ -226,7 +226,7 @@ async function execute(run: SlashRun): Promise<SlotOutcome> {
       link.sink.send({ type: 'chat', kind: 'started', id: run.clientId, sessionId })
     }
 
-    return await handOffTurn(run, await dispatchSlash(run), hasWaited)
+    return await handOffTurn(run, await dispatchSlash(run), hasWaited ? { hasStarted: true } : {})
   })
 }
 
@@ -234,15 +234,13 @@ async function execute(run: SlashRun): Promise<SlotOutcome> {
 async function handOffTurn(
   run: SlashRun,
   result: SlashResult | null,
-  hasWaited: boolean
+  started: Pick<ChatRunRequest, 'hasStarted'>
 ): Promise<SlotOutcome> {
   if (result?.kind !== 'agent' || run.isQuiet || run.controller.signal.aborted) {
     return result
   }
 
-  const request = toTurnRequest(run, result)
-
-  await runHandedOffChat(hasWaited ? { ...request, hasStarted: true } : request, run.link)
+  await runHandedOffChat({ ...toTurnRequest(run, result), ...started }, run.link)
 
   return TURN_RAN
 }

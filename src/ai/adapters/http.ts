@@ -62,7 +62,10 @@ interface Refusal {
 // A request the provider answered with a refusal, as the chain's error: the verdict from the status
 // and the (unwrapped) body, and the Retry-After only where the code is one the chain waits on.
 export function toRefusalError(refusal: Refusal): LLMError {
-  const err = classifyHttpError(refusal.status, unwrapOpenRouterBody(refusal.body))
+  const err = classifyHttpError(
+    refusal.status,
+    unwrapOpenRouterBody(refusal.body.slice(0, ERROR_BODY_CAP_BYTES))
+  )
   const retryAfterMs = RETRY_AFTER_CODES.has(err.code)
     ? parseRetryAfterMs(refusal.retryAfter, refusal.nowMs, RETRY_MAX_DELAY_MS)
     : undefined
