@@ -457,7 +457,7 @@ folder-discovered agents, workflows and skills, plus `sources.ts` when present.
 | Executable channel definitions | allowed | structurally unavailable |
 | Agent TOML | allowed | allowed with untrusted restrictions |
 | Workflow TOML | allowed | allowed; a workflow with a `schedule` is skipped |
-| Skills directories | allowed | allowed and safety-scanned |
+| Skills directories | allowed | allowed; the description is scanned when indexed, the body as tool output when read |
 | Declarative commands and channels | allowed | allowed through runtime-owned handlers |
 | External MCP tool references | allowed | allowed through the MCP trust boundary |
 | Market-data `sources.ts` | allowed | only with `[plugins].allow_code = true` |
@@ -469,6 +469,10 @@ An untrusted plugin agent's `tools = "*"` expands only to tools that can **never
 tool with a call-level `requiresApproval` is left out too, since a listing has no input to test against.
 A trusted agent expands to the whole registry. Untrusted plugins load only when
 `[plugins].allow_untrusted = true`.
+
+`delegate` and `delegate_parallel` never require approval, so an untrusted plugin agent keeps them, but its
+`delegates` roster may name only agents of its own plugin. Naming any other agent, a built-in one included,
+skips the agent with a warning, since the child would run with that agent's wider tools.
 
 #### Market-data sources (`sources.ts`)
 

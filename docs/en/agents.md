@@ -480,7 +480,8 @@ with the new agent, so a mid-conversation switch never leaves an orphaned run bi
 
 At boot, valid agents from `<data_dir>/agents/` are added after the built-in and plugin agents. Existing ids are
 reserved and cannot be shadowed. A plugin's `agents/<id>/agent.toml` extends the same registry under the same
-rule, and an untrusted plugin agent that sets `model_tier` or `reasoning` is rejected.
+rule. An untrusted plugin agent that sets `model_tier` or `reasoning` is rejected, and so is one whose
+`delegates` names an agent outside its own plugin.
 
 Built-in tools register first, plugin tools extend them, and connected MCP tools are added last without
 replacing a name that already exists. See [Plugins](dev/extending.md).

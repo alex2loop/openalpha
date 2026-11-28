@@ -16,8 +16,8 @@ const SECRET_FINDING: Threat = {
   severity: 'block',
 }
 
-// A leaked credential forces `dangerous` regardless of the injection scan. Shared by `skill install`
-// and `skill_view` so both paths agree.
+// A leaked credential forces `dangerous` regardless of the injection scan. Only `skill install`
+// calls this; `skill_view` returns the body as tool output, which has its own scan.
 export function evaluateSkillContent(text: string): SkillContentVerdict {
   const threats = scanSkill(text)
   const findings = hasLikelySecret(text) ? [...threats, SECRET_FINDING] : threats
