@@ -34,6 +34,7 @@ import {
   dispatchLine,
   isCommandVisible,
   isRoleAllowed,
+  isSurfaceAdmitted,
   normalizeName,
   parseCommand,
   suggestCommandName,
@@ -69,8 +70,10 @@ export function createSlashDispatcher(deps: SlashDispatcherDeps): SlashDispatche
 
   return {
     register: (command) => registerCommand(commands, command, deps.keys),
-    all: (surface, role) =>
-      [...commands.values()].filter((command) => isCommandVisible(command.policy, surface, role)),
+    all: (surface, role, readsAs) =>
+      [...commands.values()].filter((command) =>
+        isCommandVisible(command.policy, { surface, readsAs, role })
+      ),
     resolve: (line): ResolvedSlashCommand | null => {
       const parsed = parseCommand(line)
       return parsed === null ? null : resolveParsed(parsed.raw, parsed.args, commands)
@@ -101,8 +104,7 @@ async function dispatchCommandLine(input: CommandLine): Promise<SlashResult | nu
       suggestCommandName({
         commands,
         target: normalizeName(raw),
-        surface: context.surface,
-        role: context.role,
+        viewer: { surface: context.surface, readsAs: context.readsAs, role: context.role },
       }),
     runResolved: (resolved) => {
       isResolved = true
@@ -310,14 +312,6 @@ function rejectSurface(policy: SlashInvocationPolicy, surface: CommandSurface): 
   }
 }
 
-// The page runs the terminal's commands in a chat of its own, so a command that keeps its choice per
-// chat runs there too.
-function isSurfaceAdmitted(policy: SlashInvocationPolicy, context: SlashContext): boolean {
-  return policy.surfaces.some(
-    (surface) => surface === context.surface || surface === context.readsAs
-  )
-}
-
 function rejectHandled(): AdmissionResult {
   return { kind: 'rejected', result: { kind: 'handled' }, isRecorded: true }
 }
@@ -326,7 +320,7 @@ function admit(options: AdmissionOptions): AdmissionResult {
   const { resolved, context, cooldowns, idempotency, calls, pendingKeys, ratePerMinute } = options
   const { policy, command } = resolved
 
-  if (!isSurfaceAdmitted(policy, context)) {
+  if (!isSurfaceAdmitted(policy, context.surface, context.readsAs)) {
     return rejectSurface(policy, context.surface)
   }
 
