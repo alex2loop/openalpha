@@ -7,6 +7,26 @@ Each release opens with a short English summary; from 1.0.6 on, one `> ` line in
 it. OpenAlpha shows both in its update notice. A release you should install soon carries
 ` [IMPORTANT]` after its date.
 
+## [1.8.16] - 2026-11-29
+
+`/record sync` no longer skips a fill when the book holds the same trade on the next day, a held stop no longer drops after a same-day sale, an installed plugin's agent can no longer hand work to a wider agent, and the page can no longer switch a model's provider so its key goes to another address. No database change.
+> `/record sync` không còn bỏ sót một lần khớp khi sổ đã có giao dịch cùng khối lượng ở ngày kế tiếp, cắt lỗ của mã đang giữ không còn bị hạ sau một đề xuất giảm bớt trong ngày, agent của plugin cài thêm không còn giao việc cho agent có quyền rộng hơn, và trang không còn đổi được nhà cung cấp của mô hình theo cách gửi khóa sang địa chỉ khác. Không có thay đổi cơ sở dữ liệu.
+
+### Changed
+
+- An installed plugin's agent may name only agents of its own plugin in `delegates`; one naming another agent is skipped with a warning.
+- Behind the office page, the config editor refuses a `provider` change that makes a model start or stop using the `base_url` in `[model_defaults]`. Switching provider in the model picker still works.
+- `/help` and the did-you-mean suggestion in the web chat list `/model` and `/agent`, which already ran there.
+
+### Fixed
+
+- `/record sync` skipped a fill as a neighbouring-day match when the book held the same-size trade on the next day, which a later fill was about to claim.
+- After a same-day sale or a run that priced no levels took over the plan's row, the stop could fall back to an older, lower plan.
+- In the web version, the OpenRouter consent dialog could close itself right after signing in.
+- `/research` and `/continue` from the page were queued twice, so another message could start between the command and its answer.
+- OpenRouter's decisions provider misread its refusals and counted them as billed.
+- A tool call whose arguments were not an object could make every later turn fail on Anthropic and Gemini.
+
 ## [1.8.15] - 2026-11-27 [IMPORTANT]
 
 Behind `public_url` the page no longer adds, edits or removes agents, a key pasted into a chat line or a note is no longer kept in the chat history, a bare `/trade confirm` no longer waits on OKX, and the VN gold premium no longer ranks the board against itself before the open. No database change.
