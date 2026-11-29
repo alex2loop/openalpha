@@ -38,8 +38,13 @@ export interface CommandTranscript {
 export interface SlashDispatcher {
   register(cmd: SlashCommand): void
 
-  /** All known commands, or just those runnable on a given surface/role (used by help). */
-  all(surface?: CommandSurface, role?: CommandRole): readonly SlashCommand[]
+  /** All known commands, or just those runnable on a given surface/role (used by help); `readsAs`
+   *  admits a command as `SlashContext.readsAs` does. */
+  all(
+    surface?: CommandSurface,
+    role?: CommandRole,
+    readsAs?: CommandSurface
+  ): readonly SlashCommand[]
 
   resolve(line: string): ResolvedSlashCommand | null
 

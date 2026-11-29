@@ -68,6 +68,8 @@ interface PluginAgentEntry extends PluginAgentMergeDeps {
   readonly next: Map<string, AgentProfile>
   readonly plugin: Plugin
   readonly source: AgentProfileSource
+  /** The plugin's agent ids no earlier registrant held; the only delegates an untrusted agent may name. */
+  readonly ownAgentIds: ReadonlySet<string>
 }
 
 interface PluginWorkflowMergeOptions {
@@ -196,13 +198,18 @@ function appendPluginAgents(
   plugin: Plugin,
   deps: PluginAgentMergeDeps
 ): void {
-  for (const source of plugin.contributions.agents ?? []) {
-    appendPluginAgent({ next, plugin, source, ...deps })
+  const sources = plugin.contributions.agents ?? []
+  // Taken before any of this plugin's agents lands, so an id that collides with a core or earlier
+  // agent is never counted as the plugin's own.
+  const ownAgentIds = new Set(sources.map((source) => source.id).filter((id) => !next.has(id)))
+
+  for (const source of sources) {
+    appendPluginAgent({ next, plugin, source, ownAgentIds, ...deps })
   }
 }
 
 function appendPluginAgent(entry: PluginAgentEntry): void {
-  const { next, plugin, source, assets, bundled, ctx, safeToolNames, logger } = entry
+  const { next, plugin, source, ownAgentIds, assets, bundled, ctx, safeToolNames, logger } = entry
   const trusted = bundled.has(plugin)
 
   if (trusted && next.has(source.id)) {
@@ -222,14 +229,35 @@ function appendPluginAgent(entry: PluginAgentEntry): void {
 
   try {
     const allToolNames = trusted ? ctx.allToolNames : safeToolNames
+    const profile = loadAgentFromText(text, source.id, { ...ctx, allToolNames, trusted })
 
-    next.set(source.id, loadAgentFromText(text, source.id, { ...ctx, allToolNames, trusted }))
+    if (!trusted) {
+      assertDelegatesWithinPlugin(profile, plugin.id, ownAgentIds)
+    }
+
+    next.set(source.id, profile)
   } catch (err: unknown) {
     logger.warn('plugin.agent_skipped', {
       plugin: plugin.id,
       agent: source.id,
       err: formatErrForLog(err),
     })
+  }
+}
+
+// `delegate` needs no approval, so it sits in the untrusted tool set; an unchecked roster would let
+// the agent run a trusted agent's wider tools through the child.
+function assertDelegatesWithinPlugin(
+  profile: AgentProfile,
+  pluginId: string,
+  ownAgentIds: ReadonlySet<string>
+): void {
+  const foreign = profile.delegates.find((delegate) => !ownAgentIds.has(delegate))
+
+  if (foreign !== undefined) {
+    throw new ConfigError(
+      `agent '${profile.id}' delegates to '${foreign}', which is not an agent of plugin '${pluginId}'`
+    )
   }
 }
 

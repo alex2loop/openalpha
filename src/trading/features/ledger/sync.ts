@@ -2,29 +2,20 @@ import type { Logger } from '@/core/logging/logger'
 import type { LedgerStore } from '@/trading/features/ledger/store/ledger'
 import type { SyncListing } from '@/trading/features/ledger/sync-listing'
 import type { LedgerEntry, TradeTxnDraft } from '@/trading/features/ledger/types'
-import type { Caveat } from '@/trading/kernel/caveat'
-import type { InstrumentRef, Ticker, TradingDay, VenueRef } from '@/trading/kernel/instrument'
+import type { InstrumentRef, TradingDay, VenueRef } from '@/trading/kernel/instrument'
 import type { OrderReceipt, SpotAdapter } from '@/trading/kernel/venue/spot-adapter'
-import type { Market, MarketRegistry } from '@/trading/markets/types'
+import type { MarketRegistry } from '@/trading/markets/types'
 import type { Venue, VenueExecution } from '@/trading/venues/types'
-import { isAbortError } from '@/core/errors'
-import { formatErrForLog } from '@/core/security/credentials'
 import { adjacentDays, QUANTITY_TOLERANCE } from '@/trading/features/ledger/fills'
 import { listingOnce } from '@/trading/features/ledger/sync-listing'
-import { resolveFillDay, resolveInstrument } from '@/trading/features/market-data/resolve'
+import { marketOf } from '@/trading/features/ledger/sync-market'
+import { resolveFillDay } from '@/trading/features/market-data/resolve'
 import { currencyCode, isSameInstrument, ticker } from '@/trading/kernel/instrument'
 import { isBookableFill, toBookedFill } from '@/trading/kernel/venue/fee'
 
 /** A fill the book already counts is one this must not book twice, and the exchange's own order id
  *  is the only key that survives two trades of the same size on one day. */
 const KEY_SEPARATOR = ':'
-// What a detector's own caveat says went wrong, for the cases where "no market resolved this" is
-// not the fact. Anything unnamed here stays `unlisted`, which is the only one that is a statement
-// about the ticker rather than about the attempt.
-const SKIP_BY_CAVEAT: Readonly<Record<string, SkipReason>> = Object.freeze({
-  'market.detector-failed': 'unreachable',
-})
-
 /** Why one fill the venue reported did not become a row. Each is a fact about that fill, never a
  *  guess to book on. A tuple, because every arm needs a line in both locale catalogs and only a
  *  runtime list can be held against them. */
@@ -112,12 +103,50 @@ export async function resolveVenueSync(input: VenueSyncInput): Promise<VenueSync
     symbols: bookSymbolsAt(input),
     signal: input.signal,
   })
-  const claimed = new Set<string>()
+  const pending = await claimBookedFills(input, receipts)
   const fills: SyncedFill[] = []
-  const skipped: SkippedFill[] = []
-  let alreadyBooked = 0
+  const skipped = [...pending.skipped]
 
+  for (const fill of pending.unbooked) {
+    if (isDayMismatch(input, fill, pending.claimed)) {
+      skipped.push({ symbol: fill.symbol, reason: 'dayMismatch' })
+      continue
+    }
+
+    fills.push(fill)
+  }
+
+  return {
+    venue: input.venue.manifest.id,
+    fills,
+    alreadyBooked: pending.alreadyBooked,
+    skipped,
+    fromDay: input.fromDay,
+    coverage,
+  }
+}
+
+interface ClaimedReceipts {
+  /** The fills no stored row answers for yet, oldest first. */
+  readonly unbooked: readonly SyncedFill[]
+  readonly skipped: readonly SkippedFill[]
+  readonly alreadyBooked: number
+  /** The stored rows an already-booked fill took. */
+  readonly claimed: ReadonlySet<string>
+}
+
+/** Every already-booked fill claims its row before any neighbouring-day match is judged. One pass
+ *  that judged both would let an older fill read the row a later one is about to claim as a
+ *  neighbouring-day twin, and skip a fill that really is missing. */
+async function claimBookedFills(
+  input: VenueSyncInput,
+  receipts: readonly OrderReceipt[]
+): Promise<ClaimedReceipts> {
+  const claimed = new Set<string>()
+  const unbooked: SyncedFill[] = []
+  const skipped: SkippedFill[] = []
   const listed = listingOnce(input)
+  let alreadyBooked = 0
 
   for (const receipt of [...receipts].sort((left, right) => stampOf(left) - stampOf(right))) {
     const outcome = await toSyncedFill(input, receipt, listed)
@@ -132,22 +161,10 @@ export async function resolveVenueSync(input: VenueSyncInput): Promise<VenueSync
       continue
     }
 
-    if (isDayMismatch(input, outcome, claimed)) {
-      skipped.push({ symbol: receipt.symbol, reason: 'dayMismatch' })
-      continue
-    }
-
-    fills.push(outcome)
+    unbooked.push(outcome)
   }
 
-  return {
-    venue: input.venue.manifest.id,
-    fills,
-    alreadyBooked,
-    skipped,
-    fromDay: input.fromDay,
-    coverage,
-  }
+  return { unbooked, skipped, alreadyBooked, claimed }
 }
 
 /** The venue's own symbol for every instrument the book has ever recorded there. */
@@ -241,20 +258,6 @@ async function toSyncedFill(
   })
 }
 
-/** The catalog's own answer where it has one, and the detectors otherwise. The venue naming the
- *  instrument its `instId` addresses is stronger evidence than polling every market about a bare
- *  ticker - it is the venue's own fill - so a catalog hit is authoritative over a stored market's
- *  claim on the same name, and no cross-market ambiguity arises to report. It is also what keeps a
- *  burst of fills from spending one `detection: 'fetched'` provider call each. */
-async function marketOf(
-  input: VenueSyncInput,
-  found: { readonly named?: InstrumentRef; readonly asset: string; readonly listed: SyncListing }
-): Promise<Market | SkipReason> {
-  const market = found.named === undefined ? null : input.markets.find(found.named.market)
-
-  return market ?? (await resolvedMarket(input, found.asset, found.listed))
-}
-
 interface DraftedFillInput {
   readonly receipt: OrderReceipt
   readonly asset: string
@@ -333,7 +336,11 @@ async function isAlreadyBooked(
  *  it duplicates a trade the operator already recorded under a day their own clock named, and
  *  skipping it silently hides a fill that really is missing. Either way the date is what they have
  *  to look at, so the run says so and books nothing. */
-function isDayMismatch(input: VenueSyncInput, fill: SyncedFill, claimed: Set<string>): boolean {
+function isDayMismatch(
+  input: VenueSyncInput,
+  fill: SyncedFill,
+  claimed: ReadonlySet<string>
+): boolean {
   const days = adjacentDays(fill.draft.at)
 
   return input.recorded.some(
@@ -365,99 +372,4 @@ function isSameTradeApartFromDay(entry: LedgerEntry, fill: Pick<SyncedFill, 'dra
     'quantity' in txn &&
     Math.abs(txn.quantity - draft.quantity) <= draft.quantity * QUANTITY_TOLERANCE
   )
-}
-
-/** What the exchange itself says it trades, for a fill it has just reported. The listing endpoint is
- *  public and takes no credentials, so it answers when the ranked providers are all metered out —
- *  and whether this venue trades an instrument is not a question a market-cap index answers better.
- *  It names no market, so `candidacy` picks one: pure, synchronous, and conclusive only when exactly
- *  one of the venue's markets could claim the ticker at all. */
-async function listedMarket(
-  input: VenueSyncInput,
-  symbol: Ticker,
-  listed: SyncListing
-): Promise<Market | SkipReason> {
-  const [only, second] = input.venue.manifest.markets.flatMap((ref) => {
-    const market = input.markets.find(ref)
-
-    return market !== null && market.candidacy(symbol) === 'possible' ? [market] : []
-  })
-
-  if (only === undefined || second !== undefined) {
-    return 'unreachable'
-  }
-
-  return (await listed()).tickers.has(symbol) ? only : 'unreachable'
-}
-
-/** The first named caveat wins; the two this maps are alternatives, never companions — one says the
- *  detector could not be asked and the other that it answered twice. */
-function skipForCaveats(caveats: readonly Caveat[]): SkipReason {
-  for (const caveat of caveats) {
-    const reason = SKIP_BY_CAVEAT[caveat.code]
-
-    if (reason !== undefined) {
-      return reason
-    }
-  }
-
-  return 'unlisted'
-}
-
-/** A symbol no registered market claims is skipped, never guessed at: a row filed under the wrong
- *  market prices against the wrong calendar forever.
- *
- *  Asked of the markets the venue holds and no others. An unqualified ask reaches every registered
- *  market, and resolution is local-first, so a ticker a stored market claims never gets as far as
- *  the one this venue actually trades — UNI is a VN equity and Uniswap both, and a crypto
- *  exchange's UNI fill resolved to the board. Every held market is asked rather than the first
- *  match taken, so registration order decides nothing and a genuine collision is still reported. */
-async function resolvedMarket(
-  input: VenueSyncInput,
-  asset: string,
-  listed: SyncListing
-): Promise<Market | SkipReason> {
-  const symbol = ticker(asset)
-
-  try {
-    const resolutions = await Promise.all(
-      input.venue.manifest.markets.map((market) =>
-        resolveInstrument(input.markets, { ticker: symbol, market, signal: input.signal })
-      )
-    )
-    const [only, second] = resolutions.flatMap((entry) =>
-      entry.kind === 'resolved' ? [entry.market] : []
-    )
-
-    if (second !== undefined) {
-      return 'ambiguous'
-    }
-
-    if (only !== undefined) {
-      return only
-    }
-
-    // A market that detects by fetching answers "no market lists this" the same way it answers
-    // "I could not ask". Reading the second as the first tells the operator a listed coin is listed
-    // nowhere, and a burst of fills is exactly what exhausts a provider's rate limit.
-    const reason = skipForCaveats(
-      resolutions.flatMap((entry) => (entry.kind === 'unresolved' ? entry.result.caveats : []))
-    )
-
-    // Only a detector nobody could reach earns the venue's own word. `unlisted` and `ambiguous` are
-    // answers, and taking the listing over either would file a row against a market that declined it.
-    return reason === 'unreachable' ? await listedMarket(input, symbol, listed) : reason
-  } catch (err: unknown) {
-    if (isAbortError(err)) {
-      throw err
-    }
-
-    input.logger.warn('ledger.sync_instrument_unresolved', {
-      venue: input.venue.manifest.id,
-      asset,
-      err: formatErrForLog(err),
-    })
-
-    return 'unreachable'
-  }
 }

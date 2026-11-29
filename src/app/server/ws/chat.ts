@@ -21,16 +21,45 @@ import { sessionId as brandSessionId, DEFAULT_AGENT_ID, LOCAL_USER_ID } from '@/
 import { formatErrForLog } from '@/core/security/credentials'
 import { isEntryAgent } from '@/engine/api'
 
-export async function runChat(
+/** A message's turn, queued behind the session's own. */
+export function runChat(
   request: ChatRunRequest,
   sink: FrameSink,
   client: ChatClient
 ): Promise<void> {
+  const { sessionId } = request
+  const { sessionQueue } = client.services
+
+  return runRegisteredTurn(request, { sink, client }, (task) => {
+    // The session is busy (an earlier turn, or one awaiting approval): say so rather than go quiet.
+    if (sessionQueue.depth(sessionId) > 0) {
+      sink.send({ type: 'chat', kind: 'queued', ...toTurnTag(request.id, sessionId) })
+    }
+
+    return sessionQueue.enqueue(sessionId, task)
+  })
+}
+
+/** The turn a command handed over, run in the session slot that command holds: queuing it again
+ *  would let another turn start between the two and tell the client twice. */
+export function runHandedOffChat(request: ChatRunRequest, link: ChatLink): Promise<void> {
+  return runRegisteredTurn(request, link, (task) => task())
+}
+
+type TurnSlot = (task: () => Promise<TurnOutcome | null>) => Promise<TurnOutcome | null>
+
+// `takeSlot` waits for the session's slot, or is already in it, and runs the turn there.
+async function runRegisteredTurn(
+  request: ChatRunRequest,
+  link: ChatLink,
+  takeSlot: TurnSlot
+): Promise<void> {
+  const { sink, client } = link
+
   if (sink.closed) {
     return
   }
 
-  const link: ChatLink = { sink, client }
   const { sessionId } = request
   const { services } = client
   const controller = new AbortController()
@@ -46,14 +75,7 @@ export async function runChat(
       return
     }
 
-    // The session is busy (an earlier turn, or one awaiting approval): say so rather than go quiet.
-    if (services.sessionQueue.depth(sessionId) > 0) {
-      sink.send({ type: 'chat', kind: 'queued', ...toTurnTag(request.id, sessionId) })
-    }
-
-    const turn = await services.sessionQueue.enqueue(sessionId, () =>
-      runTurn({ link, agentId, request, controller })
-    )
+    const turn = await takeSlot(() => runTurn({ link, agentId, request, controller }))
 
     if (controller.signal.aborted || turn === null) {
       return
@@ -104,8 +126,9 @@ async function runTurn(input: TurnInput): Promise<TurnOutcome | null> {
   const follow = followRunId(services.bus, sessionId)
   const tag = toLaneTag(request.id)
 
-  // A tagged message hears its session as its turn begins, before any answer.
-  if (request.id !== undefined) {
+  // A tagged message hears its session as its turn begins, before any answer; one that waited as a
+  // command heard it when the command began.
+  if (request.id !== undefined && request.hasStarted !== true) {
     link.sink.send({ type: 'chat', kind: 'started', id: request.id, sessionId })
   }
 

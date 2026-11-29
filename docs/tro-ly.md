@@ -482,7 +482,8 @@ giữa chừng không để lại một phiên chạy mồ côi vẫn đang tiê
 
 Lúc khởi động, các agent hợp lệ trong `<data_dir>/agents/` được thêm **sau** agent có sẵn và agent plugin. Mã đã tồn
 tại là mã dành riêng và không bị che. Nguồn `agents/<id>/agent.toml` của plugin mở rộng cùng sổ đăng ký theo cùng quy
-tắc, và một agent plugin không đáng tin đặt `model_tier` hay `reasoning` thì bị từ chối.
+tắc. Agent plugin không đáng tin đặt `model_tier` hay `reasoning` thì bị từ chối, và agent có `delegates`
+nêu agent ngoài plugin của nó cũng vậy.
 
 Công cụ có sẵn đăng ký trước, công cụ của plugin mở rộng thêm, và công cụ MCP đã kết nối được thêm sau cùng mà không
 thay thế một cái tên đã có. Xem [Plugin](dev/mo-rong.md).

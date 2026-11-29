@@ -200,7 +200,11 @@ Keys typed on the office page (Settings > Providers, Exchanges and Tools) go to 
   (such as `OPENALPHA_DATA_DIR`) and the names that steer how programs start are refused. So is a
   value with a line break, an edge space or more than 4,096 characters.
 - Which variable a key lives in (`api_key_env`, `[trading.sources]`, a venue's `credentials`) is set
-  only from the CLI or the file, so the page cannot point a key somewhere new.
+  only from the CLI or the file, so the page cannot point a key somewhere new. For the same reason it
+  cannot change a model's `provider` (or the `provider` in `[model_defaults]`) where that would make
+  the model start or stop using the `base_url` in `[model_defaults]`, which would send its key to
+  another address. The model picker's switch, which also sets the new provider's own key variable,
+  is still allowed.
 - While `[api] public_url` is set, saved on disk or running, the page changes no key and starts no
   ChatGPT sign-in.
 

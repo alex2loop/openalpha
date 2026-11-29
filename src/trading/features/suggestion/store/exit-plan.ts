@@ -35,8 +35,9 @@ export interface FindLatestExitPlanOptions {
  *  reduce kept as a hold names a stop above the market, so it is passed over rather than answered
  *  with - the plan under it still stands. A hold the market priced no levels for is passed over the
  *  same way. Excludes a row whose outcome already resolved: once the stop or target has been hit,
- *  those levels are settled history. With no such plan left, a row that took over the plan's row
- *  that day answers through its standing exit. */
+ *  those levels are settled history. A row that took over the plan's row that day answers through
+ *  its standing exit, which the trail never raises: where it and a plan found behind it both stand,
+ *  the higher stop answers, so a stop never moves down, and a tie keeps the plan, which trails. */
 export async function findLatestExitPlan(
   deps: SuggestionStoreDeps,
   options: FindLatestExitPlanOptions
@@ -65,7 +66,23 @@ export async function findLatestExitPlan(
   })
   const recent = recentRows.flatMap((row) => readableRow(row, toSuggestion, deps.logger))
 
-  return recent.find(isExitPlan) ?? standingPlanOf(newest) ?? null
+  return higherStopPlan(recent.find(isExitPlan), standingPlanOf(newest)) ?? null
+}
+
+function higherStopPlan(
+  recent: StoredSuggestion | undefined,
+  standing: StoredSuggestion | undefined
+): StoredSuggestion | undefined {
+  if (recent === undefined || standing === undefined) {
+    return recent ?? standing
+  }
+
+  const recentStop = planStopOf(recent)
+  const standingStop = planStopOf(standing)
+
+  return recentStop !== undefined && standingStop !== undefined && standingStop > recentStop
+    ? standing
+    : recent
 }
 
 function isExitPlan(suggestion: StoredSuggestion): boolean {

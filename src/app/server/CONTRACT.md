@@ -333,7 +333,10 @@ fixtures are the **payloads**; on the socket each is wrapped in its `ServerFrame
   (the provider's own address and key variable take over), and so does an `api_key_env` set to the
   key variable the provider catalog names for the entry's `provider`, unless the entry carries a
   `base_url` or `fallback_base_url` or inherits one from `[model_defaults]` (an entry naming the
-  defaults' own provider does): that key would be sent to the other address. The list is
+  defaults' own provider does): that key would be sent to the other address. A change to an entry's
+  `provider`, or to `[model_defaults]`'s, that makes an entry without a `base_url` of its own start or
+  stop inheriting the defaults' `base_url` is refused at the `provider` path that changed, unless the
+  same entry is also set to its new provider's own key variable under the rule above. The list is
   `routes/config-guard.ts`. `/v1/config/validate` runs the same refusals and answers `ok: false`
   with one issue per refused path (a hidden secret, a CLI-only and a server-only change alike, each
   marked `refused: true`; its message already names the field), so a check and a

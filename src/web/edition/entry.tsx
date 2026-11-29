@@ -1,4 +1,5 @@
-import { computed, effect, untracked } from '@preact/signals'
+import { computed, effect, signal, untracked } from '@preact/signals'
+import { useEffect } from 'preact/hooks'
 
 import { bootOffice, canRunPage, renderPage } from '@/web/boot'
 import { openConsentDialog } from '@/web/edition/consent-dialog'
@@ -19,11 +20,19 @@ import { openSettings } from '@/web/ui/settings/settings'
 import { App } from '@/web/ui/shell/app'
 import { StatusLine } from '@/web/ui/shell/status-line'
 
+// What OpenRouter handed back, until the office has opened its dialog for it.
+const connectResult = signal<ConnectResult | undefined>(undefined)
+
 if (canRunPage()) {
   const lifetime = new AbortController()
-  let pendingConnect: Promise<ConnectResult | undefined> | undefined = finishOpenRouterConnect(
-    lifetime.signal
-  )
+
+  finishOpenRouterConnect(lifetime.signal)
+    .then((result) => {
+      connectResult.value = result
+    })
+    // A failed exchange already answers as `{ failed }`; nothing that reaches here can be shown.
+    .catch(() => undefined)
+
   const stopEdition = startEdition(workerKeys)
   // Compared by value: a second `ready` after a restart must not boot the office twice.
   const phaseKind = computed(() => editionPhase.value.kind)
@@ -52,11 +61,6 @@ if (canRunPage()) {
       return undefined
     }
 
-    const connect = pendingConnect
-
-    pendingConnect = undefined
-    connect?.then(showConnect).catch(() => undefined)
-
     const stopOffice = untracked(() => bootOffice({}))
     const stopDataStatus = startDataStatus()
     const stopSave = startFileSave()
@@ -75,11 +79,13 @@ if (canRunPage()) {
 function EditionShell() {
   const phase = editionPhase.value
   const isOfficeLoaded = phase.kind === 'ready' && state.value !== undefined
+  const connect = connectResult.value
 
   return (
     <div class="edition-shell">
       <EditionApp phase={phase} />
       {!isOfficeLoaded && <ModalHost />}
+      {isOfficeLoaded && connect !== undefined && <ConnectDialog result={connect} />}
       <EditionFooter />
     </div>
   )
@@ -98,13 +104,20 @@ function EditionApp({ phase }: { readonly phase: EditionPhase }) {
   }
 }
 
+// Opens the dialog for what OpenRouter handed back. A passive effect runs after the commit that
+// unmounted the shell's host (which closes whatever it holds), so the dialog lands in the office's.
+function ConnectDialog({ result }: { readonly result: ConnectResult }) {
+  useEffect(() => {
+    connectResult.value = undefined
+    showConnect(result)
+  }, [result])
+
+  return null
+}
+
 // A key OpenRouter handed over is held as the visitor chose before leaving, and sent to nobody until
 // the visitor agrees to it.
-function showConnect(result: ConnectResult | undefined): void {
-  if (result === undefined) {
-    return
-  }
-
+function showConnect(result: ConnectResult): void {
   if ('failed' in result) {
     openConnectFailed()
 

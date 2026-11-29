@@ -462,7 +462,7 @@ workflow và kỹ năng tìm thấy theo thư mục, cộng `sources.ts` nếu c
 | Định nghĩa kênh thực thi được | cho phép | không có về mặt cấu trúc |
 | Agent dạng TOML | cho phép | cho phép, kèm các hạn chế của mức không đáng tin |
 | Workflow dạng TOML | cho phép | cho phép; workflow có `schedule` bị bỏ qua |
-| Thư mục kỹ năng | cho phép | cho phép và bị quét an toàn |
+| Thư mục kỹ năng | cho phép | cho phép; phần mô tả được quét khi lập chỉ mục, phần nội dung được quét như kết quả công cụ khi đọc |
 | Lệnh và kênh khai báo | cho phép | cho phép, qua các handler do runtime sở hữu |
 | Tham chiếu công cụ MCP bên ngoài | cho phép | cho phép, qua ranh giới tin cậy MCP |
 | `sources.ts` cho dữ liệu thị trường | cho phép | chỉ khi `[plugins].allow_code = true` |
@@ -474,6 +474,10 @@ Với agent plugin không đáng tin, `tools = "*"` chỉ mở ra những công 
 Công cụ có `requiresApproval` ở mức lời gọi cũng bị loại, vì lúc liệt kê chưa có đầu vào nào để kiểm tra.
 Agent đáng tin thì mở ra cả sổ đăng ký. Plugin không đáng tin chỉ được nạp khi
 `[plugins].allow_untrusted = true`.
+
+`delegate` và `delegate_parallel` không bao giờ cần phê duyệt, nên agent plugin không đáng tin vẫn giữ chúng,
+nhưng danh sách `delegates` của nó chỉ được nêu agent của chính plugin đó. Nêu bất kỳ agent nào khác, kể cả
+agent có sẵn, thì agent bị bỏ qua kèm cảnh báo, vì agent con sẽ chạy với công cụ rộng hơn của agent kia.
 
 #### Nguồn dữ liệu thị trường (`sources.ts`)
 

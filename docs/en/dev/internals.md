@@ -855,7 +855,8 @@ A renderer never assumes a width. `resolveRenderContext(timezone, surface)` answ
 
 The page runs the terminal's commands but shows their answers in a proportional font in a narrow
 column, so its slash context sets `readsAs: 'channel'`; commands shape their text through
-`answerSurfaceOf(ctx)`, while the dispatcher still checks the command's surfaces against `repl`.
+`answerSurfaceOf(ctx)`. The dispatcher admits a command whose surfaces name `repl` or `channel`,
+and the page's `/help` and did-you-mean suggestions list exactly those.
 
 The AI-generated line is shown once per reader. A surface that already shows it for the whole session sets `hasAiLabel` on its slash context (the REPL, whose banner carries it, and the page's chat panel); a command whose answer holds model-written text adds the line only when it is absent (`/suggest`, and the web edition's analysis through `renderAnalysisBody`). A one-shot, a chat app and a scheduled job leave it unset, so their answer carries its own. A view with no chat around it (the Analyses list, a stored or exported analysis) renders through `renderAnalysisText`, label first.
 

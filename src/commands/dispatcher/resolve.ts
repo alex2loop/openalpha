@@ -21,6 +21,14 @@ const HELP_COMMAND_NAME = 'help'
 
 export const HELP_COMMAND = `${COMMAND_PREFIX}${HELP_COMMAND_NAME}`
 
+/** Who a command list is for. `readsAs` is where the answer is read when that is not where the
+ *  command ran (`SlashContext.readsAs`); a member left out does not narrow the list. */
+interface CommandViewer {
+  readonly surface: CommandSurface | undefined
+  readonly readsAs: CommandSurface | undefined
+  readonly role: CommandRole | undefined
+}
+
 interface ParsedCommand {
   readonly raw: string
   readonly args: readonly string[]
@@ -55,18 +63,27 @@ export function writesSurfaceText(command: SlashCommand | undefined): boolean {
   return command?.group !== undefined
 }
 
-export function isCommandVisible(
-  policy: SlashInvocationPolicy,
-  surface?: CommandSurface,
-  role?: CommandRole
-): boolean {
-  if (surface !== undefined && !policy.surfaces.includes(surface)) {
+export function isCommandVisible(policy: SlashInvocationPolicy, viewer: CommandViewer): boolean {
+  const { surface, readsAs, role } = viewer
+
+  if (surface !== undefined && !isSurfaceAdmitted(policy, surface, readsAs)) {
     return false
   }
   if (role !== undefined && !isRoleAllowed(policy.role, role)) {
     return false
   }
   return true
+}
+
+/** Where a command runs, for admission and for every list of what runs (help, suggestions): the
+ *  page runs the terminal's commands in a chat of its own, so a command that keeps its choice per
+ *  chat runs there too. */
+export function isSurfaceAdmitted(
+  policy: SlashInvocationPolicy,
+  surface: CommandSurface,
+  readsAs: CommandSurface | undefined
+): boolean {
+  return policy.surfaces.some((declared) => declared === surface || declared === readsAs)
 }
 
 export function isRoleAllowed(required: CommandRole, actual: CommandRole): boolean {
@@ -79,14 +96,13 @@ export function isRoleAllowed(required: CommandRole, actual: CommandRole): boole
 interface SuggestCommandNameOptions {
   readonly commands: Map<string, SlashCommand>
   readonly target: string
-  readonly surface: CommandSurface
-  readonly role: CommandRole
+  readonly viewer: CommandViewer
 }
 
 export function suggestCommandName(options: SuggestCommandNameOptions): string | null {
-  const { commands, target, surface, role } = options
+  const { commands, target, viewer } = options
   const visible = [...commands.values()]
-    .filter((cmd) => isCommandVisible(cmd.policy, surface, role))
+    .filter((cmd) => isCommandVisible(cmd.policy, viewer))
     .map((cmd) => cmd.name)
   return closestName(target, [HELP_COMMAND_NAME, ...visible]) ?? null
 }

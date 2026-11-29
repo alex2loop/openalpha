@@ -543,7 +543,8 @@ language = "en"                   # en | vi; every reply, brief and alert uses i
 # approval, the channel access keys, saving keys, the ChatGPT sign-in and adding, changing or
 # removing agents server-only. The office page's config editor leaves plugins, MCP commands, *_env
 # keys and every other field naming an environment variable ([trading.sources], a venue's
-# credentials), base_url, [paths], [log] file, [storage], [api], [update] and [trading.orders]
+# credentials), base_url, a model's provider where switching it moves the key to or from the
+# [model_defaults] base_url, [paths], [log] file, [storage], [api], [update] and [trading.orders]
 # allow_unattended to this file. The page saves key values themselves (Settings > Providers,
 # Exchanges, Tools) into the same file `openalpha key set` writes.
 # Bearer token at <data_dir>/auth/api/token.json (0600) unless token_env is set; print it with

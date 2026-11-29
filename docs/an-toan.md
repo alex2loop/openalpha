@@ -203,7 +203,10 @@ khóa mà `openalpha key set` ghi, `<thư mục dữ liệu>/env`, quyền `0600
   `OPENALPHA_DATA_DIR`) và những tên quyết định cách chương trình khởi chạy đều bị từ chối. Giá trị có
   xuống dòng, có khoảng trắng ở đầu hay cuối, hoặc dài quá 4.096 ký tự cũng vậy.
 - Khóa nằm trong biến nào (`api_key_env`, `[trading.sources]`, `credentials` của một sàn) chỉ đặt được
-  bằng câu lệnh hoặc sửa tệp, nên trang không thể trỏ một khóa sang chỗ mới.
+  bằng câu lệnh hoặc sửa tệp, nên trang không thể trỏ một khóa sang chỗ mới. Vì cùng lý do, trang không
+  đổi được `provider` của một mô hình (hay `provider` trong `[model_defaults]`) nếu việc đó làm mô hình
+  bắt đầu hoặc thôi dùng `base_url` của `[model_defaults]`, tức gửi khóa của nó sang địa chỉ khác. Việc
+  đổi nhà cung cấp trong bộ chọn mô hình, vốn đặt luôn biến khóa riêng của nhà cung cấp mới, vẫn được.
 - Khi đã đặt `[api] public_url`, dù mới lưu trên đĩa hay đang chạy, trang không đổi khóa nào và không bắt
   đầu đăng nhập ChatGPT.
 

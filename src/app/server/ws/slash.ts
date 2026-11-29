@@ -4,10 +4,10 @@ import type { ChatClient, ChatLink } from '@/app/server/ws/runs'
 import type { WsServices } from '@/app/server/ws/services'
 import type { HelpRequest, SlashDispatcher } from '@/commands/api'
 import type { AgentId, SessionId } from '@/core/ids'
-import type { SlashContext, SlashResult } from '@/core/types/command'
+import type { CommandSurface, SlashContext, SlashResult } from '@/core/types/command'
 import type { SessionRouteRegistration } from '@/core/types/session'
 import { API_CHANNEL } from '@/app/server/channel'
-import { resolveAgentId } from '@/app/server/ws/chat'
+import { resolveAgentId, runHandedOffChat } from '@/app/server/ws/chat'
 import {
   type CommandStartWatch,
   registerCommandRun,
@@ -26,6 +26,16 @@ import { runId as brandRunId, LOCAL_USER_ID } from '@/core/ids'
 import { formatErrForLog } from '@/core/security/credentials'
 import { bindLocale, t } from '@/i18n'
 import { TRADE_COMMAND_NAME } from '@/trading/api'
+
+// What the page's commands run as, and the shape their answers take: `readsAs` lets a command a
+// channel keeps per chat run here too.
+const SLASH_SURFACE: CommandSurface = 'repl'
+const READS_AS: CommandSurface = 'channel'
+const TURN_RAN = { kind: 'turn-ran' } as const
+
+/** What a command's slot ends with: its answer, null when it never started, or `TURN_RAN` when its
+ *  answer was an agent turn the slot already ran. */
+type SlotOutcome = SlashResult | null | typeof TURN_RAN
 
 type ResolvedSlash = ReturnType<SlashDispatcher['resolve']>
 
@@ -56,6 +66,8 @@ export interface ChatRunRequest extends LaneTag {
   /** The line the operator typed, when `message` is what the command handed the agent for it. */
   readonly typedMessage?: string
   readonly agentId?: AgentId
+  /** The client was already told this request started: it waited as a command, which says so. */
+  readonly hasStarted?: true
 }
 
 /** One slash line in `sessionId` and the client's id for it, when the client sent one. */
@@ -106,14 +118,7 @@ export async function runSlash(
       : base
 
   try {
-    const result = await execute(run)
-
-    // A null result is a queued command aborted before it started.
-    if (controller.signal.aborted || result === null) {
-      return endWithoutResult(run)
-    }
-
-    return handleSlashResult(run, result)
+    return settleSlot(run, await execute(run))
   } catch (err: unknown) {
     return handleSlashFailure(run, err)
   } finally {
@@ -125,13 +130,26 @@ export async function runSlash(
   }
 }
 
+function settleSlot(run: SlashRun, result: SlotOutcome): ChatRunRequest | null {
+  if (result?.kind === TURN_RAN.kind) {
+    return null
+  }
+
+  // A null result is a queued command aborted before it started.
+  if (run.controller.signal.aborted || result === null) {
+    return endWithoutResult(run)
+  }
+
+  return handleSlashResult(run, result)
+}
+
 // What the terminal's `/help` prints, from the same renderer: the page has no verbs of its own.
 function renderHelp(services: WsServices, request: HelpRequest): string {
   const { locale, slashDispatcher } = services
 
   return renderCommandHelp(bindLocale(locale), {
     controls: [{ verb: HELP_COMMAND, description: t(locale, 'slash.helpHelp') }],
-    commands: slashDispatcher.all('repl', 'operator'),
+    commands: slashDispatcher.all(SLASH_SURFACE, 'operator', READS_AS),
     ...request,
   })
 }
@@ -149,8 +167,8 @@ function toSlashRun(
   const ctx: SlashContext = {
     channel: API_CHANNEL,
     requestId,
-    surface: 'repl',
-    readsAs: 'channel',
+    surface: SLASH_SURFACE,
+    readsAs: READS_AS,
     hasAiLabel: true,
     userId: LOCAL_USER_ID,
     sessionId,
@@ -179,7 +197,7 @@ function toSlashRun(
   return { ...input, ctx, tag, inLane, ...(clientId === undefined ? {} : { clientId }) }
 }
 
-async function execute(run: SlashRun): Promise<SlashResult | null> {
+async function execute(run: SlashRun): Promise<SlotOutcome> {
   const { link, sessionId, controller, longRunning, tag } = run
   const { services } = link.client
 
@@ -208,8 +226,23 @@ async function execute(run: SlashRun): Promise<SlashResult | null> {
       link.sink.send({ type: 'chat', kind: 'started', id: run.clientId, sessionId })
     }
 
-    return dispatchSlash(run)
+    return await handOffTurn(run, await dispatchSlash(run), hasWaited ? { hasStarted: true } : {})
   })
+}
+
+// A command whose answer is an agent turn runs it here, in the slot the command holds.
+async function handOffTurn(
+  run: SlashRun,
+  result: SlashResult | null,
+  started: Pick<ChatRunRequest, 'hasStarted'>
+): Promise<SlotOutcome> {
+  if (result?.kind !== 'agent' || run.isQuiet || run.controller.signal.aborted) {
+    return result
+  }
+
+  await runHandedOffChat({ ...toTurnRequest(run, result), ...started }, run.link)
+
+  return TURN_RAN
 }
 
 /** A self-contained command runs beside the session's turn. It waits only when the chat already has
@@ -351,13 +384,7 @@ function handleSlashResult(run: SlashRun, result: SlashResult): ChatRunRequest |
         return null
       }
 
-      return {
-        sessionId: run.sessionId,
-        message: result.retryMessage,
-        typedMessage: run.line,
-        ...(result.agentId === undefined ? {} : { agentId: result.agentId }),
-        ...toLaneTag(run.clientId),
-      }
+      return toTurnRequest(run, result)
     case 'handled':
       sendSlashDone(run)
       return null
@@ -366,6 +393,19 @@ function handleSlashResult(run: SlashRun, result: SlashResult): ChatRunRequest |
       const _exhaustive: never = result
       return _exhaustive
     }
+  }
+}
+
+function toTurnRequest(
+  run: SlashRun,
+  result: Extract<SlashResult, { readonly kind: 'agent' }>
+): ChatRunRequest {
+  return {
+    sessionId: run.sessionId,
+    message: result.retryMessage,
+    typedMessage: run.line,
+    ...(result.agentId === undefined ? {} : { agentId: result.agentId }),
+    ...toLaneTag(run.clientId),
   }
 }
 

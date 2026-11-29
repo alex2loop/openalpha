@@ -88,7 +88,6 @@
     "src/trading/features/brief/tools.ts#createBriefManageTool": 48,
     "src/trading/features/ledger/fills.ts#resolveVenueFill": 43,
     "src/trading/features/ledger/store/ledger-row.ts#toTxn": 46,
-    "src/trading/features/ledger/sync.ts#resolveVenueSync": 46,
     "src/trading/features/ledger/write.ts#toMonetaryTxn": 43,
     "src/trading/features/market-data/reads/quote-board.ts#quoteBoardItemFor": 44,
     "src/trading/features/market-data/reads/quotes.ts#runQuote": 41,
