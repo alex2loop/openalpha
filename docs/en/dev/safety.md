@@ -20,7 +20,9 @@ blocked call never reaches the executor.
     `schedule` or `memory_store` can gate only its mutations.
   - Its `CallApprovalContext`
     (`engine/hooks/approval-context.ts`) counts this tool's calls in the run and answers `hasSeen`
-    against the operator's own words (forwarded `<pasted_content>` removed) and non-error results of
+    against the operator's own words (forwarded `<pasted_content>` removed; for a composed prompt, a
+    command's hand-off or a workflow step, `RunEnv.generatedPrompt`, only the typed line, and nothing
+    for a step, since the run cannot tell a plugin's workflow from the operator's) and non-error results of
     other built-in `net` tools, never text the model wrote, the asking tool's own results (a fetched
     page's links do not vouch for the next fetch), nor the output of an `isExternal` tool or one
     marked `thirdPartyOutput: true` (`social_request`: posts strangers wrote). A match is a whole token, the scheme and host

@@ -83,7 +83,8 @@ function barsSource(options: SourceAdapterOptions): RegisteredSource {
               businessMissStatuses: SYMBOL_MISS_STATUSES,
             },
       parse: (raw) => parsedSource(toCandles(raw)),
-    })
+    }),
+    MAXIMUM_KLINES
   )
 }
 

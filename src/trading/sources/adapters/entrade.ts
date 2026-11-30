@@ -181,8 +181,8 @@ function sessionSoFar(
     dayFromEpochSeconds(at, VN_TIMEZONE) === day ? [index] : []
   )
   const first = payload.t[bars[0] ?? -1]
-  const highs = bars.flatMap((index) => scale(payload.h[index], unit) ?? [])
-  const lows = bars.flatMap((index) => scale(payload.l[index], unit) ?? [])
+  const highs = positivePrices(payload.h, bars, unit)
+  const lows = positivePrices(payload.l, bars, unit)
 
   if (first === undefined || highs.length === 0 || lows.length === 0) {
     return undefined
@@ -319,6 +319,15 @@ function seriesPath(kind: InstrumentKind | undefined): string {
  *  at 1,846,500. */
 function priceUnit(kind: InstrumentKind | undefined): number {
   return isLevelKind(kind) ? 1 : THOUSAND_VND_PER_UNIT
+}
+
+/** A zero is a bar with no print, not a price: left in, it would pass for the session's low. */
+function positivePrices(
+  series: readonly (number | undefined)[],
+  bars: readonly number[],
+  unit: number
+): number[] {
+  return bars.flatMap((index) => scale(series[index], unit) ?? []).filter((price) => price > 0)
 }
 
 function scale(value: number | undefined, unit: number): number | undefined {

@@ -61,7 +61,9 @@ already read `[loop] max_unasked_fetches` pages in one run (10 by default). A pa
 instructions, and a link the agent puts together or picks off a page is how it would carry your
 holdings, profile or notes out to someone else, so that one is yours to approve. Text you forward
 into the chat counts as someone else's, not as a link you sent, and so does a task one agent hands
-another.
+another. A command's own prompt does too (a plugin's, or the text of a workflow step): only the line
+you typed counts, so a link you type after the command still does and one the plugin wrote in does
+not.
 These prompts offer no "remember".
 
 Approval does not replace permissions. The agent must already be allowed the tool, and the call must
@@ -365,7 +367,7 @@ page's streams, and one that sends no command within 10 seconds is closed.
 
 A forwarded command can do what the same command does in your terminal, no more. Approvals are still
 asked in that terminal, the page cannot answer them, and two terminals never see each other's. Commands
-that take a secret (`key set`, `onboard`, `auth login`) stay local. The daemon logs each command's name,
+that take a secret (`key set`, `onboard`, `auth login`, `social join`, `social rekey`) stay local. The daemon logs each command's name,
 exit code and duration, never its arguments, your answers, edited text or output.
 
 ## Failure behavior
@@ -495,7 +497,7 @@ Order failures come from `/trade` and `order_place`. They split by whether your 
 | `order.rejected` | The exchange rejected the order. | Read the detail. |
 | `order.clock_skew` | Your clock is too far from the exchange's. | Fix the system clock. |
 | `order.below_minimum` | Quantity below the exchange minimum. | Raise the size. |
-| `order.exit_below_minimum` | At the stop price the position would be below the exchange's minimum order, so its stop could not be placed. | Raise the size a little. |
+| `order.exit_below_minimum` | At the stop price the position would be below the exchange's minimum order, so its stop could not be placed. Checked on the size left after fees and rounding: `/trade exit` refuses it, and an entry that filled reports it as the reason its stop was not placed. | Buy a little more, or watch it with a price alert. |
 | `order.unfilled` | Did not fill in time and was canceled. | Place again if you still want it. |
 | `order.book_moved` | Since you looked at this order the book moved and the caps no longer allow it; says what changed. | Review the order and place it again if you still want it. |
 | `order.book_unpriced` | A holding in your book has no price right now, so the caps cannot be checked against it. | `/portfolio` names the holding; `/refresh` its market, then place again. |

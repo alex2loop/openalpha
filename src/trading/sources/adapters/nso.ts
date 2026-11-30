@@ -8,12 +8,17 @@ import { z } from 'zod'
 
 import type { StatReport } from '@/trading/kernel/market/stat-report'
 import type { RegisteredSource, SourceContext } from '@/trading/kernel/source/source-result'
-import type { SourceAdapterOptions } from '@/trading/sources/define'
+import type { ParsedSource, SourceAdapterOptions } from '@/trading/sources/define'
 import { toMonthEnd, toMonthOf, toNextMonth } from '@/trading/kernel/market/month'
 import { sourceId } from '@/trading/kernel/source/source-id'
 import { createSource, parsedSource } from '@/trading/sources/define'
 import { htmlToText } from '@/trading/sources/rows/html-text'
-import { canonicalUrl, parseRow } from '@/trading/sources/rows/normalization'
+import {
+  canonicalUrl,
+  dropInvalid,
+  parseRow,
+  untrustedText,
+} from '@/trading/sources/rows/normalization'
 
 const NSO_ID = sourceId('nso')
 const POSTS_PATH = '/wp-json/wp/v2/posts'
@@ -45,28 +50,38 @@ function toPostsQuery(month: string): Readonly<Record<string, string>> {
   }
 }
 
-/** Empty until the office posts the month. */
+/** Empty until the office posts the month, or when its text carries a blocked pattern. */
 function toStatReports(
   raw: unknown,
   context: SourceContext,
   fetchedAt: number
-): readonly StatReport[] {
+): ParsedSource<readonly StatReport[]> {
   const [post] = parseRow(POSTS, raw, 'nso posts')
   const month = toRequestedMonth(context)
 
   if (post === undefined || month === undefined) {
-    return []
+    return parsedSource([])
   }
 
-  return [
-    {
-      period: toMonthEnd(month),
-      url: canonicalUrl(post.link),
-      text: htmlToText(post.content.rendered),
-      sourceId: NSO_ID,
-      fetchedAt,
-    },
-  ]
+  const parsed = dropInvalid([post], (row) => {
+    const text = untrustedText(htmlToText(row.content.rendered), 'text')
+
+    return parsedSource(
+      {
+        period: toMonthEnd(month),
+        url: canonicalUrl(row.link),
+        text: text.value,
+        sourceId: NSO_ID,
+        fetchedAt,
+      },
+      text.caveats
+    )
+  })
+
+  return parsedSource(
+    parsed.map((entry) => entry.value),
+    parsed.flatMap((entry) => entry.caveats)
+  )
 }
 
 export function createNsoSources(options: SourceAdapterOptions): readonly RegisteredSource[] {
@@ -82,7 +97,7 @@ export function createNsoSources(options: SourceAdapterOptions): readonly Regist
 
         return month === undefined ? null : { path: POSTS_PATH, query: toPostsQuery(month) }
       },
-      parse: (raw, context, fetchedAt) => parsedSource(toStatReports(raw, context, fetchedAt)),
+      parse: (raw, context, fetchedAt) => toStatReports(raw, context, fetchedAt),
     }),
   ]
 }

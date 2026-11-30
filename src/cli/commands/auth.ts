@@ -249,18 +249,12 @@ function parsePastedCallback(
   const trimmed = input.trim()
 
   if (!trimmed.includes('://')) {
-    return { code: trimmed }
+    return { code: requireCode(trimmed) }
   }
 
   const url = new URL(trimmed)
-  const code = url.searchParams.get('code')
+  const code = requireCode(url.searchParams.get('code'))
   const state = url.searchParams.get('state')
-
-  if (code === null || code === '') {
-    throw new OperatorConfigError('login redirect has no authorization code', {
-      key: 'cli.authLoginCodeMissing',
-    })
-  }
 
   if (state === null || state === '') {
     throw new OperatorConfigError('login redirect state does not match', {
@@ -269,6 +263,16 @@ function parsePastedCallback(
   }
 
   return { code, state }
+}
+
+function requireCode(code: string | null): string {
+  if (code === null || code === '') {
+    throw new OperatorConfigError('login redirect has no authorization code', {
+      key: 'cli.authLoginCodeMissing',
+    })
+  }
+
+  return code
 }
 
 function withClaims(

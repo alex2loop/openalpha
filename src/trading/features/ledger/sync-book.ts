@@ -40,11 +40,12 @@ interface SyncBookDeps {
 }
 
 /** What one pass over the fills left behind: the rows it wrote, the fills it could not write, and
- *  the instruments at least one fill of which was refused. */
+ *  the instruments at least one fill of which was refused, each with the venue's symbol that the
+ *  skipped lines name it by. */
 interface BookedFills {
   readonly entries: readonly LedgerEntry[]
   readonly skipped: readonly SkippedFill[]
-  readonly partial: ReadonlySet<string>
+  readonly partial: ReadonlyMap<string, string>
   /** The book the last write left, which says what each currency the sync touched was paid from. */
   book?: Book
 }
@@ -69,7 +70,7 @@ async function bookFills(
 ): Promise<BookedFills> {
   const entries: LedgerEntry[] = []
   const skipped: SkippedFill[] = []
-  const partial = new Set<string>()
+  const partial = new Map<string, string>()
   const booked: BookedFills = { entries, skipped, partial }
 
   for (const [index, fill] of fills.entries()) {
@@ -77,7 +78,7 @@ async function bookFills(
       const write = await recordFill(deps, fill, signal)
 
       if (write === undefined) {
-        partial.add(buildInstrumentKey(fill.draft.instrument))
+        partial.set(buildInstrumentKey(fill.draft.instrument), fill.symbol)
         skipped.push({ symbol: fill.symbol, reason: 'refused' })
         continue
       }
@@ -118,10 +119,10 @@ async function voidAfterFailure(
         : await deps.ledger.findByIdempotency({ idempotencyKey: inFlight.idempotencyKey, signal })
 
     const entries = landed === null ? booked.entries : [...booked.entries, landed.entry]
-    const partial = new Set(booked.partial)
+    const partial = new Map(booked.partial)
 
     for (const fill of pending) {
-      partial.add(buildInstrumentKey(fill.draft.instrument))
+      partial.set(buildInstrumentKey(fill.draft.instrument), fill.symbol)
     }
 
     await voidPartialInstruments(deps, signal, { entries, skipped: booked.skipped, partial })
@@ -152,8 +153,10 @@ async function voidPartialInstruments(
 
   for (const entry of [...booked.entries].reverse()) {
     const instrument = 'instrument' in entry.transaction ? entry.transaction.instrument : undefined
+    const symbol =
+      instrument === undefined ? undefined : booked.partial.get(buildInstrumentKey(instrument))
 
-    if (instrument === undefined || !booked.partial.has(buildInstrumentKey(instrument))) {
+    if (symbol === undefined) {
       kept.push(entry)
       continue
     }
@@ -161,7 +164,7 @@ async function voidPartialInstruments(
     const after = await voidEntry(deps, { entry, now, signal })
 
     if (after !== undefined) {
-      voided.push({ symbol: instrument.ticker, reason: 'partial' })
+      voided.push({ symbol, reason: 'partial' })
       latest = after
       continue
     }

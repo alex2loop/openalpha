@@ -13,7 +13,13 @@ import type {
 } from '@/app/server/wire/sign-in'
 import type { ApiRouteContext, ApiRouteSpec, DaemonRequest } from '@/app/types'
 import type { BrowserSessionRow } from '@/persistence/api'
-import { buildSecret, isAuthLocked, resolveAuthOutcome, toSecretHash } from '@/app/server/http/auth'
+import {
+  buildSecret,
+  isAuthLocked,
+  isOriginAllowed,
+  resolveAuthOutcome,
+  toSecretHash,
+} from '@/app/server/http/auth'
 import { daemonOf, toAuthRefusal } from '@/app/server/http/authorize'
 import {
   buildEndedSessionCookie,
@@ -64,8 +70,13 @@ function handleCode(_req: Request, ctx: ApiRouteContext): Promise<Response> {
 }
 
 /** A wrong or used code counts toward the lockout like a wrong token; a valid one clears it. While
- *  the lockout holds, the code is refused without being taken. */
+ *  the lockout holds, the code is refused without being taken. A page other than the one served
+ *  is refused first, so a same-site page cannot spend the lockout. */
 async function handleSignIn(req: Request, ctx: ApiRouteContext): Promise<Response> {
+  if (!isOriginAllowed(req.headers.get('origin'), daemonOf(ctx).pageOrigin)) {
+    return apiError('forbidden')
+  }
+
   const parsed = SIGN_IN_BODY.safeParse(await readJsonBody(req, MAX_SIGN_IN_BODY_BYTES))
 
   if (!parsed.success) {

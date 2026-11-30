@@ -5,7 +5,7 @@ import type { ConnectionStatus } from '@/web/api/socket'
 import { toLocale } from '@/i18n'
 import { noteSignedIn } from '@/web/api/auth-state'
 import { nextDelayMs } from '@/web/api/backoff'
-import { ApiFailure, getJson, setSlowRequestMs } from '@/web/api/client'
+import { ApiFailure, getJson, isRetryableFailure, setSlowRequestMs } from '@/web/api/client'
 import { ROUTES } from '@/web/api/routes'
 import { signInWithCode } from '@/web/api/sign-in'
 
@@ -54,18 +54,21 @@ export const isFirstRun = computed(() => {
 
 /** Asks `GET /v1/health` until the daemon answers `ready`, on the backoff while it cannot be reached
  *  and at its first step while it is starting. Then trades a sign-in `code` when the address carried one, and loads the
- *  session. A code the daemon never answered stays in the address and is tried again. */
+ *  session, asking again on the backoff while the daemon gives no answer of its own. A code the
+ *  daemon never answered stays in the address and is tried again. */
 export async function loadUntilReady(abortSignal: AbortSignal, code?: string): Promise<void> {
   let tries = 0
+  let pendingCode = code
 
   while (!abortSignal.aborted) {
     await loadBrand(abortSignal)
 
     if (!(isUnreachable.value || isStarting.value)) {
-      const isTraded = code === undefined || (await signInWithCode(code, abortSignal))
+      if (pendingCode !== undefined && (await signInWithCode(pendingCode, abortSignal))) {
+        pendingCode = undefined
+      }
 
-      if (isTraded) {
-        await loadSession(abortSignal)
+      if (pendingCode === undefined && (await isSessionSettled(abortSignal))) {
         return
       }
     }
@@ -75,8 +78,9 @@ export async function loadUntilReady(abortSignal: AbortSignal, code?: string): P
   }
 }
 
-/** Keeps the last good values when a load fails; a 401 flips `authState` in the client. */
-export async function loadSession(abortSignal: AbortSignal): Promise<void> {
+/** Keeps the last good values when a load fails; a 401 flips `authState` in the client. Returns the
+ *  failure, absent once the session loaded. */
+export async function loadSession(abortSignal: AbortSignal): Promise<ApiFailure | undefined> {
   try {
     const next = await getJson(ROUTES.state, { signal: abortSignal })
 
@@ -84,11 +88,24 @@ export async function loadSession(abortSignal: AbortSignal): Promise<void> {
     state.value = next
     sessionFailure.value = undefined
     noteSignedIn()
+
+    return undefined
   } catch (error: unknown) {
-    if (error instanceof ApiFailure) {
-      sessionFailure.value = error
+    if (!(error instanceof ApiFailure)) {
+      return undefined
     }
+
+    sessionFailure.value = error
+
+    return error
   }
+}
+
+// A session that loaded, or failed in a way another try cannot mend (a 401 shows the sign-in screen).
+async function isSessionSettled(abortSignal: AbortSignal): Promise<boolean> {
+  const failure = await loadSession(abortSignal)
+
+  return failure === undefined || !isRetryableFailure(failure)
 }
 
 async function loadBrand(abortSignal: AbortSignal): Promise<void> {

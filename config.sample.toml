@@ -529,9 +529,10 @@ language = "en"                   # en | vi; every reply, brief and alert uses i
 # proxy on the same host (docs/en/operations.md).
 # Anything in front of the daemon (a proxy such as Caddy or nginx, `tailscale serve`, a domain)
 # needs public_url set to the address the browser opens: it turns on the exposure limits and
-# the __Host- sign-in cookie. Without it the daemon only catches a proxy that sends
-# X-Forwarded-For or Forwarded, or a Host that is not a local name, and refuses those with a line
-# naming public_url. A proxy that sends neither (a bare nginx proxy_pass) looks local, so set
+# the __Host- sign-in cookie. Without it the daemon only catches a proxy that sends any of
+# X-Forwarded-For, Forwarded, X-Forwarded-Host, X-Forwarded-Proto, X-Real-IP, Via, CF-Connecting-IP
+# or True-Client-IP, or a Host that is not a local name, and refuses those with a line
+# naming public_url. A proxy that sends none of them (a bare nginx proxy_pass) looks local, so set
 # public_url first and have nginx send `proxy_set_header Host $host;` and
 # `proxy_set_header X-Forwarded-For $remote_addr;`. Behind public_url the sign-in lockout tells
 # callers apart by the first present of X-Forwarded-For (its last address), CF-Connecting-IP and

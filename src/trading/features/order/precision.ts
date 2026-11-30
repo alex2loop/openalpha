@@ -71,6 +71,40 @@ export function roundExitLevels(limits: InstrumentLimits, exit: ExitLevels): Exi
   }
 }
 
+/** An exit's size and levels as the venue will see them, refused while its stop leg is under the
+ *  venue minimum. */
+export function roundExitOrder(
+  limits: InstrumentLimits,
+  input: { readonly quantity: number; readonly exit: ExitLevels }
+): { readonly rounded: RoundedOrder; readonly exit: ExitLevels } {
+  const rounded = roundToInstrument({ limits, quantity: input.quantity })
+  const exit = roundExitLevels(limits, input.exit)
+
+  assertExitAboveMinimum(limits, rounded.quantity, exit)
+
+  return { rounded, exit }
+}
+
+/** A stop leg the venue would refuse is caught before anything is sent: an entry would fill and
+ *  then sit unprotected, a standalone exit would reach the exchange as a raw rejection. Refused,
+ *  never resized: the size is the operator's call. Judged on the rounded size and price, which are
+ *  what the venue sees. */
+export function assertExitAboveMinimum(
+  limits: InstrumentLimits,
+  quantity: number,
+  exit: ExitLevels | undefined
+): void {
+  const { minimumNotional } = limits
+
+  if (exit?.stopLoss === undefined || minimumNotional === undefined) {
+    return
+  }
+
+  if (quantity * exit.stopLoss < minimumNotional) {
+    throw new OrderError('order.exit_below_minimum', 'stop leg below venue minimum')
+  }
+}
+
 /** Refused rather than rounded: an instrument quoted finer than the arithmetic below can hold would
  *  silently trade a different size, and its residue would sit under the dust epsilon that decides a
  *  position is closed. */

@@ -496,7 +496,7 @@ another failure is logged, retried next interval), never a quarantine.
 
 **Codes.** `web` ([app/server/cli/web-command.ts](../../../src/app/server/cli/web-command.ts)) posts to `/v1/session/code` with the bearer token and prints `<origin>/#code=<code>`; the code book ([http/sign-in-codes.ts](../../../src/app/server/http/sign-in-codes.ts)) lives in memory per API start, holds at most 16 codes keyed by an HMAC under the token, expires them lazily after five minutes with no timer, and spends a code on its first `take`, so two tabs racing one code see one winner and a restart drops every pending code.
 
-**Sessions.** The page trades the code at `POST /v1/session` for a row in `browser_sessions`: a public UUID plus an HMAC of the cookie secret keyed by the token, so a token change makes every old row unreadable.
+**Sessions.** The page trades the code at `POST /v1/session` (refused with `forbidden` before the body is read when an `Origin` header is present and is not the page origin, so a same-site page cannot spend the lockout) for a row in `browser_sessions`: a public UUID plus an HMAC of the cookie secret keyed by the token, so a token change makes every old row unreadable.
 
 - The cookie is `HttpOnly; SameSite=Strict; Path=/`, named `oa_session_<port>` on loopback (two daemons on one host never share a jar) and `__Host-oa_session` through `public_url` (Secure, no `Domain`).
 - Idle rows expire after 30 days; a touch at most hourly renews the row and re-sends the cookie, and a failed touch only logs.
@@ -512,13 +512,13 @@ another failure is logged, retried next interval), never a quarantine.
 
 **Where a request may come from.** `resolvePageOrigin` ([http/auth.ts](../../../src/app/server/http/auth.ts)) turns the `Host` header into the page's origin: a loopback name on any port, or the host of `public_url` (stored as `URL.origin`, parsed under its own scheme, so `:443` is the same host). Anything else is refused.
 
-- Without `public_url`, a request carrying `X-Forwarded-For` or `Forwarded` is refused with a sentence naming `public_url`. That catches a proxy that forwards either.
+- Without `public_url`, a request carrying any of `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` or `True-Client-IP` is refused with a sentence naming `public_url`. That catches a proxy that forwards any of them.
 - A proxy that sends neither and passes a loopback `Host` (a bare nginx `proxy_pass`) is indistinguishable from a local client, so the guides tell the operator to set `public_url` before exposing the daemon.
 - In the compiled binary, the page and its chunks answer with a CSP (`frame-ancestors 'none'`), `Referrer-Policy: no-referrer` and `nosniff` ([http/page.ts](../../../src/app/server/http/page.ts)). A source run serves the page through Bun's `routes`, which carry no headers, so the page's own frame guard covers framing there.
 
 **What an exposed API withholds.** With `public_url` set, `withApiRunLimits` ([app/server/exposure.ts](../../../src/app/server/exposure.ts)) wraps the `runner` service:
 
-- An app-channel run is never offered what `isClientApprovalWithheld` names (the same predicate `/v1/mcp` uses: `shell` capability, `file_write`, `file_edit`, the social tools and every external tool), nor `order_place` while `[api] orders` is off. The wrap reaches the children of such a run.
+- An app-channel run is never offered what `isClientApprovalWithheld` names (the same predicate `/v1/mcp` uses: `shell` capability, `file_write`, `file_edit`, the social tools and every external tool), nor `order_place` while `[api] orders` is off. The wrap reaches the children of such a run. `isCommandOffered` (`app/server/exposure.ts`) is the one rule for `/trade` under `[api] orders = false`: `/v1/ws` refuses it, and `/v1/commands`, its completion and the chat's `/help` leave it out.
 - A job the app creates without a target is aimed at the app channel, so it runs under the same limits. A job for another chat is refused.
 - Pairing approve answers 409 naming `pair approve`, the config guard refuses `channels.<id>.{allowed_ids, operator_user_ids, pairing, dm_policy, fallback_chat_id}` and `schedule.failure_target`, and every order route plus `/trade` on the socket answers as off.
 
@@ -530,7 +530,7 @@ Quiet and verbose live on the terminal, not in module state, because the daemon 
 
 The daemon side is `app/server/exec/`: `admission.ts` (the pre-upgrade checks and the seat cap), `connection.ts` (frame parsing, the first-frame deadline, close paths), `terminal.ts` (a terminal backed by the socket) and `run.ts` (`runCli` against it, inside `withTerminal`, then a user-agent reload after a successful `agent add`, `edit` or `remove`). Every frame the socket delivers (input, resize, an edit's answer, a signal, the close) runs inside `withTerminal` too, so a callback never reads the daemon's own process. The wire shapes are `wire/exec.ts` and section 6 of [CONTRACT.md](../../../src/app/server/CONTRACT.md).
 
-Whether a command forwards comes from `Needs`, not a list. `isForwardable` in [cli/command.ts](../../../src/cli/command.ts) wants `boot`, `daemon: 'any'`, `bootMode: 'cli'`, a `modelSource` other than `client`, and no `local: true`, which marks the commands that read or write a file the operator names, plus `api`. `--local` or a `--log-level` flag never forwards.
+Whether a command forwards comes from `Needs`, not a list. `isForwardable` in [cli/command.ts](../../../src/cli/command.ts) wants `boot`, `daemon: 'any'`, `bootMode: 'cli'`, a `modelSource` other than `client`, and no `local: true`, which marks the commands that read or write a file the operator names, plus `api`. `--local` or a `--log-level` flag never forwards. The daemon applies the same test to an `exec` frame before it answers `accepted` (`isExecForwardable`, `app/server/exec/run.ts`), so a hand-built frame naming `start` or `db reset` is refused with `unavailable`, and the stock terminal runs it itself.
 
 The client has three parts:
 

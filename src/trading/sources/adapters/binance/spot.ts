@@ -79,7 +79,8 @@ export function binanceBarsSource(options: SourceAdapterOptions): RegisteredSour
               businessMissStatuses: SYMBOL_MISS_STATUSES,
             },
       parse: (raw, context) => parsedSource(toCandles(raw), spotProxyCaveats(context)),
-    })
+    }),
+    MAXIMUM_KLINES
   )
 }
 

@@ -1,5 +1,6 @@
 import type { Rect, Size } from '@/web/scene/types'
 import type { Breakpoint } from '@/web/state/breakpoints'
+import { ZOOM_STEP } from '@/web/scene/view'
 import { fitRoomScale, fittedFloorScale } from '@/web/scene/world/framing'
 
 // From this density up, quarter steps are too fine to see uneven art pixels.
@@ -27,9 +28,24 @@ export function fitFloor(
   return fitAt(fittedFloorScale(viewport, spec.breakpoint, spec.topCover), dpr)
 }
 
+/** The camera's fit: a room's when one is framed, else the base floor fit stepped by the zoom. */
+export function resolveFit(spec: {
+  readonly base: Fit
+  readonly room: Rect | undefined
+  readonly steps: number
+  readonly pane: Size
+  readonly dpr: number
+}): Fit {
+  if (spec.room !== undefined) {
+    return fitRoom(spec.room, spec.pane, { dpr: spec.dpr, floor: spec.base })
+  }
+
+  return spec.steps === 0 ? spec.base : fitAt(spec.base.scale * ZOOM_STEP ** spec.steps, spec.dpr)
+}
+
 /** A room with its walls and a tenth to spare, in whole device steps below `FINE_DPR` so two
  *  partitions of one wall never draw at different widths, and never under the fitted floor. */
-export function fitRoom(room: Rect, viewport: Size, spec: { dpr: number; floor: Fit }): Fit {
+function fitRoom(room: Rect, viewport: Size, spec: { dpr: number; floor: Fit }): Fit {
   const raw = fitRoomScale(room, viewport)
 
   return fitAt(Math.max(spec.floor.scale, snapScale(raw, spec.dpr)), spec.dpr)
@@ -45,7 +61,7 @@ function snapScale(raw: number, dpr: number): number {
 }
 
 /** `scale` as it is, a zoom step's or a fit's, with the whole zoom it is painted at. */
-export function fitAt(scale: number, dpr: number): Fit {
+function fitAt(scale: number, dpr: number): Fit {
   const whole = Math.floor(scale * dpr + WHOLE_SLACK)
 
   return { scale, stretch: Math.min(MAX_STRETCH, Math.max(1, whole)) }

@@ -122,8 +122,9 @@ function composedQuote(options: FxConvertOptions, base: FxQuote, quote: FxQuote)
 }
 
 /** The pair as a provider quotes it: live when one answers, the last stored reading when none does.
- *  A bridge leg resolves through here too and never bridges again, because a product of two derived
- *  legs is not a rate anyone quoted. */
+ *  A request for the day's own rate tries the pair's dated close first, whether or not live
+ *  answers. A bridge leg resolves through here too and never bridges again, because a product of
+ *  two derived legs is not a rate anyone quoted. */
 async function directRate(
   deps: FxRatesDeps,
   options: FxConvertOptions
@@ -134,6 +135,14 @@ async function directRate(
     return options.onDay === true && live.value.asOf > options.asOf
       ? await rateOnDay(deps, options, live)
       : live
+  }
+
+  if (options.onDay === true) {
+    const dated = await datedRate(deps, options)
+
+    if (dated !== null) {
+      return withCaveats(dated, live.caveats)
+    }
   }
 
   return (await storedRate(deps, options, live)) ?? live

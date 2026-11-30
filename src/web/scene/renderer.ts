@@ -18,6 +18,9 @@ export interface SceneRenderer {
   unmount(): void
   /** Draws one frame; true while something on it still animates. */
   draw(view: SimView, now: number): boolean
+  /** Draws one frame that is always painted, even when nothing changed: what a copy of the canvas
+   *  taken at once must start from. */
+  redraw(view: SimView, now: number): void
   toScreen(p: Point): ScreenPoint
   toWorld(s: ScreenPoint): Point
   stats(): RendererStats
@@ -72,6 +75,7 @@ export function createRendererHost(first: SceneRenderer): RendererHost {
       host = undefined
     },
     draw: (view, now) => shown.draw(view, now),
+    redraw: (view, now) => shown.redraw(view, now),
     toScreen: (p) => shown.toScreen(p),
     toWorld: (s) => shown.toWorld(s),
     stats: () => shown.stats(),

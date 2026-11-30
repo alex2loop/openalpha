@@ -37,6 +37,7 @@ interface Active {
 
 let active: Active | undefined
 let pausedHandle: FileSystemFileHandle | undefined
+let lastChange: Promise<void> = Promise.resolve()
 
 /** Whether this browser lets a page write a file the visitor picked (Chromium). */
 export function canPickSaveFile(): boolean {
@@ -52,22 +53,24 @@ export function suggestedFileName(): string {
  *  when the browser still lets the page, and never asks on load. Returns the way to stop. */
 export function startFileSave(): () => void {
   const lifetime = new AbortController()
-  const releaseRestart = holdRestartFor(stopActive)
+  const releaseRestart = holdRestartFor(() => queueChange(stopActive))
 
-  restore(lifetime.signal).catch(() => {
+  queueChange(() => restore(lifetime.signal)).catch(() => {
     saveStatus.value = { kind: 'none' }
   })
 
   return () => {
     releaseRestart()
     lifetime.abort()
-    stopActive().catch(() => undefined)
+    queueChange(stopActive).catch(() => undefined)
   }
 }
 
 async function restore(abort: AbortSignal): Promise<void> {
   const handle = canPickSaveFile() ? await loadHandle() : undefined
   const permission = await handle?.queryPermission(PERMISSION)
+
+  await stopActive()
 
   if (abort.aborted) {
     return
@@ -110,9 +113,11 @@ export async function chooseSaveFile(): Promise<void> {
     throw error
   }
 
-  await storeHandle(handle)
-  await stopActive()
-  await activate(handle).autosave.flush()
+  await queueChange(async () => {
+    await storeHandle(handle)
+    await stopActive()
+    await activate(handle).autosave.flush()
+  })
 }
 
 /** "Tiếp tục lưu vào file": asked on a click, never on load. */
@@ -123,16 +128,30 @@ export async function resumeSaveFile(): Promise<void> {
     return
   }
 
-  await stopActive()
-  await activate(handle).autosave.flush()
+  await queueChange(async () => {
+    await stopActive()
+    await activate(handle).autosave.flush()
+  })
 }
 
 /** Stops copying and forgets the file; the file itself stays where it is. */
-export async function forgetSaveFile(): Promise<void> {
-  await stopActive()
-  pausedHandle = undefined
-  saveStatus.value = { kind: 'none' }
-  await withHandleStore('readwrite', (store) => store.delete(HANDLE_KEY))
+export function forgetSaveFile(): Promise<void> {
+  return queueChange(async () => {
+    await stopActive()
+    pausedHandle = undefined
+    saveStatus.value = { kind: 'none' }
+    await withHandleStore('readwrite', (store) => store.delete(HANDLE_KEY))
+  })
+}
+
+/** Runs one change of the chosen file after the one before it settles, so a restore, a pick, a
+ *  resume and a forget never interleave and none starts an autosave another is replacing. */
+function queueChange(change: () => Promise<void>): Promise<void> {
+  const next = lastChange.then(change)
+
+  lastChange = next.catch(() => undefined)
+
+  return next
 }
 
 function activate(handle: FileSystemFileHandle): Active {
@@ -180,23 +199,18 @@ interface FileAutosave {
 function createFileAutosave(options: FileAutosaveOptions): FileAutosave {
   const lifetime = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
-  let tail: Promise<void> = Promise.resolve()
   let isDirty = false
   const halt = (): void => {
     isDirty = false
     clearTimeout(timer)
     lifetime.abort()
   }
+  const writer = createCopyWriter(options, halt)
   const save = (): Promise<void> => {
     clearTimeout(timer)
     isDirty = false
-    tail = tail.then(async () => {
-      if (!(await writeCopy(options))) {
-        halt()
-      }
-    })
 
-    return tail
+    return writer.write()
   }
 
   onTabHidden(lifetime.signal, () => {
@@ -215,13 +229,37 @@ function createFileAutosave(options: FileAutosaveOptions): FileAutosave {
       clearTimeout(timer)
       timer = setTimeout(() => save().catch(options.onFailed), options.debounceMs)
     },
-    flush: () => (lifetime.signal.aborted ? tail : save()),
+    flush: () => (lifetime.signal.aborted ? writer.settled() : save()),
     async stop() {
       const hasPendingChange = isDirty
 
       halt()
-      await (hasPendingChange ? save() : tail)
+      await (hasPendingChange ? save() : writer.settled())
     },
+  }
+}
+
+/** Writes one copy at a time. After a failed write, the writes queued behind it and every later one
+ *  are skipped, so none reports a save the autosave no longer makes. */
+function createCopyWriter(
+  options: FileAutosaveOptions,
+  halt: () => void
+): { readonly write: () => Promise<void>; readonly settled: () => Promise<void> } {
+  let tail: Promise<void> = Promise.resolve()
+  let hasFailed = false
+
+  return {
+    write() {
+      tail = tail.then(async () => {
+        if (!(hasFailed || (await writeCopy(options)))) {
+          hasFailed = true
+          halt()
+        }
+      })
+
+      return tail
+    },
+    settled: () => tail,
   }
 }
 

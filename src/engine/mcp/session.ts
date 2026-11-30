@@ -33,6 +33,7 @@ import {
 
 const CLIENT_INFO = { name: BRAND.name, version: BRAND.version }
 const TOOL_NAME_SEPARATOR = '\n'
+const SESSION_CLOSED = 'session closed'
 
 export type McpCallResult = z.infer<typeof CallToolResultSchema>
 
@@ -136,6 +137,10 @@ export class McpSession {
   }
 
   private async ensureUp(): Promise<Client> {
+    if (this.closed) {
+      throw this.unavailable(SESSION_CLOSED)
+    }
+
     if (!this.down) {
       return this.current
     }
@@ -191,7 +196,7 @@ export class McpSession {
     }
 
     if (this.closed || namesOf(remote) !== this.toolNames) {
-      throw this.unavailable(this.closed ? 'session closed' : 'tool set changed')
+      throw this.unavailable(this.closed ? SESSION_CLOSED : 'tool set changed')
     }
 
     this.current = fresh

@@ -490,8 +490,8 @@ trình ngắn hạn của riêng nó.
    Bất cứ thứ gì đứng trước dịch vụ nền (proxy, đường hầm, tên miền) đều cần `public_url`. Chính nó bật
    các giới hạn bên dưới và cookie đăng nhập `__Host-`.
 
-   Khi chưa đặt, dịch vụ nền chỉ bắt được proxy gửi `X-Forwarded-For` hoặc `Forwarded`, hay một `Host`
-   không phải tên cục bộ. Nó từ chối chúng kèm một câu nêu tên `public_url`. Proxy không gửi cả hai thì
+   Khi chưa đặt, dịch vụ nền chỉ bắt được proxy gửi một trong các header `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` hoặc `True-Client-IP`, hay một `Host`
+   không phải tên cục bộ. Nó từ chối chúng kèm một câu nêu tên `public_url`. Proxy không gửi header nào trong số đó thì
    trông như yêu cầu cục bộ. Một `proxy_pass` nginx trần là trường hợp đó: nó gửi
    `Host: 127.0.0.1:<cổng>` và không có tiêu đề chuyển tiếp nào. Vì vậy hãy đặt `public_url` trước khi
    mở dịch vụ nền ra ngoài, và cho nginx gửi `proxy_set_header Host $host;` cùng
@@ -521,7 +521,8 @@ trình ngắn hạn của riêng nó.
 `public_url` còn:
 
 - tắt việc đặt lệnh: các đường đặt lệnh của API và `/trade` từ ứng dụng bị từ chối (tắt chức năng mua từ ứng
-  dụng cũng đi kèm) cho tới khi bạn đặt `[api] orders = true`. Telegram và dòng lệnh vẫn tắt chức năng mua được;
+  dụng cũng đi kèm) cho tới khi bạn đặt `[api] orders = true`; `/trade` cũng biến mất khỏi danh sách câu lệnh,
+  phần gợi ý và `/help` của ứng dụng. Telegram và dòng lệnh vẫn tắt chức năng mua được;
 - giữ lệnh shell, việc ghi tệp, công cụ của máy chủ MCP hay plugin và công cụ mạng xã hội ra khỏi các chat từ
   ứng dụng và từ trang;
 - cho ứng dụng tạo công việc chỉ trả lời trong ứng dụng; công việc cho chat khác thì tạo trên máy chủ

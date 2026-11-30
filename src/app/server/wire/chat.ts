@@ -153,13 +153,15 @@ export interface ChatRecentResponse {
 }
 
 /** One conversation as a list shows it. `channel` is where it happened (`api` is this app); only an
- *  `api` session takes a new message, the rest are read-only history. `title` is its first message
- *  and `lastReply` its last answer, each cut short; either is absent when the session has none. */
+ *  `api` session takes a new message, the rest are read-only history. `agentId` is the operator's
+ *  own agent it talks to (an `api` session's as `/v1/chat/recent` reads it), absent for the
+ *  assistant. `title` is its first message and `lastReply` its last answer, each cut short; either
+ *  is absent when the session has none. */
 interface ChatSessionWire {
   readonly sessionId: string
   readonly channel: string
   readonly chatId?: string
-  readonly agentId: string
+  readonly agentId?: string
   readonly startedAt: number
   /** When its newest shown message was written; the list is ordered and paged by it. */
   readonly lastMessageAt: number

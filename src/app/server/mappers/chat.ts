@@ -2,7 +2,8 @@ import { z } from 'zod'
 
 import type { ChatSessionsResponse } from '@/app/server/wire/chat'
 import type { SessionListing } from '@/persistence/api'
-import { isDeletableChannel } from '@/app/server/channel'
+import { isApiChannel, isDeletableChannel } from '@/app/server/channel'
+import { DEFAULT_AGENT_ID } from '@/core/ids'
 import { scrubCredentials } from '@/core/security/credentials'
 import { truncate } from '@/core/utils/text'
 import { withoutResearchDepth } from '@/engine/api'
@@ -16,28 +17,35 @@ const STORED_CONTENT = z.union([
   z.array(z.object({ type: z.string(), text: z.string().optional() })),
 ])
 
+/** `boundAgents` holds the agent each app session is bound to; another channel's session names the
+ *  agent it ran with. Either is absent for the assistant. */
 export function toChatSessionsWire(
   listings: readonly SessionListing[],
-  limit: number
+  limit: number,
+  boundAgents: ReadonlyMap<string, string>
 ): ChatSessionsResponse {
   const last = listings.length < limit ? undefined : listings.at(-1)
 
   return {
-    sessions: listings.map(toChatSessionWire),
+    sessions: listings.map((listing) => toChatSessionWire(listing, boundAgents)),
     nextBefore: last?.lastMessageAt ?? null,
     nextBeforeId: last?.id ?? null,
   }
 }
 
-function toChatSessionWire(listing: SessionListing): ChatSessionsResponse['sessions'][number] {
+function toChatSessionWire(
+  listing: SessionListing,
+  boundAgents: ReadonlyMap<string, string>
+): ChatSessionsResponse['sessions'][number] {
   const title = toSnippet(listing.firstUserContent, withoutResearchDepth)
   const lastReply = toSnippet(listing.lastAssistantContent)
+  const agentId = ownAgentOf(listing, boundAgents)
 
   return {
     sessionId: listing.id,
     channel: listing.channel,
     ...(listing.chatId === undefined ? {} : { chatId: listing.chatId }),
-    agentId: listing.agentId,
+    ...(agentId === undefined ? {} : { agentId }),
     startedAt: listing.startedAt,
     lastMessageAt: listing.lastMessageAt,
     turnCount: listing.turnCount,
@@ -45,6 +53,17 @@ function toChatSessionWire(listing: SessionListing): ChatSessionsResponse['sessi
     ...(title === undefined ? {} : { title }),
     ...(lastReply === undefined ? {} : { lastReply }),
   }
+}
+
+function ownAgentOf(
+  listing: SessionListing,
+  boundAgents: ReadonlyMap<string, string>
+): string | undefined {
+  if (isApiChannel(listing.channel)) {
+    return boundAgents.get(listing.id)
+  }
+
+  return listing.agentId === DEFAULT_AGENT_ID ? undefined : listing.agentId
 }
 
 /** The text of a stored message, credentials scrubbed and cut short; absent when it holds none.

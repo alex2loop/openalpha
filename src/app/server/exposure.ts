@@ -4,11 +4,16 @@ import type { Runner, RunOptions } from '@/engine/api'
 import { isApiChannel } from '@/app/server/channel'
 import { isClientApprovalWithheld } from '@/engine/api'
 import { type MessageKey, t } from '@/i18n'
-import { ORDER_TOOL_NAME } from '@/trading/api'
+import { ORDER_TOOL_NAME, TRADE_COMMAND_NAME } from '@/trading/api'
 
 /** Behind `public_url` nobody at the page is known to be the operator. */
 export function isApiExposed(api: { readonly publicUrl?: string | undefined }): boolean {
   return api.publicUrl !== undefined
+}
+
+/** `[api] orders` off: the app neither lists nor runs `/trade`. */
+export function isCommandOffered(name: string, apiOrders: boolean): boolean {
+  return name !== TRADE_COMMAND_NAME || apiOrders
 }
 
 /** A server-only refusal's two sentences: the one naming the booted `public_url`, and the one for

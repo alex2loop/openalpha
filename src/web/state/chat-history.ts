@@ -237,7 +237,7 @@ async function openSessionById(id: string, abortSignal: AbortSignal): Promise<vo
   opened.value = session
 
   if (session?.channel === APP_CHANNEL) {
-    resumeSession(session.sessionId, undefined)
+    resumeSession(session.sessionId, session.agentId)
     await loadOlder()
     return
   }

@@ -34,6 +34,7 @@ export const socialJoinCommand: Command = createCommand({
       yes: { type: 'boolean', describe: CLI_FLAG_DESCRIPTIONS.skipConfirmation },
     },
   },
+  needs: { local: true },
   async run(args, app): Promise<number> {
     const locale = app.config.locale.language
     const agent = flagString(args, 'agent')

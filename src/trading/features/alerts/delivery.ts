@@ -192,30 +192,33 @@ function firedEventOf(alert: DeliveringAlert): AlertFired['event'] | undefined {
   return isScreenOrigin(alert.origin) ? 'mover' : (parseExitLevel(alert.origin) ?? undefined)
 }
 
-/** A revoked chat gets no notice: the send would be refused like the alert was. */
+/** A revoked chat gets no notice: the send would be refused like the alert was. A worker whose
+ *  lease was lost disabled nothing and says nothing. */
 async function disableUndeliverable(
   deps: AlertDeliveryDeps,
   context: ClaimedAlertDelivery,
   errorCode: DeliveryErrorCode
 ): Promise<void> {
-  const { alert, options } = context
-
-  if (errorCode !== 'recipient-revoked') {
-    await notifyDeliveryStopped({
-      kind: 'delivery-disabled',
-      sender: deps.sender,
-      target: alert.delivery,
-      locale: deps.defaultLocale,
-      subject: alertPayload(alert).kind,
-      logger: deps.logger,
-      signal: options.signal,
-    })
-  }
-
-  await deps.store.disable({
+  const { alert, leaseToken, options } = context
+  const disabled = await deps.store.disableClaimed({
     alertId: alert.id,
+    leaseToken,
     disabledAt: options.now,
     errorCode,
+    signal: options.signal,
+  })
+
+  if (!disabled || errorCode === 'recipient-revoked') {
+    return
+  }
+
+  await notifyDeliveryStopped({
+    kind: 'delivery-disabled',
+    sender: deps.sender,
+    target: alert.delivery,
+    locale: deps.defaultLocale,
+    subject: alertPayload(alert).kind,
+    logger: deps.logger,
     signal: options.signal,
   })
 }

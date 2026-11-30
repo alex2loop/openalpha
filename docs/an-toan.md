@@ -62,7 +62,9 @@ mạng xã hội hay công cụ MCP, tự thêm header, hoặc đã đọc quá 
 trong một phiên chạy (mặc định 10). Một trang web có thể giấu lệnh bên trong, và link do agent tự
 ghép hay tự chọn chính là đường nó có thể mang danh mục, hồ sơ hay ghi chú của bạn ra ngoài, nên
 link đó phải để bạn duyệt. Đoạn bạn chuyển tiếp vào chat, hay việc một agent giao cho agent khác,
-đều được coi là lời của người khác, không tính là link bạn gửi.
+đều được coi là lời của người khác, không tính là link bạn gửi. Lời nhắc có sẵn của một câu lệnh
+cũng vậy (của plugin, hay nội dung một bước workflow): chỉ dòng bạn gõ mới tính, nên link bạn gõ sau
+câu lệnh vẫn tính còn link plugin viết sẵn thì không.
 Những lần hỏi này không có nút "nhớ".
 
 Phê duyệt **không** thay cho phân quyền. Agent phải vốn đã được phép dùng công cụ đó, và lời gọi phải
@@ -367,7 +369,7 @@ khỏi các luồng của trang, và socket nào không gửi lệnh nào trong 
 
 Lệnh được chuyển chỉ làm được đúng những gì lệnh đó làm ở terminal của bạn, không hơn. Phê duyệt vẫn
 được hỏi ngay ở terminal đó, trang không trả lời thay được, và hai terminal không bao giờ thấy phê duyệt
-của nhau. Các lệnh nhận bí mật (`key set`, `onboard`, `auth login`) vẫn chạy ở máy bạn. Dịch vụ nền ghi log tên
+của nhau. Các lệnh nhận bí mật (`key set`, `onboard`, `auth login`, `social join`, `social rekey`) vẫn chạy ở máy bạn. Dịch vụ nền ghi log tên
 lệnh, mã thoát và thời gian của mỗi lệnh, không bao giờ ghi đối số, câu trả lời, văn bản đã sửa hay đầu
 ra.
 
@@ -498,7 +500,7 @@ Lỗi đặt lệnh đến từ `/trade` và `order_place`. Chúng chia theo vi�
 | `order.rejected` | Sàn từ chối lệnh. | Đọc phần chi tiết. |
 | `order.clock_skew` | Đồng hồ máy lệch quá xa so với sàn. | Chỉnh lại đồng hồ hệ thống. |
 | `order.below_minimum` | Khối lượng thấp hơn mức tối thiểu của sàn. | Tăng khối lượng. |
-| `order.exit_below_minimum` | Tính theo giá cắt lỗ, vị thế nhỏ hơn mức lệnh tối thiểu của sàn nên không đặt được lệnh cắt lỗ. | Tăng khối lượng một chút. |
+| `order.exit_below_minimum` | Tính theo giá cắt lỗ, vị thế nhỏ hơn mức lệnh tối thiểu của sàn nên không đặt được lệnh cắt lỗ. Kiểm tra trên khối lượng còn lại sau phí và làm tròn: `/trade exit` từ chối, còn lệnh mua đã khớp báo đây là lý do chưa đặt được lệnh cắt lỗ. | Mua thêm một chút, hoặc theo dõi bằng cảnh báo giá. |
 | `order.unfilled` | Không khớp kịp và đã bị hủy. | Đặt lại nếu vẫn muốn. |
 | `order.book_moved` | Từ lúc bạn xem lệnh, sổ đã thay đổi nên hạn mức không còn cho phép; nói rõ điều đã đổi. | Xem lại lệnh rồi đặt lại nếu bạn vẫn muốn. |
 | `order.book_unpriced` | Có khoản nắm chưa có giá nên không kiểm tra được hạn mức cho lệnh mua. | `/portfolio` cho biết mã nào; `/refresh` thị trường của mã đó rồi đặt lại. |

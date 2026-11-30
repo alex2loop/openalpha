@@ -148,7 +148,8 @@ function createRouteRecord(
 // A scope, not a plain module-level variable: each router owns its own, so writes on one router's
 // call stack cannot be misattributed by another. `current` is only ever set for the extent of the
 // synchronous `fn` a pino write happens inside, restoring the previous value on the way out so
-// nested scopes (a child logger with its own agentId, or none) compose correctly.
+// nested scopes (a child logger with its own agentId, or none, which clears the outer one) compose
+// correctly.
 function createAgentIdScope(): {
   current(): AgentId | undefined
   withAgentId<T>(id: AgentId | undefined, fn: () => T): T
@@ -158,10 +159,6 @@ function createAgentIdScope(): {
   return {
     current: () => active,
     withAgentId: (id, fn) => {
-      if (id === undefined) {
-        return fn()
-      }
-
       const previous = active
       active = id
       try {

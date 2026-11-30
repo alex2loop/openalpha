@@ -443,7 +443,10 @@ server = "research"
 tool = "lookup"
 ```
 
-A command with `target = "agent"` takes `agent` and `prompt` instead of `workflow`; the agent must be
+A `target = "workflow"` command runs under the id of whoever typed it, so on a channel the member's
+memory scope is read, never the operator's. A command with `target = "agent"` takes `agent` and
+`prompt` instead of `workflow`; its prompt is not the operator's text, so a link in it does not let
+`web_fetch` run unasked (a link typed after the command does). The agent must be
 one a chat can be handed to, never an internal worker such as a research stage. Unknown manifest
 fields fail strict validation. A missing manifest is valid: the plugin then contributes its
 folder-discovered agents, workflows and skills, plus `sources.ts` when present.

@@ -10,8 +10,8 @@ import {
   assertParentIdentity,
   closeFd,
   closeFdAsync,
+  nextSegment,
   pruneSegments,
-  segmentPath,
 } from './files'
 import { createPendingLogQueue } from './queue'
 
@@ -128,9 +128,8 @@ export class AsyncLogWriter {
       return
     }
 
-    const nextNumber = this.#state.number + 1
-    const path = segmentPath(this.#options.parent, this.#options.base, nextNumber)
-    const nextFd = await this.openNew(path, generation)
+    const next = await nextSegment(this.#options, this.#state.number)
+    const nextFd = await this.openNew(next.path, generation)
     let installed = false
 
     try {
@@ -143,7 +142,7 @@ export class AsyncLogWriter {
 
       const previousFd = this.#state.fd
 
-      this.#state = { fd: nextFd, number: nextNumber, size: 0 }
+      this.#state = { fd: nextFd, number: next.number, size: 0 }
       installed = true
 
       if (previousFd !== null) {

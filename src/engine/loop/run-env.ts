@@ -1,4 +1,4 @@
-import type { RunEnv, RunOptions } from '@/engine/types/run'
+import type { RunEnv, RunInput, RunOptions } from '@/engine/types/run'
 
 export function optionalEnvFields(
   options: RunOptions
@@ -31,4 +31,17 @@ export function optionalEnvFields(
     ...(options.subject === undefined ? {} : { subject: options.subject }),
     ...(options.isPromptGenerated === undefined ? {} : { isPromptGenerated: true }),
   }
+}
+
+// A command's hand-off is the command's text and a workflow step's is the workflow's, so only what
+// the operator typed into it (nothing, for a step) can vouch for a URL.
+export function generatedPromptOf(
+  input: RunInput,
+  options: RunOptions
+): Pick<RunEnv, 'generatedPrompt'> {
+  if (input.typedMessage === undefined && options.isPromptUntyped === undefined) {
+    return {}
+  }
+
+  return { generatedPrompt: { text: input.userMessage, typedText: input.typedMessage ?? '' } }
 }

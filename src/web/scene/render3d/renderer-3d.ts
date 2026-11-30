@@ -43,7 +43,7 @@ import {
   type Fixtures,
   syncFixtures,
 } from '@/web/scene/render3d/fixtures'
-import { buildFloor, disposeFloor, type FloorScene } from '@/web/scene/render3d/floor'
+import { disposeFloor, type FloorScene, syncFloor } from '@/web/scene/render3d/floor'
 import { faceMoodOf } from '@/web/scene/render3d/info-faces'
 import { createShapes, type Shapes } from '@/web/scene/render3d/instancing'
 import { createLamps, disposeLamps, type Lamps, syncLamps } from '@/web/scene/render3d/lamps'
@@ -145,6 +145,11 @@ export function createRenderer3d(): SceneRenderer {
       }
 
       return frame.isAnimating
+    },
+    redraw(sim, now) {
+      if (stage !== undefined && !drawFrame(stage, sim, now).isRendered && hasArea(stage)) {
+        renderStage(stage)
+      }
     },
     toScreen: (p) => toScreen(stage?.placement ?? IDENTITY, p),
     toWorld: (s) => toWorld(stage?.placement ?? IDENTITY, s),
@@ -263,17 +268,17 @@ interface DrawnFrame {
 }
 
 function drawFrame(stage: Stage, sim: SimView, now: number): DrawnFrame {
-  const pane = { w: stage.canvas.clientWidth, h: stage.canvas.clientHeight }
-
-  if (pane.w === 0 || pane.h === 0) {
+  if (!hasArea(stage)) {
     return { isRendered: false, isAnimating: false }
   }
+
+  const pane = { w: stage.canvas.clientWidth, h: stage.canvas.clientHeight }
 
   const dtMs = Math.min(MAX_FRAME_DT_MS, now - (stage.lastAt ?? now))
   const isReduced = reducedMotion.value
   const isResized = resize(stage.renderer, pane)
   const camera = placeCamera(stage, { pane, dtMs, isReduced })
-  const isNewFloor = syncFloor(stage, sim)
+  const isNewFloor = syncFloor(stage, sim.floor)
   const scene = syncScene(stage, { sim, now, dtMs, isReduced })
   const street = syncStreetPlanes(stage.street, { frame: sim.street, now })
   // Read every frame: last in the chain below, a moving camera skipped it.
@@ -285,14 +290,23 @@ function drawFrame(stage: Stage, sim: SimView, now: number): DrawnFrame {
     isResized || camera.isMoved || isNewFloor || scene.isChanged || street.isChanged || isRecoloured
 
   if (isChanged) {
-    stage.renderer.render(stage.scene, stage.camera)
-    stage.drawCalls = stage.renderer.info.render.calls
+    renderStage(stage)
   }
 
   return {
     isRendered: isChanged,
     isAnimating: camera.isGliding || scene.isAnimating || street.isPending,
   }
+}
+
+// A hidden or collapsed pane has nothing to draw into.
+function hasArea(stage: Stage): boolean {
+  return stage.canvas.clientWidth > 0 && stage.canvas.clientHeight > 0
+}
+
+function renderStage(stage: Stage): void {
+  stage.renderer.render(stage.scene, stage.camera)
+  stage.drawCalls = stage.renderer.info.render.calls
 }
 
 interface SceneJob {
@@ -422,20 +436,4 @@ function syncFacesAndLamps(stage: Stage, sim: SimView): boolean {
   })
 
   return isFaceChanged || isLampChanged
-}
-
-function syncFloor(stage: Stage, sim: SimView): boolean {
-  if (stage.floor?.id === sim.floor) {
-    return false
-  }
-
-  if (stage.floor !== undefined) {
-    disposeFloor(stage.floor, stage.lighting.materials)
-  }
-
-  stage.floor = buildFloor(sim.floor, stage.lighting)
-  stage.scene.add(stage.floor.group)
-  stage.renderer.shadowMap.needsUpdate = true
-
-  return true
 }

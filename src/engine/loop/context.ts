@@ -34,7 +34,7 @@ import {
   SKILL_VIEW_RUN_BUDGET_BYTES,
   TOOL_RESULT_MAX_BYTES,
 } from '@/engine/constants'
-import { optionalEnvFields } from '@/engine/loop/run-env'
+import { generatedPromptOf, optionalEnvFields } from '@/engine/loop/run-env'
 import { createTodoSlot } from '@/engine/loop/todo'
 import { createToolExposure } from '@/engine/loop/tools/exposure'
 import { NO_DEADLINE } from '@/engine/run-registry'
@@ -283,6 +283,7 @@ export function assembleRun(
       persistence: options.persistence ?? 'enabled',
       ...optionalEnvFields(options),
       ...(input.typedMessage === undefined ? {} : { isPromptGenerated: true }),
+      ...generatedPromptOf(input, options),
     },
     state: buildRunState({ deps, options, parent, tools, messages, budget }),
     bookkeeping: { compactionPasses: 0, turnRestarts: 0 },

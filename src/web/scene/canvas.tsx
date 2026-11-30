@@ -167,7 +167,7 @@ function mountScene(element: HTMLElement, renderers: Renderers): () => void {
   return () => {
     runEach(offs)
     loop.stop()
-    keepLastFrame(element, () => renderer.draw(readView(), performance.now()))
+    keepLastFrame(element, () => renderer.redraw(readView(), performance.now()))
     overlay.stop()
     disposeSims(sims)
     selectActor(undefined)
@@ -182,13 +182,13 @@ function runEach(steps: readonly (() => void)[]): void {
   }
 }
 
-// A WebGL canvas keeps its pixels only until the frame is shown, so the last view is drawn once more
-// and copied in the same task.
-function keepLastFrame(element: HTMLElement, draw: () => void): void {
+// A WebGL canvas keeps its pixels only until the frame is shown, and the 3D renderer paints only
+// when the picture changed, so the last view is always painted afresh and copied in the same task.
+function keepLastFrame(element: HTMLElement, redraw: () => void): void {
   const canvas = element.querySelector('canvas')
 
   if (canvas !== null) {
-    draw()
+    redraw()
     keepStill(canvas)
   }
 }

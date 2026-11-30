@@ -44,10 +44,16 @@ interface SettledWindow {
 interface SettledBarsDeps {
   readonly source: Source<'bars'>
   readonly cache: LruMap<string, CacheEntry>
+  /** The venue's page ceiling, where it trims a longer window at an end it picks. */
+  readonly maximumRows?: number
 }
 
-export function withSettledBars(source: Source<'bars'>): Source<'bars'> {
-  const deps: SettledBarsDeps = { source, cache: lruMap(SETTLED_BARS_CACHE_MAXIMUM_ENTRIES) }
+export function withSettledBars(source: Source<'bars'>, maximumRows?: number): Source<'bars'> {
+  const deps: SettledBarsDeps = {
+    source,
+    cache: lruMap(SETTLED_BARS_CACHE_MAXIMUM_ENTRIES),
+    ...(maximumRows === undefined ? {} : { maximumRows }),
+  }
 
   return { ...source, fetch: (context, signal) => fetchBars(deps, context, signal) }
 }
@@ -87,6 +93,7 @@ async function fetchBars(
     caveats: result.caveats,
     from: cached.missingFrom,
     today,
+    mayBeTruncated: deps.maximumRows !== undefined && result.value.length >= deps.maximumRows,
   })
 
   return available(
@@ -103,6 +110,8 @@ interface StoredWindow {
   /** The first day this fetch was asked for, which is where the cached prefix ended. */
   readonly from: TradingDay
   readonly today: TradingDay
+  /** A page at the venue's ceiling may have lost one end of the window. */
+  readonly mayBeTruncated: boolean
 }
 
 /** Today's bar is dropped before anything reads it: it still moves, so keeping it would make one
@@ -119,7 +128,7 @@ function store(
     (candle) => candle.at >= fetched.from && candle.at <= window.toDay && candle.at < fetched.today
   )
 
-  for (const day of unpublishedLead(fetched.from, settled)) {
+  for (const day of fetched.mayBeTruncated ? [] : unpublishedLead(fetched.from, settled)) {
     deps.cache.set(dayKey(window, day), {
       fetchedAt: fetched.fetchedAt,
       caveats: fetched.caveats,
@@ -140,7 +149,8 @@ function store(
 /** The days a provider answered for by publishing nothing: a listing has no bars before its first
  *  one, and leaving them uncached makes every later read refetch the whole window for any name
  *  younger than it. Only the leading run — a gap further in could be a truncated response, and
- *  recording that as absent would quietly shorten every lookback that follows. */
+ *  recording that as absent would quietly shorten every lookback that follows. A page that reached
+ *  the venue's ceiling is skipped whole for the same reason. */
 function unpublishedLead(from: TradingDay, settled: readonly Candle[]): readonly TradingDay[] {
   const earliest = settled.reduce<TradingDay | undefined>(
     (found, candle) => (found === undefined || candle.at < found ? candle.at : found),
