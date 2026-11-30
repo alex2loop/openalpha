@@ -1,3 +1,9 @@
+import type {
+  DeferAlertOptions,
+  DisableClaimedAlertOptions,
+  MarkFiredOptions,
+  ReleaseAlertOptions,
+} from '@/trading/features/alerts/store/alert-delivery'
 import type { AlertRow } from '@/trading/features/alerts/store/alert-row'
 import type {
   ActiveAlert,
@@ -13,6 +19,13 @@ import type { AlertId } from '@/trading/kernel/operator/alert'
 import type { Page, PageOptions } from '@/trading/kernel/store/page'
 import type { StoreDeps } from '@/trading/kernel/store/store-row'
 import { assertNotAborted, ValidationError } from '@/core/errors'
+import {
+  buildDisableUpdate,
+  deferDelivery,
+  disableClaimed,
+  markFired,
+  release,
+} from '@/trading/features/alerts/store/alert-delivery'
 import {
   countActiveAlerts,
   listAlertIdsMatching,
@@ -69,21 +82,6 @@ interface ClaimAlertsOptions {
   readonly signal: AbortSignal
 }
 
-interface MarkFiredOptions {
-  readonly alertId: AlertId
-  readonly leaseToken: LeaseToken
-  readonly firedAt: number
-  readonly signal: AbortSignal
-}
-
-interface DeferAlertOptions {
-  readonly alertId: AlertId
-  readonly leaseToken: LeaseToken
-  readonly nextDueAt: number
-  readonly errorCode: DeliveryErrorCode
-  readonly signal: AbortSignal
-}
-
 interface ListKnownOriginsOptions {
   readonly origins: readonly AlertOrigin[]
   readonly rearmBefore: number
@@ -97,13 +95,6 @@ interface DisableAlertOptions {
    *  retired by an operator or a reconcile pass, which is what lets its origin be armed again. */
   readonly errorCode?: DeliveryErrorCode
   readonly signal: AbortSignal
-}
-
-interface ReleaseAlertOptions {
-  readonly alertId: AlertId
-  readonly leaseToken: LeaseToken
-  readonly now: number
-  readonly wasAttempted: boolean
 }
 
 export interface AlertStore {
@@ -131,6 +122,9 @@ export interface AlertStore {
   markFired(options: MarkFiredOptions): Promise<boolean>
   deferDelivery(options: DeferAlertOptions): Promise<boolean>
   disable(options: DisableAlertOptions): Promise<DisableAlertResult>
+  /** Gives up the claimed row in one guarded write. False when the claim was lost: the worker no
+   *  longer owns the row and leaves it to whoever does. */
+  disableClaimed(options: DisableClaimedAlertOptions): Promise<boolean>
   /** Undoes an aborted claim: back to `triggered`, due now, the attempt handed back unless its
    *  delivery started (a retry then starts no job). No signal: it runs once the tick's is aborted. */
   release(options: ReleaseAlertOptions): Promise<boolean>
@@ -153,6 +147,7 @@ export function createAlertStore(deps: StoreDeps): AlertStore {
     markFired: (options) => markFired(deps, options),
     deferDelivery: (options) => deferDelivery(deps, options),
     disable: (options) => disable(deps, options),
+    disableClaimed: (options) => disableClaimed(deps, options),
     release: (options) => release(deps, options),
   }
 }
@@ -403,49 +398,6 @@ async function claimDue(
   return rows.map(toDeliveringAlert)
 }
 
-/** Every post-claim transition carries `AND lease_token = ?`: a stale worker whose lease expired
- *  and was re-claimed writes nothing and gets `false`, so it cannot overwrite the newer claim. */
-async function markFired(deps: StoreDeps, options: MarkFiredOptions): Promise<boolean> {
-  assertNotAborted(options.signal)
-
-  const p = deps.dialect.param
-  const result = await deps.db.execute(
-    `UPDATE alerts SET state = 'fired', fired_at = ${p(1)}, lease_token = NULL, ` +
-      `lease_until = NULL ` +
-      `WHERE id = ${p(2)} AND state = 'delivering' AND lease_token = ${p(3)}`,
-    [options.firedAt, options.alertId, options.leaseToken]
-  )
-
-  return result.changes === 1
-}
-
-/** The claim already incremented `attempts`; deferring must not count the same try twice. */
-async function deferDelivery(deps: StoreDeps, options: DeferAlertOptions): Promise<boolean> {
-  assertNotAborted(options.signal)
-
-  const p = deps.dialect.param
-  const result = await deps.db.execute(
-    `UPDATE alerts SET state = 'triggered', next_due_at = ${p(1)}, last_error_code = ${p(2)}, ` +
-      `lease_token = NULL, lease_until = NULL ` +
-      `WHERE id = ${p(3)} AND state = 'delivering' AND lease_token = ${p(4)}`,
-    [options.nextDueAt, options.errorCode, options.alertId, options.leaseToken]
-  )
-
-  return result.changes === 1
-}
-
-async function release(deps: StoreDeps, options: ReleaseAlertOptions): Promise<boolean> {
-  const p = deps.dialect.param
-  const result = await deps.db.execute(
-    `UPDATE alerts SET state = 'triggered', next_due_at = ${p(1)}, attempts = attempts - ${p(2)}, ` +
-      'lease_token = NULL, lease_until = NULL ' +
-      `WHERE id = ${p(3)} AND state = 'delivering' AND lease_token = ${p(4)}`,
-    [options.now, options.wasAttempted ? 0 : 1, options.alertId, options.leaseToken]
-  )
-
-  return result.changes === 1
-}
-
 /** One CAS transition, never a delete: the closed result tells a repeated disable from a missing
  *  id and from an alert that already fired, so no caller guesses from a boolean. */
 async function disable(deps: StoreDeps, options: DisableAlertOptions): Promise<DisableAlertResult> {
@@ -453,8 +405,7 @@ async function disable(deps: StoreDeps, options: DisableAlertOptions): Promise<D
 
   const p = deps.dialect.param
   const result = await deps.db.execute(
-    `UPDATE alerts SET state = 'disabled', disabled_at = ${p(1)}, last_error_code = ${p(2)}, ` +
-      `lease_token = NULL, lease_until = NULL, next_due_at = NULL ` +
+    `${buildDisableUpdate(p)} ` +
       `WHERE id = ${p(3)} AND state IN ('active','triggered','delivering')`,
     [options.disabledAt, options.errorCode ?? null, options.alertId]
   )

@@ -15,7 +15,8 @@ import {
 import { heldPositionOf } from '@/trading/features/suggestion/pipeline/concentration'
 import { type ExRightGap, planBasisFactorOf } from '@/trading/features/suggestion/pipeline/ex-right'
 import { armsExit, planStopOf, planTakeProfitOf } from '@/trading/features/suggestion/types'
-import { resolveTrailBounds, roundToTick } from '@/trading/markets/levels'
+import { resolveTrailBounds } from '@/trading/markets/levels'
+import { roundToTick } from '@/trading/markets/tick-grid'
 
 interface RatchetedLevels {
   readonly levels: TradeLevels

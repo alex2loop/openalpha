@@ -100,19 +100,22 @@ Each row is a rule with exactly one enforcement path. If you find a second, that
 
 ## Adding a market
 
-A market is registration-only: adding one edits its own directory plus the one registration line.
-No central switch, no union to extend.
+A market is its own directory plus two deliberate central edits: a `FactorId` union arm and one
+`MARKET_FACTORIES` entry. A market with new factor ids ships in-tree, never as a plugin.
 
-1. Create `markets/<name>/` with a `manifest` (id, region, asset class, segment, currency,
-   calendar, factor ids) and the capabilities the market supports. Decide `ownsRegion`:
+1. Create `markets/<name>/market.ts` exporting `create<Name>Market` with a `manifest` (id, region,
+   asset class, segment, currency, calendar, factor ids) and the capabilities the market supports.
+   Decide `ownsRegion`:
    `true` means this market speaks for the region — its session defines the region's trading day,
    its brief schedule and every cross-market as-of date, and its macro capability publishes the
    region's composite. A region needs exactly one owner, so a second market in an existing region
    almost always sets it `false`.
-2. Add `trading.market.<id>`, `trading.region.<region>`, `trading.segment.<segment>`, and one
+2. Add the factor id tuple and a `FactorId` union arm in `kernel/factor.ts`; `manifest.factorIds` is
+   typed against it.
+3. Add `trading.market.<id>`, `trading.region.<region>`, `trading.segment.<segment>`, and one
    `trading.factor.<id>` per factor to **both** locale catalogs. Boot fails without them.
-3. Register it in `wiring/composition/registration.ts` (`markets.register(...)`, before `markets.close()`).
-4. Run `bun run lint:arch`. `check-registry-isolation` proves the new directory does not reach into a
+4. Add one entry to `MARKET_FACTORIES` in `wiring/composition/registries.ts`.
+5. Run `bun run lint:arch`. `check-registry-isolation` proves the new directory does not reach into a
    sibling market, and `check-trading-locale` proves the keys exist.
 
 Adding a **source** is the same shape: an adapter in `sources/`, an optional `SOURCE_ENDPOINTS`

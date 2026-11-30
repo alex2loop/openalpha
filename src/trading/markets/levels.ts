@@ -5,8 +5,10 @@ import type { InstrumentRequest } from '@/trading/kernel/market/market-capabilit
 import type { Candle } from '@/trading/kernel/market/market-data'
 import type { InvestmentHorizon } from '@/trading/kernel/operator/profile'
 import type { RestingEntryPrice } from '@/trading/markets/resting-entry'
+import type { TickRounding } from '@/trading/markets/tick-grid'
 import type { Market, MarketTrail, TickSizeRequest, TrailBounds } from '@/trading/markets/types'
 import { restingEntryOf } from '@/trading/markets/resting-entry'
+import { roundToTick } from '@/trading/markets/tick-grid'
 import { trailingHigh } from '@/trading/markets/timeseries'
 
 export const LEVEL_FORMULA_VERSION = '1.0.0'
@@ -22,12 +24,6 @@ export function longestBarWindow(evidenceSessions: number): number {
   return Math.max(evidenceSessions, LEVEL_BARS_SESSIONS)
 }
 
-type TickRounding = 'nearest' | 'down' | 'up'
-
-// Binary division leaves a price a hair under its own tick multiple; the tolerance keeps a
-// directional round from stepping a whole tick away for a value that is already on the grid.
-const TICK_STEP_EPSILON = 1e-9
-const MAXIMUM_TICK_DECIMALS = 12
 const STOP_CAPPED_CAVEAT: Caveat = Object.freeze({ code: 'market.stop-capped' })
 
 interface StopDistances {
@@ -89,24 +85,13 @@ export function buildLevels(request: BuildLevelsInput): LevelResult {
     return { kind: 'unavailable', reasonCode: 'market-not-tradeable' }
   }
 
-  // A reduce is the mirror image: stop above entry. The distance stays raw — `buildRoundedLevels` owns
-  // rounding and places the target for every caller, not just this one.
-  const distances = stopDistancesOf(request, { atr, entry })
-  // The trail only ever raises a buy's stop, so the floor is re-applied over it: without the clamp
-  // a name sitting on its Chandelier line keeps a stop the floor was meant to push away.
-  const stop =
-    request.direction === 'buy'
-      ? Math.min(
-          trailedStop(candles, { entry, entryStop: entry - distances.stop, policy }),
-          entry - distances.floor
-        )
-      : entry + distances.stop
+  const levels = stopLevelsOf(request, { atr, entry })
   const result = buildRoundedLevels({
     entry,
     atr,
     tickSize,
-    stop: withinCeiling(stop, request, entry),
-    riskDistance: distances.stop,
+    stop: levels.stop,
+    riskDistance: levels.riskDistance,
     direction: request.direction,
     targetRiskMultiplier: policy.targetRiskMultiplier[request.horizon],
     ...takeProfitMultiplierOf(policy, request.horizon),
@@ -115,7 +100,7 @@ export function buildLevels(request: BuildLevelsInput): LevelResult {
 
   const priced = resting === undefined ? result : withResting(result, resting)
 
-  return distances.capped ? withCaveat(priced, STOP_CAPPED_CAVEAT) : priced
+  return levels.capped ? withCaveat(priced, STOP_CAPPED_CAVEAT) : priced
 }
 
 /** A held position's entry is a fill already made, so only a new order must sit inside the band. */
@@ -134,6 +119,44 @@ function takeProfitMultiplierOf(
   const multiplier = policy.takeProfitRiskMultiplier?.[horizon]
 
   return multiplier === undefined ? {} : { takeProfitRiskMultiplier: multiplier }
+}
+
+interface StopLevels {
+  readonly stop: number
+  readonly riskDistance: number
+  readonly capped: boolean
+}
+
+/** A reduce is the mirror image: stop above entry. `buildRoundedLevels` owns rounding and places
+ *  the target for every caller, not just this one. The risk distance is the untrailed stop held
+ *  inside the ceiling, so sizing and the target read the same grid line the rounded stop sits on. */
+function stopLevelsOf(
+  request: BuildLevelsInput,
+  at: { readonly atr: number; readonly entry: number }
+): StopLevels {
+  const { candles, policy, direction } = request
+  const { entry } = at
+  const distances = stopDistancesOf(request, at)
+  const designedStop = withinCeiling(
+    direction === 'buy' ? entry - distances.stop : entry + distances.stop,
+    request,
+    entry
+  )
+  // The trail only ever raises a buy's stop, so the floor is re-applied over it: without the clamp
+  // a name sitting on its Chandelier line keeps a stop the floor was meant to push away.
+  const stop =
+    direction === 'buy'
+      ? withinCeiling(
+          Math.min(
+            trailedStop(candles, { entry, entryStop: designedStop, policy }),
+            entry - distances.floor
+          ),
+          request,
+          entry
+        )
+      : designedStop
+
+  return { stop, riskDistance: Math.abs(entry - designedStop), capped: distances.capped }
 }
 
 /** The operator's ceiling wins over both the ATR distance and the trail floor: it is the most they
@@ -422,49 +445,6 @@ export function averageTrueRange(candles: readonly Candle[], sessions: number): 
   return window.length > 1 ? sum / (window.length - 1) : 0
 }
 
-export function roundToTick(price: number, policy: TickSizePolicy, rounding: TickRounding): number {
-  const tick = tickSizeFor(price, policy)
-
-  if (!(tick > 0)) {
-    return price
-  }
-
-  const steps = price / tick
-  const rounded = roundSteps(steps, rounding)
-
-  // Multiplying back reintroduces binary drift, so the result is snapped to the tick's own
-  // decimal precision instead of being handed on as 49.900000000000006.
-  return Number((rounded * tick).toFixed(tickDecimals(tick)))
-}
-
-/** Tiered bands are ordered low to high; the open-ended band applies above every stated ceiling. */
-export function tickSizeFor(price: number, policy: TickSizePolicy): number {
-  for (const band of policy.bands) {
-    if (band.maximumPriceExclusive === undefined || price < band.maximumPriceExclusive) {
-      return band.tickSize
-    }
-  }
-
-  return policy.bands[policy.bands.length - 1]?.tickSize ?? 0
-}
-
 function isWithinDailyBand(price: number, band: DailyPriceBand): boolean {
   return price >= band.floor && price <= band.ceiling
-}
-
-function roundSteps(steps: number, rounding: TickRounding): number {
-  if (rounding === 'nearest') {
-    return Math.round(steps)
-  }
-
-  return rounding === 'down'
-    ? Math.floor(steps + TICK_STEP_EPSILON)
-    : Math.ceil(steps - TICK_STEP_EPSILON)
-}
-
-function tickDecimals(tick: number): number {
-  const [mantissa, exponent] = tick.toExponential().split('e')
-  const fractionDigits = (mantissa?.split('.')[1] ?? '').length
-
-  return Math.min(MAXIMUM_TICK_DECIMALS, Math.max(0, fractionDigits - Number(exponent ?? '0')))
 }

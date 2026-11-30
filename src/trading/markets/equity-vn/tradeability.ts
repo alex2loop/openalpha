@@ -27,7 +27,7 @@ import {
   SHARE_TICK_BY_EXCHANGE,
   VN_EXCHANGES,
 } from '@/trading/markets/equity-vn/policy'
-import { roundToTick, tickSizeFor } from '@/trading/markets/levels'
+import { roundToTick, tickSizeFor } from '@/trading/markets/tick-grid'
 
 /** The one owner of "can this be traded, and at what prices" for VN. No other market and no
  *  surface re-derives a tick, a band, or a room percentage. */

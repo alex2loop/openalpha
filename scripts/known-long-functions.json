@@ -132,7 +132,7 @@
     "src/trading/markets/gold-vn/premium-backfill.ts#readOperands": 42,
     "src/trading/markets/gold/market.ts#createGoldMarket": 42,
     "src/trading/markets/gold/overview.ts#runGoldOverview": 49,
-    "src/trading/markets/levels.ts#buildLevels": 50,
+    "src/trading/markets/levels.ts#buildLevels": 43,
     "src/trading/markets/registry.ts#createMarketRegistry": 44,
     "src/trading/sources/adapters/binance/futures.ts#loadFunding": 55,
     "src/trading/sources/adapters/vndirect/market-read.ts#createMarketRead": 53,

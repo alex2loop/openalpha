@@ -55,8 +55,8 @@ import {
   resolveHistoryBandReference,
   resolveTradeability,
 } from '@/trading/markets/equity-vn/tradeability'
-import { tickSizeFor } from '@/trading/markets/levels'
 import { mergeMacroValues } from '@/trading/markets/macro'
+import { tickSizeFor } from '@/trading/markets/tick-grid'
 
 /** The denominator guard for a name whose reference equals its floor. */
 const SMALLEST_TICK = tickSizeFor(0, HOSE_SHARE_TICK)

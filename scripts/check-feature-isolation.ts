@@ -58,7 +58,7 @@ const FEATURE_DEPENDENCIES: Readonly<Record<string, readonly string[]>> = Object
 /** The measured tree, not an aspiration: a ceiling nothing can reach is a ceiling nobody enforces.
  *  These are a ratchet - a number that falls is edited down with it, and raising one is the
  *  reviewable act that says the module grew on purpose, so its reason belongs in that commit. */
-const CEILINGS = Object.freeze({ files: 647, exportedTypes: 1094, exportedFns: 1379 })
+const CEILINGS = Object.freeze({ files: 648, exportedTypes: 1098, exportedFns: 1384 })
 
 interface Allowlist {
   readonly edges: readonly string[]
