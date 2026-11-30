@@ -9,7 +9,7 @@ import type {
 } from '@/app/server/wire/chat'
 import type { ApiRouteContext, ApiRouteSpec } from '@/app/types'
 import type { SessionId } from '@/core/ids'
-import type { TranscriptMessage } from '@/persistence/api'
+import type { SessionListing, TranscriptMessage } from '@/persistence/api'
 import { API_CHANNEL, isApiChannel, isDeletableChannel } from '@/app/server/channel'
 import { CHAT_ID_RE } from '@/app/server/chat-id'
 import { ENGINE_DECISION } from '@/app/server/decision'
@@ -202,7 +202,24 @@ async function handleChatSessions(req: Request, ctx: ApiRouteContext): Promise<R
     limit: page.limit,
   })
 
-  return json(toChatSessionsWire(listings, page.limit))
+  return json(toChatSessionsWire(listings, page.limit, await boundAgentsOf(ctx, listings)))
+}
+
+// The agent each app session on the page is bound to, read as `/v1/chat/recent` reads it.
+async function boundAgentsOf(
+  ctx: ApiRouteContext,
+  listings: readonly SessionListing[]
+): Promise<ReadonlyMap<string, string>> {
+  const appSessions = listings.filter((listing) => isApiChannel(listing.channel))
+  const agents = await Promise.all(appSessions.map((listing) => resolveBoundAgent(ctx, listing.id)))
+
+  return new Map(
+    appSessions.flatMap((listing, index) => {
+      const agent = agents[index]
+
+      return agent === undefined ? [] : [[listing.id, agent] as const]
+    })
+  )
 }
 
 /** Deletes an app or terminal chat. A chat app's session is refused, and so is one whose turn is

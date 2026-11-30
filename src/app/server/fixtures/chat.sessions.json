@@ -4,7 +4,6 @@
       "sessionId": "4f0f3b1e-2c1a-4f6e-9c1d-7a1f0e2b9d10",
       "channel": "telegram",
       "chatId": "1042",
-      "agentId": "default",
       "startedAt": 1791420000000,
       "lastMessageAt": 1791430371000,
       "turnCount": 3,
@@ -15,7 +14,7 @@
     {
       "sessionId": "chat_0123456789abcdef0123456789",
       "channel": "api",
-      "agentId": "default",
+      "agentId": "qa-bot",
       "startedAt": 1791400000000,
       "lastMessageAt": 1791410000000,
       "turnCount": 1,
