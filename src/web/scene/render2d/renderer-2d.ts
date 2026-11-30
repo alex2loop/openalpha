@@ -6,7 +6,7 @@ import { isNightSun } from '@/web/scene/clock/sun'
 import { indexDrop } from '@/web/scene/data/board'
 import { paintDust } from '@/web/scene/render2d/ambient-fx'
 import { isBaked, paintBuilding } from '@/web/scene/render2d/building'
-import { type Fit, fitAt, fitFloor, fitRoom } from '@/web/scene/render2d/camera'
+import { type Fit, fitFloor, resolveFit } from '@/web/scene/render2d/camera'
 import {
   drawCharacter,
   paintStatusDots,
@@ -41,14 +41,7 @@ import {
   type Size,
   WORLD,
 } from '@/web/scene/types'
-import {
-  clampPan,
-  reportProjection,
-  topCover,
-  view,
-  visibleRect,
-  ZOOM_STEP,
-} from '@/web/scene/view'
+import { clampPan, reportProjection, topCover, view, visibleRect } from '@/web/scene/view'
 import { TEAM_FLOOR } from '@/web/scene/world/floors'
 import { propsOn } from '@/web/scene/world/props'
 import { roomById } from '@/web/scene/world/rooms'
@@ -123,6 +116,11 @@ export function createRenderer2d(): SceneRenderer {
       renderRate.note(now)
 
       return isAnimating
+    },
+    redraw(sim, now) {
+      if (surface !== undefined) {
+        paintFrame(surface, sim, now)
+      }
     },
     toScreen: (p) => toScreen(surface, p),
     toWorld: (s) => toWorld(surface, s),
@@ -231,22 +229,6 @@ function placeCamera(surface: Surface, pane: Size, dpr: number): Fit {
   reportProjection({ pane, scale: fit.scale, baseScale: base.scale, originX, originY })
 
   return fit
-}
-
-function resolveFit(spec: {
-  readonly base: Fit
-  readonly room:
-    | { readonly x: number; readonly y: number; readonly w: number; readonly h: number }
-    | undefined
-  readonly steps: number
-  readonly pane: Size
-  readonly dpr: number
-}): Fit {
-  if (spec.room !== undefined) {
-    return fitRoom(spec.room, spec.pane, { dpr: spec.dpr, floor: spec.base })
-  }
-
-  return spec.steps === 0 ? spec.base : fitAt(spec.base.scale * ZOOM_STEP ** spec.steps, spec.dpr)
 }
 
 interface FloorJob {

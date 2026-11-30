@@ -1,4 +1,12 @@
-import { type BufferGeometry, DoubleSide, Group, type Material, Mesh } from 'three'
+import {
+  type BufferGeometry,
+  DoubleSide,
+  Group,
+  type Material,
+  Mesh,
+  type Scene,
+  type WebGLRenderer,
+} from 'three'
 
 import type { Lighting, Materials } from '@/web/scene/render3d/lights'
 import type { FloorId } from '@/web/scene/types'
@@ -27,12 +35,37 @@ export interface FloorScene {
   readonly materials: readonly Material[]
 }
 
+/** Swaps the stage's floor for `id`'s when it shows another; true when it did. */
+export function syncFloor(
+  stage: {
+    floor: FloorScene | undefined
+    readonly lighting: Lighting
+    readonly scene: Scene
+    readonly renderer: WebGLRenderer
+  },
+  id: FloorId
+): boolean {
+  if (stage.floor?.id === id) {
+    return false
+  }
+
+  if (stage.floor !== undefined) {
+    disposeFloor(stage.floor, stage.lighting.materials)
+  }
+
+  stage.floor = buildFloor(id, stage.lighting)
+  stage.scene.add(stage.floor.group)
+  stage.renderer.shadowMap.needsUpdate = true
+
+  return true
+}
+
 // Glass draws after everything solid, the curtain glass last.
 const GLASS_ORDER = 1
 const CURTAIN_ORDER = 1.5
 const MUG_ROUGHNESS = 0.45
 
-export function buildFloor(id: FloorId, lighting: Lighting): FloorScene {
+function buildFloor(id: FloorId, lighting: Lighting): FloorScene {
   const { materials } = lighting
   const group = new Group()
   const geometries: BufferGeometry[] = []
