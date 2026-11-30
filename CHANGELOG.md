@@ -7,6 +7,40 @@ Each release opens with a short English summary; from 1.0.6 on, one `> ` line in
 it. OpenAlpha shows both in its update notice. A release you should install soon carries
 ` [IMPORTANT]` after its date.
 
+## [1.8.17] - 2026-11-30 [IMPORTANT]
+
+A link inside a plugin command or a workflow step no longer lets `web_fetch` run without asking, a page on another site can no longer lock out the office sign-in, `social join --key-env` works while the service runs, a resting stop below the exchange minimum is refused before it is sent, and a stop held at the loss ceiling no longer sizes past it.
+> Đường link nằm trong câu lệnh của plugin hay trong một bước workflow không còn cho `web_fetch` chạy mà không hỏi, trang của site khác không còn khóa được bước đăng nhập trang office, `social join --key-env` chạy được khi dịch vụ nền đang bật, lệnh cắt lỗ dưới mức tối thiểu của sàn bị từ chối trước khi gửi, và cắt lỗ bị chặn ở trần lỗ không còn tính khối lượng vượt trần.
+
+### Changed
+
+- `web_fetch` runs unasked only on links you typed yourself. The text a plugin command adds to your line, and every workflow step's prompt, no longer count, so a workflow that fetches a link written in its step now asks first (and is refused where nobody can answer, as on a schedule).
+- A plugin workflow command runs as whoever typed it, so on a chat channel it reads that member's memory, never yours.
+- The office sign-in refuses a request from another site's page before it counts toward the lockout.
+- `social join` and `social rekey` run in your terminal, so `--key-env` reads the variable you set there.
+- The service refuses a terminal-only command (`db reset`, `start` and the like) sent over the exec socket; your terminal runs it itself, as before.
+- With `[api] orders = false`, `/trade` leaves the app's command list, its completion and `/help`.
+- A stop held at `maximum_stop_loss` budgets risk and places the target from the capped stop, so a capped name no longer sizes one tick past the ceiling.
+- A resting exit is checked against the exchange minimum on the size and stop it is placed with, after fees and rounding. A filled entry says that is why its stop was not placed; `/trade exit` refuses it.
+- `install.ps1` resolves the release once and downloads the checksums and the binary from that release.
+
+### Fixed
+
+- The web page stayed on its waiting screen when its first state read hit a passing server error; it now asks again, and a sign-in code is traded once.
+- In the web version, a failed save to file could show "Saving" again while nothing was saved; forgetting the file during a restart could bring it back; a refresh running during a restart left its button disabled.
+- A chat reopened from the sessions list, or by its link, showed a blank agent instead of the agent it talks to.
+- A back-dated ledger row took the latest stored FX rate instead of that day's close while live FX was down.
+- An alert that gave up delivery could be disabled by a worker that no longer held it.
+- A `below` alert could fire on a VN quote whose session low read zero.
+- A long bars window cut short by the exchange's row limit could be cached as days before listing.
+- Log rotation could stop when the service and a terminal command shared the log file, leaving one file to grow.
+- `logs clear` reported 0 bytes removed.
+- The Focus backdrop could be blank while the 3D office stood still.
+- OKX open exits could page forever on a stuck cursor; `/record sync` named some skipped fills by ticker, others by symbol.
+- Monthly statistics reports were read without the cleaning every other source text gets.
+- A social skill's companion files could come from another port of its host; `auth login --paste` accepted an empty paste.
+- The API contract, the security notes and the proxy header list had drifted from the code.
+
 ## [1.8.16] - 2026-11-29
 
 `/record sync` no longer skips a fill when the book holds the same trade on the next day, a held stop no longer drops after a same-day sale, an installed plugin's agent can no longer hand work to a wider agent, and the page can no longer switch a model's provider so its key goes to another address. No database change.
