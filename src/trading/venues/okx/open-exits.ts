@@ -51,11 +51,20 @@ async function walkPending(
     })
 
     rows.push(...batch)
-    after = batch.at(-1)?.algoId
 
-    if (batch.length < PAGE_SIZE || after === undefined || after === '') {
+    const next = batch.at(-1)?.algoId
+
+    if (batch.length < PAGE_SIZE || next === undefined || next === '') {
       return rows
     }
+
+    // A cursor that does not move repeats one page forever; the list is incomplete, so it refuses
+    // rather than returning what it has.
+    if (next === after) {
+      break
+    }
+
+    after = next
   }
 
   throw new OrderError('order.network', 'the pending trigger orders did not end')

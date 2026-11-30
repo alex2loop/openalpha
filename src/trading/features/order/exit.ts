@@ -17,7 +17,7 @@ import { recoverPlacedExit } from '@/trading/features/order/exit-recovery'
 import { settleCancelledExit } from '@/trading/features/order/exit-settle'
 import { settleSignal } from '@/trading/features/order/mirror'
 import { isExitInverted } from '@/trading/features/order/policy'
-import { roundExitLevels, roundToInstrument } from '@/trading/features/order/precision'
+import { roundExitOrder } from '@/trading/features/order/precision'
 import {
   adapterFor,
   buildVenueList,
@@ -86,8 +86,7 @@ export async function placeExit(
   }
 
   const limits = await adapter.fetchLimits(input.symbol, input.signal)
-  const rounded = roundToInstrument({ limits, quantity: input.quantity })
-  const exit = roundExitLevels(limits, input.exit)
+  const { rounded, exit } = roundExitOrder(limits, input)
   const exitClientId = adapter.toClientOrderId(`${input.key}:exit`)
   const receipt = await place({
     symbol: input.symbol,
@@ -390,8 +389,7 @@ async function amendResting(
   }
 
   const limits = await input.venue.adapter.fetchLimits(resting.symbol, input.signal)
-  const rounded = roundToInstrument({ limits, quantity: input.quantity })
-  const exit = roundExitLevels(limits, input.exit)
+  const { rounded, exit } = roundExitOrder(limits, input)
 
   await amendExit({
     symbol: resting.symbol,

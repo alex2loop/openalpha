@@ -49,7 +49,8 @@ function barsSource(options: SourceAdapterOptions): RegisteredSource {
       http: options.http,
       covers: (context) => context.instrument !== undefined,
       load: (context, signal) => loadBars(options, context, signal),
-    })
+    }),
+    MAXIMUM_KLINES
   )
 }
 

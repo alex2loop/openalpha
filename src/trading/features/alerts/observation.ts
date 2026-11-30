@@ -80,8 +80,8 @@ export async function observePrice(
   }
 
   const { price, session, board } = quote.value.quote
-  const high = session !== undefined && Number.isFinite(session.high) ? session.high : price
-  const low = session !== undefined && Number.isFinite(session.low) ? session.low : price
+  const high = positiveOr(session?.high, price)
+  const low = positiveOr(session?.low, price)
 
   return {
     price,
@@ -119,4 +119,9 @@ async function readQuote(
 
     return undefined
   }
+}
+
+// A provider that has not traded the session yet reports a zero or missing extreme.
+function positiveOr(value: number | undefined, fallback: number): number {
+  return value !== undefined && value > 0 && Number.isFinite(value) ? value : fallback
 }

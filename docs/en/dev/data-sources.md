@@ -319,7 +319,8 @@ the page states.
 in the month after the one it covers (listing pages skip reports; the tag does not). The request is `/wp-json/wp/v2/posts` with
 tag `727`, one per month: a covered month is fetched from the next month's posts, never found by slug (slugs carry typos), and
 the series is valid from September 2024. The host is intermittently unreachable from abroad, so the extraction loop retries on
-its next tick.
+its next tick. The report text is sanitized like a headline (the prompt and the verbatim-quote check read the same sanitized
+text); a blocked pattern drops that report, which then reads as not yet posted.
 
 **`trading.macro-extract`** is a daemon job (`wiring/tasks.ts`); markets get no model. Each tick it reads up to its batch of unread
 `nso` reports, plus Vietnam PMI and public-investment headlines from `news_items`, through `[[model_tiers.extraction]]` (falling
@@ -707,7 +708,8 @@ coverage is checked over calendar days: a market with weekends would never hit.
   day does not refetch the two hundred before it, which every name on a board would cost each time the UTC day rolls over.
 - Days a provider answered by publishing nothing are cached as absent, but only the leading run: a listing has no bars before
   its first, while a gap further in could be a truncated response, and recording it as absent would shorten every later
-  lookback.
+  lookback. A page that reached the venue's row ceiling (`binance`, `bybit`, `mexc`) may have lost one end of the window, so
+  it marks no lead days absent.
 - Cached rows carry `freshness: 'cached'` in provenance. The key is market-qualified, because one ticker can name a different
   instrument on each market a source serves. Bound: 8,000 entries, LRU.
 
