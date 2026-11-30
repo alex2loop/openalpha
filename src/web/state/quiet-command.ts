@@ -46,9 +46,7 @@ export function startQuietCommands(): () => void {
     // A dropped socket aborts what it ran, so nothing is left waiting for a frame.
     effect(() => {
       if (connection.value.status !== 'live') {
-        untracked(() => {
-          pending.value = new Map()
-        })
+        untracked(clearPending)
       }
     }),
   ]
@@ -57,7 +55,13 @@ export function startQuietCommands(): () => void {
     for (const off of offs) {
       off()
     }
+
+    clearPending()
   }
+}
+
+function clearPending(): void {
+  pending.value = new Map()
 }
 
 function receiveFrame(frame: ChatServerFrame): void {

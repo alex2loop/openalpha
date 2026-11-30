@@ -8,9 +8,9 @@ const SLOW_MARGIN_MS = 15_000
 /** The status of a request the daemon refused for want of a signed-in session. */
 export const UNAUTHORIZED_STATUS = 401
 /** The status of a request that got no answer. */
-export const NO_STATUS = 0
+const NO_STATUS = 0
 /** From this status up the daemon (or a proxy in front of it) is not answering for itself. */
-export const SERVER_ERROR_STATUS = 500
+const SERVER_ERROR_STATUS = 500
 const JSON_CONTENT_TYPE = 'application/json'
 // Exhaustive by `satisfies`, so a code added to the wire fails the typecheck until it is listed.
 const API_ERROR_CODES = Object.freeze({
@@ -76,6 +76,12 @@ export class ApiFailure extends Error {
       this.unconfirmedPrice = detail.unconfirmedPrice
     }
   }
+}
+
+/** The daemon gave no answer of its own (nothing reached it, or a server or proxy error): trying
+ *  again may succeed, unlike a refusal. */
+export function isRetryableFailure(failure: ApiFailure): boolean {
+  return failure.status === NO_STATUS || failure.status >= SERVER_ERROR_STATUS
 }
 
 /** Carries one request to whoever answers `/v1`: the daemon over `fetch` here, a worker in the web edition. */

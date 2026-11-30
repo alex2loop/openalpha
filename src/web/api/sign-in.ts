@@ -5,13 +5,7 @@ import {
   noteSignOutSettled,
   refusalMessage,
 } from '@/web/api/auth-state'
-import {
-  ApiFailure,
-  NO_STATUS,
-  SERVER_ERROR_STATUS,
-  sendJson,
-  UNAUTHORIZED_STATUS,
-} from '@/web/api/client'
+import { ApiFailure, isRetryableFailure, sendJson, UNAUTHORIZED_STATUS } from '@/web/api/client'
 import { ROUTES } from '@/web/api/routes'
 
 const CODE_HASH_PARAM = 'code'
@@ -53,7 +47,7 @@ export async function signInWithCode(code: string, abortSignal: AbortSignal): Pr
     }
 
     // A restarting daemon behind a proxy answers 502 to 504: no answer from the daemon itself.
-    if (error.status === NO_STATUS || error.status >= SERVER_ERROR_STATUS) {
+    if (isRetryableFailure(error)) {
       return false
     }
 

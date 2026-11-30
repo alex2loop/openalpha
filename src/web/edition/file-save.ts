@@ -69,6 +69,8 @@ async function restore(abort: AbortSignal): Promise<void> {
   const handle = canPickSaveFile() ? await loadHandle() : undefined
   const permission = await handle?.queryPermission(PERMISSION)
 
+  await stopActive()
+
   if (abort.aborted) {
     return
   }
@@ -180,23 +182,18 @@ interface FileAutosave {
 function createFileAutosave(options: FileAutosaveOptions): FileAutosave {
   const lifetime = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
-  let tail: Promise<void> = Promise.resolve()
   let isDirty = false
   const halt = (): void => {
     isDirty = false
     clearTimeout(timer)
     lifetime.abort()
   }
+  const writer = createCopyWriter(options, halt)
   const save = (): Promise<void> => {
     clearTimeout(timer)
     isDirty = false
-    tail = tail.then(async () => {
-      if (!(await writeCopy(options))) {
-        halt()
-      }
-    })
 
-    return tail
+    return writer.write()
   }
 
   onTabHidden(lifetime.signal, () => {
@@ -215,13 +212,37 @@ function createFileAutosave(options: FileAutosaveOptions): FileAutosave {
       clearTimeout(timer)
       timer = setTimeout(() => save().catch(options.onFailed), options.debounceMs)
     },
-    flush: () => (lifetime.signal.aborted ? tail : save()),
+    flush: () => (lifetime.signal.aborted ? writer.settled() : save()),
     async stop() {
       const hasPendingChange = isDirty
 
       halt()
-      await (hasPendingChange ? save() : tail)
+      await (hasPendingChange ? save() : writer.settled())
     },
+  }
+}
+
+/** Writes one copy at a time. After a failed write, the writes queued behind it and every later one
+ *  are skipped, so none reports a save the autosave no longer makes. */
+function createCopyWriter(
+  options: FileAutosaveOptions,
+  halt: () => void
+): { readonly write: () => Promise<void>; readonly settled: () => Promise<void> } {
+  let tail: Promise<void> = Promise.resolve()
+  let hasFailed = false
+
+  return {
+    write() {
+      tail = tail.then(async () => {
+        if (!(hasFailed || (await writeCopy(options)))) {
+          hasFailed = true
+          halt()
+        }
+      })
+
+      return tail
+    },
+    settled: () => tail,
   }
 }
 
