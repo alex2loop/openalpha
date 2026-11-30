@@ -7,6 +7,7 @@ import type { AgentId, SessionId } from '@/core/ids'
 import type { CommandSurface, SlashContext, SlashResult } from '@/core/types/command'
 import type { SessionRouteRegistration } from '@/core/types/session'
 import { API_CHANNEL } from '@/app/server/channel'
+import { isCommandOffered } from '@/app/server/exposure'
 import { resolveAgentId, runHandedOffChat } from '@/app/server/ws/chat'
 import {
   type CommandStartWatch,
@@ -25,7 +26,6 @@ import { RunHalted } from '@/core/errors'
 import { runId as brandRunId, LOCAL_USER_ID } from '@/core/ids'
 import { formatErrForLog } from '@/core/security/credentials'
 import { bindLocale, t } from '@/i18n'
-import { TRADE_COMMAND_NAME } from '@/trading/api'
 
 // What the page's commands run as, and the shape their answers take: `readsAs` lets a command a
 // channel keeps per chat run here too.
@@ -89,7 +89,7 @@ export async function runSlash(
   const resolved = client.services.slashDispatcher.resolve(line)
   const longRunning = resolved?.policy.execution !== undefined
 
-  if (resolved?.command.name === TRADE_COMMAND_NAME && !client.services.apiOrders) {
+  if (resolved !== null && !isCommandOffered(resolved.command.name, client.services.apiOrders)) {
     sendOperatorFailure(link, { key: 'errors.apiOrdersOff' }, toLaneTag(input.id))
 
     return null
@@ -145,11 +145,13 @@ function settleSlot(run: SlashRun, result: SlotOutcome): ChatRunRequest | null {
 
 // What the terminal's `/help` prints, from the same renderer: the page has no verbs of its own.
 function renderHelp(services: WsServices, request: HelpRequest): string {
-  const { locale, slashDispatcher } = services
+  const { locale, slashDispatcher, apiOrders } = services
 
   return renderCommandHelp(bindLocale(locale), {
     controls: [{ verb: HELP_COMMAND, description: t(locale, 'slash.helpHelp') }],
-    commands: slashDispatcher.all(SLASH_SURFACE, 'operator', READS_AS),
+    commands: slashDispatcher
+      .all(SLASH_SURFACE, 'operator', READS_AS)
+      .filter((command) => isCommandOffered(command.name, apiOrders)),
     ...request,
   })
 }

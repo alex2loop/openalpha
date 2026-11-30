@@ -409,8 +409,8 @@ function parseJson(raw: string | undefined): unknown {
   }
 }
 
-/** Every `.md` file the skill points at must come from the skill's own host: whatever the agent may
- *  later read through `social_skill` is what the skill's site published. */
+/** Every `.md` file the skill points at must come from the skill's own origin: whatever the agent
+ *  may later read through `social_skill` is what the skill's site published. */
 function companionFiles(text: string, skillUrl: URL): readonly SkillFileRef[] {
   const files = new Map<string, SkillFileRef>()
 
@@ -421,7 +421,7 @@ function companionFiles(text: string, skillUrl: URL): readonly SkillFileRef[] {
       continue
     }
 
-    if (parsed.hostname !== skillUrl.hostname) {
+    if (parsed.origin !== skillUrl.origin) {
       refuse('social.fileElsewhere', { url })
     }
 

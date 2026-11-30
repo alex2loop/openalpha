@@ -2,6 +2,7 @@ import type { ServerWebSocket } from 'bun'
 
 import { z } from 'zod'
 
+import type { ExecTerminal } from '@/app/server/exec/terminal'
 import type { ExecClientFrame, ExecServerFrame } from '@/app/server/wire/exec'
 import type { ExecSocketData } from '@/app/server/ws/socket'
 import {
@@ -10,7 +11,7 @@ import {
   seatedExecs,
   takeExecSeat,
 } from '@/app/server/exec/admission'
-import { runExec } from '@/app/server/exec/run'
+import { isExecForwardable, runExec } from '@/app/server/exec/run'
 import { createExecTerminal } from '@/app/server/exec/terminal'
 import { EXEC_REFUSED_CLOSE_CODE } from '@/app/server/wire/exec'
 import { CONTRACT_REFUSED_REASON_PREFIX, CONTRACT_VERSION } from '@/app/server/wire/socket'
@@ -159,17 +160,37 @@ function startExec(ws: ServerWebSocket<ExecSocketData>, raw: string | Buffer): v
   const terminal = createExecTerminal(frame, (out) => sendFrame(ws, out))
   const { app } = ws.data
 
+  // Set before the forwardable check, so a second frame reaches the terminal instead of starting.
   ws.data.terminal = terminal
+
+  launchExec(ws, terminal, frame.argv).catch((err: unknown) => {
+    app.resolve('logger').error('api.exec_failed', { err: formatErrForLog(err) })
+    closeWith(ws, INTERNAL_CLOSE_CODE, INTERNAL_REASON)
+  })
+}
+
+/** A command the terminal would not have forwarded is refused like a closed daemon: nothing ran,
+ *  so the terminal runs it itself. */
+async function launchExec(
+  ws: ServerWebSocket<ExecSocketData>,
+  terminal: ExecTerminal,
+  argv: readonly string[]
+): Promise<void> {
+  const { app } = ws.data
+
+  if (!(await isExecForwardable(app, argv))) {
+    refuse(ws, REFUSED_UNAVAILABLE)
+
+    return
+  }
+
   sendFrame(ws, { type: 'accepted' })
 
   if (ws.data.closed) {
     return
   }
 
-  runExec(app, terminal, frame.argv).catch((err: unknown) => {
-    app.resolve('logger').error('api.exec_failed', { err: formatErrForLog(err) })
-    closeWith(ws, INTERNAL_CLOSE_CODE, INTERNAL_REASON)
-  })
+  await runExec(app, terminal, argv)
 }
 
 /** `exit` is the last frame: the socket closes normally right after it. A dropped send means the

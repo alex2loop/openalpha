@@ -521,7 +521,8 @@ trình ngắn hạn của riêng nó.
 `public_url` còn:
 
 - tắt việc đặt lệnh: các đường đặt lệnh của API và `/trade` từ ứng dụng bị từ chối (tắt chức năng mua từ ứng
-  dụng cũng đi kèm) cho tới khi bạn đặt `[api] orders = true`. Telegram và dòng lệnh vẫn tắt chức năng mua được;
+  dụng cũng đi kèm) cho tới khi bạn đặt `[api] orders = true`; `/trade` cũng biến mất khỏi danh sách câu lệnh,
+  phần gợi ý và `/help` của ứng dụng. Telegram và dòng lệnh vẫn tắt chức năng mua được;
 - giữ lệnh shell, việc ghi tệp, công cụ của máy chủ MCP hay plugin và công cụ mạng xã hội ra khỏi các chat từ
   ứng dụng và từ trang;
 - cho ứng dụng tạo công việc chỉ trả lời trong ứng dụng; công việc cho chat khác thì tạo trên máy chủ

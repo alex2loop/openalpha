@@ -10,7 +10,7 @@ import type {
 import type { ApiRouteContext, ApiRouteSpec } from '@/app/types'
 import type { SlashCommand } from '@/commands/api'
 import type { App } from '@/core/container'
-import { isApiExposed } from '@/app/server/exposure'
+import { isApiExposed, isCommandOffered } from '@/app/server/exposure'
 import { buildCapabilities } from '@/app/server/http/capabilities'
 import { apiError, json } from '@/app/server/http/dispatch'
 import { toScheduleRowWire } from '@/app/server/mappers/jobs'
@@ -125,7 +125,7 @@ function toEstimate(range: CostRange | undefined): CostRange | undefined {
 // The same catalog the CLI and the channels render — one registry, three surfaces.
 async function handleCommands(_req: Request, ctx: ApiRouteContext): Promise<Response> {
   const locale = bindLocale(localeOf(ctx))
-  const catalog = ctx.app.resolve('commandCatalog').all()
+  const catalog = offeredCommands(ctx)
   const ranges = await ctx.app.resolve('runLogStore').costRangeByName(
     catalog.map((cmd) => cmd.name),
     COST_ESTIMATE_SAMPLE
@@ -148,9 +148,7 @@ async function handleCommands(_req: Request, ctx: ApiRouteContext): Promise<Resp
 async function handleCommandComplete(req: Request, ctx: ApiRouteContext): Promise<Response> {
   const line = new URL(req.url).searchParams.get('line') ?? ''
   const completion =
-    line.length > MAX_COMPLETION_LINE_CHARS
-      ? null
-      : completeArguments(ctx.app.resolve('commandCatalog').all(), line)
+    line.length > MAX_COMPLETION_LINE_CHARS ? null : completeArguments(offeredCommands(ctx), line)
 
   if (completion === null) {
     return json({ candidates: [] } satisfies CommandCompletion)
@@ -163,6 +161,16 @@ async function handleCommandComplete(req: Request, ctx: ApiRouteContext): Promis
       : renderMessages(bindLocale(localeOf(ctx)), { kind: 'message', messages: [command.usage()] })
 
   return json({ candidates, ...(usage === undefined ? {} : { usage }) } satisfies CommandCompletion)
+}
+
+// What the page may run: `/trade` is left out while `[api] orders` is off, as `/v1/ws` refuses it.
+function offeredCommands(ctx: ApiRouteContext): readonly SlashCommand[] {
+  const { app } = ctx
+
+  return app
+    .resolve('commandCatalog')
+    .all()
+    .filter((cmd) => isCommandOffered(cmd.name, app.config.api.orders))
 }
 
 const MAX_RANGE_DAYS = 366

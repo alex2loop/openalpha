@@ -497,7 +497,7 @@ Order failures come from `/trade` and `order_place`. They split by whether your 
 | `order.rejected` | The exchange rejected the order. | Read the detail. |
 | `order.clock_skew` | Your clock is too far from the exchange's. | Fix the system clock. |
 | `order.below_minimum` | Quantity below the exchange minimum. | Raise the size. |
-| `order.exit_below_minimum` | At the stop price the position would be below the exchange's minimum order, so its stop could not be placed. | Raise the size a little. |
+| `order.exit_below_minimum` | At the stop price the position would be below the exchange's minimum order, so its stop could not be placed. Checked on the size left after fees and rounding: `/trade exit` refuses it, and an entry that filled reports it as the reason its stop was not placed. | Buy a little more, or watch it with a price alert. |
 | `order.unfilled` | Did not fill in time and was canceled. | Place again if you still want it. |
 | `order.book_moved` | Since you looked at this order the book moved and the caps no longer allow it; says what changed. | Review the order and place it again if you still want it. |
 | `order.book_unpriced` | A holding in your book has no price right now, so the caps cannot be checked against it. | `/portfolio` names the holding; `/refresh` its market, then place again. |

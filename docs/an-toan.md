@@ -500,7 +500,7 @@ Lỗi đặt lệnh đến từ `/trade` và `order_place`. Chúng chia theo vi�
 | `order.rejected` | Sàn từ chối lệnh. | Đọc phần chi tiết. |
 | `order.clock_skew` | Đồng hồ máy lệch quá xa so với sàn. | Chỉnh lại đồng hồ hệ thống. |
 | `order.below_minimum` | Khối lượng thấp hơn mức tối thiểu của sàn. | Tăng khối lượng. |
-| `order.exit_below_minimum` | Tính theo giá cắt lỗ, vị thế nhỏ hơn mức lệnh tối thiểu của sàn nên không đặt được lệnh cắt lỗ. | Tăng khối lượng một chút. |
+| `order.exit_below_minimum` | Tính theo giá cắt lỗ, vị thế nhỏ hơn mức lệnh tối thiểu của sàn nên không đặt được lệnh cắt lỗ. Kiểm tra trên khối lượng còn lại sau phí và làm tròn: `/trade exit` từ chối, còn lệnh mua đã khớp báo đây là lý do chưa đặt được lệnh cắt lỗ. | Mua thêm một chút, hoặc theo dõi bằng cảnh báo giá. |
 | `order.unfilled` | Không khớp kịp và đã bị hủy. | Đặt lại nếu vẫn muốn. |
 | `order.book_moved` | Từ lúc bạn xem lệnh, sổ đã thay đổi nên hạn mức không còn cho phép; nói rõ điều đã đổi. | Xem lại lệnh rồi đặt lại nếu bạn vẫn muốn. |
 | `order.book_unpriced` | Có khoản nắm chưa có giá nên không kiểm tra được hạn mức cho lệnh mua. | `/portfolio` cho biết mã nào; `/refresh` thị trường của mã đó rồi đặt lại. |

@@ -3,6 +3,8 @@ import type { CliApp } from '@/cli/api'
 import type { App } from '@/core/container'
 import { reloadUserAgents } from '@/app/agent-registry'
 import {
+  isForwardable,
+  preflightCommand,
   resolveCliCommands,
   resolveCommandPath,
   runCli,
@@ -18,6 +20,16 @@ const AGENT_WRITE_COMMANDS: ReadonlySet<string> = new Set([
   'agent edit',
   'agent remove',
 ])
+
+/**
+ * The terminal's own test (`forwardCommand`) repeated where it counts: a hand-built `exec` frame
+ * must not start a command that needs its own process, such as `start` or `db reset`.
+ */
+export async function isExecForwardable(app: App, argv: readonly string[]): Promise<boolean> {
+  const preflight = await preflightCommand(argv, app.resolve('extraCliCommands'))
+
+  return preflight.kind === 'ready' && isForwardable(preflight.needs)
+}
 
 /**
  * Runs one forwarded command against the connection's terminal and sends its exit code. Logs the

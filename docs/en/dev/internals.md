@@ -518,7 +518,7 @@ another failure is logged, retried next interval), never a quarantine.
 
 **What an exposed API withholds.** With `public_url` set, `withApiRunLimits` ([app/server/exposure.ts](../../../src/app/server/exposure.ts)) wraps the `runner` service:
 
-- An app-channel run is never offered what `isClientApprovalWithheld` names (the same predicate `/v1/mcp` uses: `shell` capability, `file_write`, `file_edit`, the social tools and every external tool), nor `order_place` while `[api] orders` is off. The wrap reaches the children of such a run.
+- An app-channel run is never offered what `isClientApprovalWithheld` names (the same predicate `/v1/mcp` uses: `shell` capability, `file_write`, `file_edit`, the social tools and every external tool), nor `order_place` while `[api] orders` is off. The wrap reaches the children of such a run. `isCommandOffered` (`app/server/exposure.ts`) is the one rule for `/trade` under `[api] orders = false`: `/v1/ws` refuses it, and `/v1/commands`, its completion and the chat's `/help` leave it out.
 - A job the app creates without a target is aimed at the app channel, so it runs under the same limits. A job for another chat is refused.
 - Pairing approve answers 409 naming `pair approve`, the config guard refuses `channels.<id>.{allowed_ids, operator_user_ids, pairing, dm_policy, fallback_chat_id}` and `schedule.failure_target`, and every order route plus `/trade` on the socket answers as off.
 
@@ -530,7 +530,7 @@ Quiet and verbose live on the terminal, not in module state, because the daemon 
 
 The daemon side is `app/server/exec/`: `admission.ts` (the pre-upgrade checks and the seat cap), `connection.ts` (frame parsing, the first-frame deadline, close paths), `terminal.ts` (a terminal backed by the socket) and `run.ts` (`runCli` against it, inside `withTerminal`, then a user-agent reload after a successful `agent add`, `edit` or `remove`). Every frame the socket delivers (input, resize, an edit's answer, a signal, the close) runs inside `withTerminal` too, so a callback never reads the daemon's own process. The wire shapes are `wire/exec.ts` and section 6 of [CONTRACT.md](../../../src/app/server/CONTRACT.md).
 
-Whether a command forwards comes from `Needs`, not a list. `isForwardable` in [cli/command.ts](../../../src/cli/command.ts) wants `boot`, `daemon: 'any'`, `bootMode: 'cli'`, a `modelSource` other than `client`, and no `local: true`, which marks the commands that read or write a file the operator names, plus `api`. `--local` or a `--log-level` flag never forwards.
+Whether a command forwards comes from `Needs`, not a list. `isForwardable` in [cli/command.ts](../../../src/cli/command.ts) wants `boot`, `daemon: 'any'`, `bootMode: 'cli'`, a `modelSource` other than `client`, and no `local: true`, which marks the commands that read or write a file the operator names, plus `api`. `--local` or a `--log-level` flag never forwards. The daemon applies the same test to an `exec` frame before it answers `accepted` (`isExecForwardable`, `app/server/exec/run.ts`), so a hand-built frame naming `start` or `db reset` is refused with `unavailable`, and the stock terminal runs it itself.
 
 The client has three parts:
 

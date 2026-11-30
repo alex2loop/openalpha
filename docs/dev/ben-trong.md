@@ -533,7 +533,7 @@ mỗi vòng cho tới khi có lỗi khác được ghi, thử lại ở khoảng
 
 **Điều API bị phơi ra ngoài không có.** Khi đặt `public_url`, `withApiRunLimits` ([app/server/exposure.ts](../../src/app/server/exposure.ts)) bọc dịch vụ `runner`:
 
-- Một phiên chạy của kênh ứng dụng không bao giờ được đưa những gì `isClientApprovalWithheld` nêu tên (cùng điều kiện `/v1/mcp` dùng: khả năng `shell`, `file_write`, `file_edit`, các công cụ mạng xã hội và mọi công cụ bên ngoài), cũng không có `order_place` khi `[api] orders` đang tắt. Lớp bọc này với tới cả các lượt con của phiên chạy đó.
+- Một phiên chạy của kênh ứng dụng không bao giờ được đưa những gì `isClientApprovalWithheld` nêu tên (cùng điều kiện `/v1/mcp` dùng: khả năng `shell`, `file_write`, `file_edit`, các công cụ mạng xã hội và mọi công cụ bên ngoài), cũng không có `order_place` khi `[api] orders` đang tắt. Lớp bọc này với tới cả các lượt con của phiên chạy đó. `isCommandOffered` (`app/server/exposure.ts`) là quy tắc duy nhất cho `/trade` khi `[api] orders = false`: `/v1/ws` từ chối nó, còn `/v1/commands`, phần gợi ý của nó và `/help` của chat đều bỏ nó ra.
 - Một công việc do ứng dụng tạo mà không nêu đích được hướng vào kênh ứng dụng, nên chạy dưới cùng các giới hạn. Công việc cho chat khác bị từ chối.
 - Duyệt ghép nối trả 409 nêu tên `pair approve`, cổng kiểm cấu hình từ chối `channels.<id>.{allowed_ids, operator_user_ids, pairing, dm_policy, fallback_chat_id}` và `schedule.failure_target`, và mọi đường đặt lệnh cùng `/trade` trên socket đều trả lời như đang tắt.
 
@@ -545,7 +545,7 @@ Quiet và verbose nằm trên terminal chứ không trong trạng thái module, 
 
 Phía dịch vụ nền là `app/server/exec/`: `admission.ts` (các phép kiểm trước khi nâng cấp và mức trần chỗ ngồi), `connection.ts` (đọc frame, hạn chót cho frame đầu tiên, các đường đóng), `terminal.ts` (một terminal dựa trên socket) và `run.ts` (`runCli` trên nó, trong `withTerminal`, rồi nạp lại agent của người dùng sau khi `agent add`, `edit` hoặc `remove` thành công). Mọi frame socket chuyển vào (nhập liệu, đổi cỡ, câu trả lời của một lần sửa, tín hiệu, lúc đóng) cũng chạy trong `withTerminal`, nên không callback nào đọc tiến trình riêng của dịch vụ nền. Hình dạng trên đường truyền là `wire/exec.ts` và mục 6 của [CONTRACT.md](../../src/app/server/CONTRACT.md).
 
-Một lệnh có được chuyển đi hay không lấy từ `Needs`, không phải một danh sách viết tay. `isForwardable` trong [cli/command.ts](../../src/cli/command.ts) đòi `boot`, `daemon: 'any'`, `bootMode: 'cli'`, `modelSource` khác `client`, và không có `local: true` (dấu cho các lệnh đọc hoặc ghi tệp do operator chỉ định, cùng `api`). `--local` hoặc cờ `--log-level` không bao giờ chuyển đi.
+Một lệnh có được chuyển đi hay không lấy từ `Needs`, không phải một danh sách viết tay. `isForwardable` trong [cli/command.ts](../../src/cli/command.ts) đòi `boot`, `daemon: 'any'`, `bootMode: 'cli'`, `modelSource` khác `client`, và không có `local: true` (dấu cho các lệnh đọc hoặc ghi tệp do operator chỉ định, cùng `api`). `--local` hoặc cờ `--log-level` không bao giờ chuyển đi. Dịch vụ nền áp dụng đúng phép thử đó cho khung `exec` trước khi trả lời `accepted` (`isExecForwardable`, `app/server/exec/run.ts`), nên một khung tự dựng gọi `start` hoặc `db reset` bị từ chối bằng `unavailable`, và terminal chuẩn tự chạy câu lệnh đó.
 
 Phía client có ba phần:
 

@@ -528,7 +528,8 @@ short-lived process.
 less, so setting `public_url` also:
 
 - turns orders off: the API's order routes and `/trade` from the app are refused (halting buys from
-  the app goes with them) until you set `[api] orders = true`. Telegram and the CLI still halt;
+  the app goes with them) until you set `[api] orders = true`; `/trade` also leaves the app's command list,
+  its completion and `/help`. Telegram and the CLI still halt;
 - keeps shell commands, file writes, tools from MCP servers or plugins, and the social network tools,
   out of chats from the app and the page;
 - lets the app make jobs that answer only in the app; a job for another chat is made on the server

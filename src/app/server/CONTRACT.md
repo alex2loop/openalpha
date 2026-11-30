@@ -358,7 +358,7 @@ fixtures are the **payloads**; on the socket each is wrapped in its `ServerFrame
 - **Orders (`/v1/trade`)** answer only with the `orders` capability: a venue with keys that can
   place orders (crypto exchanges) and `[api] orders` on (off by default while `public_url` is set);
   otherwise every order route, halt included, is 503. With `[api] orders` off, a `/trade` line on
-  `/v1/ws` is a chat `error` naming the key, and app-channel runs are never offered `order_place`. An order is staged in chat (`/trade spot …`) or
+  `/v1/ws` is a chat `error` naming the key, `/trade` is absent from `/v1/commands`, `/v1/commands/complete` and the chat's `/help`, and app-channel runs are never offered `order_place`. An order is staged in chat (`/trade spot …`) or
   by the agent, and confirmed here. The token is the idempotency key and is spent by the claim, so a
   retried confirm answers `unknown-token` and places nothing. A confirm runs to the end even when
   the client hangs up (it may wait about 20 s for a fill); a 504 does not mean nothing was placed,
@@ -591,7 +591,7 @@ reasons; nothing has run, so the terminal MAY run the command itself:
   upgrade (an authenticated peer that never speaks cannot hold a seat).
 - `contract <N> required`: `exec.contractVersion` is not the daemon's (`N`, prefix
   `CONTRACT_REFUSED_REASON_PREFIX` in `wire/socket.ts`).
-- `unavailable`: the daemon started shutting down after the upgrade.
+- `unavailable`: the daemon started shutting down after the upgrade, or `argv` names a command the terminal would not have forwarded (one that needs its own process, such as `start` or `db reset`; the daemon applies the terminal's own test again, so a hand-built frame cannot run it here).
 
 Terminal → daemon:
 
