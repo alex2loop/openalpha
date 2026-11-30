@@ -36,7 +36,7 @@ before relying on any of it.
 Anything that breaks one of these:
 
 **Secrets stay out of reach.** Credentials come from the environment or from the key file
-(`~/.openalpha/env`, mode `0600`, written only by `onboard` and `openalpha key set`, refused when
+(`~/.openalpha/env`, mode `0600`, written only by `onboard`, `openalpha key set` and the office page's key form, which is refused while `[api] public_url` is set; refused when
 other users can read it); no config file holds a value, and no command prints one back. A path that writes a key to disk unscrubbed, leaks one into a log, an
 error, a stored memory row or a model prompt is in scope.
 
@@ -78,8 +78,10 @@ make the process reach an address the code did not choose — SSRF, DNS rebindin
 redirect into a private range or a cloud metadata endpoint — is in scope.
 
 **The local API stays local.** The daemon binds loopback only and authenticates with a
-bearer token stored `0600`. Anything that exposes it further, or accepts a request without
-that token, is in scope.
+bearer token stored `0600`, or with a browser session cookie that only a token holder can
+mint. Behind `[api] public_url` it accepts a reverse proxy's host and runs the exposure
+limits. Anything that exposes it further, or accepts a request without that token or a
+session, is in scope.
 
 **Plugins cannot execute without consent.** Plugin code runs only when
 `plugins.allow_code` is set, and plugins can never contribute tools or hooks. A way around
@@ -109,7 +111,7 @@ For context when you assess a finding — these are enforced, not aspirational:
 | | |
 |---|---|
 | Credentials | environment or the `0600` key file; endpoints code-owned so no setting can redirect a request |
-| Local API | loopback bind, bearer token at `0600`, loopback Host check, same-origin socket, peer check, CLI-only config keys |
+| Local API | loopback bind, bearer token at `0600` or a browser session cookie, loopback Host check (or `public_url`), same-origin socket, peer check, CLI-only config keys |
 | Untrusted text | prompt-injection scanning before it can steer a run or reach memory |
 | Logs and errors | scrubbed at the boundary |
 | Network | pinned fetch over an IPv4/IPv6/DNS network policy |

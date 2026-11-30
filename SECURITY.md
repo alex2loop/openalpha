@@ -36,7 +36,7 @@ trước khi dựa vào bất cứ phần nào.
 Bất cứ thứ gì phá vỡ một trong các điều sau:
 
 **Khóa không lọt ra ngoài.** Khóa lấy từ biến môi trường hoặc từ tệp khóa
-(`~/.openalpha/env`, quyền `0600`, chỉ `onboard` và `openalpha key set` mới ghi, bị từ chối khi người
+(`~/.openalpha/env`, quyền `0600`, chỉ `onboard`, `openalpha key set` và ô nhập khóa trên trang văn phòng mới ghi, ô đó bị từ chối khi đã đặt `[api] public_url`; bị từ chối khi người
 khác đọc được); không tệp cấu hình nào giữ giá trị khóa và không lệnh nào in khóa ra. Một đường đi ghi khóa xuống đĩa mà chưa che, làm khóa lọt vào log, vào một
 thông báo lỗi, vào một dòng ký ức đã lưu hay vào prompt của mô hình - đều nằm trong phạm vi.
 
@@ -80,7 +80,8 @@ redirect vào dải mạng nội bộ hay vào endpoint metadata của nhà cung
 phạm vi.
 
 **API cục bộ vẫn cục bộ.** Daemon chỉ bind loopback và xác thực bằng một bearer token lưu ở
-quyền `0600`. Bất cứ thứ gì phơi nó ra xa hơn, hoặc nhận một request không có token đó, đều
+quyền `0600`, hoặc bằng cookie phiên trình duyệt mà chỉ người giữ token mới cấp được. Khi đặt
+`[api] public_url`, nó nhận host của reverse proxy và bật các giới hạn khi phơi ra ngoài. Bất cứ thứ gì phơi nó ra xa hơn, hoặc nhận một request không có token hay phiên đó, đều
 nằm trong phạm vi.
 
 **Plugin không chạy được khi chưa được đồng ý.** Code plugin chỉ chạy khi
@@ -113,7 +114,7 @@ phải mong muốn:
 | | |
 |---|---|
 | Khóa | từ biến môi trường hoặc tệp khóa `0600`; endpoint thuộc quyền code nên không cấu hình nào chuyển hướng được request |
-| API cục bộ | bind loopback, bearer token quyền `0600`, chỉ nhận Host loopback, luồng trực tiếp cùng origin, kiểm tra tiến trình gọi, mục cấu hình chỉ đổi bằng câu lệnh |
+| API cục bộ | bind loopback, bearer token quyền `0600` hoặc cookie phiên trình duyệt, chỉ nhận Host loopback (hoặc `public_url`), luồng trực tiếp cùng origin, kiểm tra tiến trình gọi, mục cấu hình chỉ đổi bằng câu lệnh |
 | Văn bản không tin được | quét prompt injection trước khi nó kịp lái một lượt chạy hay vào được ký ức |
 | Log và lỗi | được che ở biên |
 | Mạng | fetch có ghim, qua một chính sách mạng IPv4/IPv6/DNS |

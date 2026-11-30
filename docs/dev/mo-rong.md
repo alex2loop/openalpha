@@ -448,7 +448,10 @@ server = "research"
 tool = "lookup"
 ```
 
-Lệnh có `target = "agent"` thì dùng `agent` và `prompt` thay cho `workflow`; agent đó phải là agent nhận
+Lệnh `target = "workflow"` chạy dưới id của người gõ nó, nên trên kênh nó đọc phạm vi bộ nhớ của thành
+viên, không bao giờ của người vận hành. Lệnh có `target = "agent"` thì dùng `agent` và `prompt` thay cho
+`workflow`; prompt đó không phải lời của người vận hành, nên link trong đó không cho `web_fetch` chạy
+không hỏi (link gõ sau câu lệnh thì được). Agent đó phải là agent nhận
 được một cuộc trò chuyện, không bao giờ là agent nội bộ như một bước nghiên cứu. Trường lạ trong manifest làm
 phép kiểm tra nghiêm ngặt thất bại. Thiếu manifest vẫn hợp lệ: khi đó plugin chỉ đóng góp các agent,
 workflow và kỹ năng tìm thấy theo thư mục, cộng `sources.ts` nếu có.

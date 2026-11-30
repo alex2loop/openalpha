@@ -511,7 +511,7 @@ mỗi vòng cho tới khi có lỗi khác được ghi, thử lại ở khoảng
 
 **Mã đăng nhập.** `web` ([app/server/cli/web-command.ts](../../src/app/server/cli/web-command.ts)) gọi `POST /v1/session/code` kèm bearer token rồi in `<origin>/#code=<code>`; sổ mã ([http/sign-in-codes.ts](../../src/app/server/http/sign-in-codes.ts)) nằm trong bộ nhớ, mỗi lần API khởi động một sổ, chứa tối đa 16 mã khóa bằng HMAC dưới token, hết hạn sau năm phút theo kiểu kiểm khi dùng chứ không có bộ đếm giờ, và một mã bị tiêu ngay lần `take` đầu, nên hai thẻ tranh một mã chỉ có một bên thắng và khởi động lại thì mọi mã đang chờ mất.
 
-**Phiên.** Trang đổi mã ở `POST /v1/session` lấy một dòng trong `browser_sessions`: một UUID công khai cùng HMAC của bí mật cookie khóa bằng token, nên đổi token làm mọi dòng cũ không đọc được nữa.
+**Phiên.** Trang đổi mã ở `POST /v1/session` (bị từ chối `forbidden` trước khi đọc nội dung nếu có header `Origin` mà không phải origin của trang, nên một trang cùng site không thể làm tiêu hao khóa tạm) lấy một dòng trong `browser_sessions`: một UUID công khai cùng HMAC của bí mật cookie khóa bằng token, nên đổi token làm mọi dòng cũ không đọc được nữa.
 
 - Cookie là `HttpOnly; SameSite=Strict; Path=/`, tên `oa_session_<cổng>` trên loopback (hai dịch vụ nền trên một máy không bao giờ dùng chung) và `__Host-oa_session` qua `public_url` (Secure, không có `Domain`).
 - Dòng không dùng quá 30 ngày thì hết hạn; mỗi lần chạm, nhiều nhất mỗi giờ một lần, gia hạn dòng và gửi lại cookie, còn chạm thất bại chỉ ghi nhật ký.
@@ -527,7 +527,7 @@ mỗi vòng cho tới khi có lỗi khác được ghi, thử lại ở khoảng
 
 **Yêu cầu được đến từ đâu.** `resolvePageOrigin` ([http/auth.ts](../../src/app/server/http/auth.ts)) đổi tiêu đề `Host` thành origin của trang: một tên loopback ở cổng bất kỳ, hoặc host của `public_url` (lưu dưới dạng `URL.origin`, phân tích theo chính scheme của nó nên `:443` vẫn là cùng host). Mọi thứ khác bị từ chối.
 
-- Khi chưa đặt `public_url`, yêu cầu mang `X-Forwarded-For` hay `Forwarded` bị từ chối kèm một câu nêu tên `public_url`. Nhờ vậy bắt được proxy chuyển tiếp một trong hai.
+- Khi chưa đặt `public_url`, yêu cầu mang một trong các header `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` hoặc `True-Client-IP` bị từ chối kèm một câu nêu tên `public_url`. Nhờ vậy bắt được proxy chuyển tiếp bất kỳ header nào trong số đó.
 - Proxy không gửi cả hai và chuyển một `Host` loopback (một `proxy_pass` nginx trần) thì không phân biệt được với máy khách cục bộ, vì vậy các hướng dẫn bảo người vận hành đặt `public_url` trước khi mở dịch vụ nền ra ngoài.
 - Trong bản biên dịch, trang và các khối của nó được trả kèm CSP (`frame-ancestors 'none'`), `Referrer-Policy: no-referrer` và `nosniff` ([http/page.ts](../../src/app/server/http/page.ts)). Chạy từ mã nguồn thì trang đi qua `routes` của Bun, vốn không mang tiêu đề nào, nên khung chặn nhúng frame của chính trang gánh phần đó.
 

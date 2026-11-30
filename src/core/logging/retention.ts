@@ -386,7 +386,7 @@ async function removeAgentLogFiles(
     return { removedDirectories: 0, removedBytes, failures }
   }
 
-  return removeAgentLogDir(dirPath)
+  return { ...(await removeAgentLogDir(dirPath)), removedBytes }
 }
 
 async function removeAgentLogDir(dirPath: string): Promise<AgentLogRetentionResult> {

@@ -53,22 +53,48 @@
     }
   }
 
-  # `releases/latest/download` follows the newest full release without an API call.
-  function Get-ReleaseBase {
+  # The release to install, resolved once so the checksum list and the binary come from the same
+  # release even if a new one is published between the two downloads. The latest is read from the
+  # redirect of `releases/latest` without an API call, as install.sh does.
+  function Get-ReleaseTag {
     if ($env:OPENALPHA_VERSION) {
       $tag = 'v' + $env:OPENALPHA_VERSION.TrimStart('v')
       if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
         Fail "OPENALPHA_VERSION should look like v1.2.0." 'OPENALPHA_VERSION cần có dạng v1.2.0.'
       }
-      return "https://github.com/$Repository/releases/download/$tag"
+      return $tag
     }
-    return "https://github.com/$Repository/releases/latest/download"
+
+    $tag = ''
+    $response = $null
+
+    try {
+      $request = [Net.HttpWebRequest]::Create("https://github.com/$Repository/releases/latest")
+      $request.Method = 'HEAD'
+      $request.AllowAutoRedirect = $false
+      $response = $request.GetResponse()
+    } catch {
+      # A runtime that reports the redirect as an error still carries its response on the exception.
+      $response = $_.Exception.InnerException.Response
+    } finally {
+      if ($response) {
+        $tag = ($response.Headers['Location'] -split '/')[-1]
+        $response.Close()
+      }
+    }
+
+    if ($tag -notmatch '^v\d+\.\d+\.\d+$') {
+      Fail "I couldn't find a release to install on GitHub. Check your connection, or pin one with OPENALPHA_VERSION=v1.2.0." `
+        'Tôi chưa tìm được bản phát hành nào trên GitHub. Kiểm tra kết nối, hoặc chọn bản cụ thể với OPENALPHA_VERSION=v1.2.0.'
+    }
+
+    return $tag
   }
 
   # Downloads next to the target and renames into place, so a cut download never leaves a broken
   # command on PATH. A running openalpha.exe cannot be replaced, but it can be renamed aside.
   function Install-Binary {
-    $base = Get-ReleaseBase
+    $base = "https://github.com/$Repository/releases/download/$(Get-ReleaseTag)"
     $asset = "$Command-windows-$(Get-Architecture).exe"
 
     New-Item -ItemType Directory -Force -Path $InstallDir | Out-Null

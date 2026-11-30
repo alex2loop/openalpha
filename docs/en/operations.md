@@ -497,9 +497,9 @@ short-lived process.
    Anything in front of the daemon (a proxy, a tunnel, a domain) needs `public_url`. It is what turns
    on the exposure limits below and the `__Host-` sign-in cookie.
 
-   Without it, the daemon only catches a proxy that sends `X-Forwarded-For` or `Forwarded`, or a
+   Without it, the daemon only catches a proxy that sends any of `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` or `True-Client-IP`, or a
    `Host` that is not a local name. It refuses those with a line naming `public_url`. A proxy that
-   passes neither looks local. A bare nginx `proxy_pass` is one: it sends `Host: 127.0.0.1:<port>` and
+   passes none of them looks local. A bare nginx `proxy_pass` is one: it sends `Host: 127.0.0.1:<port>` and
    no forwarded header. So set `public_url` before you expose the daemon, and have nginx send
    `proxy_set_header Host $host;` and `proxy_set_header X-Forwarded-For $remote_addr;`.
 

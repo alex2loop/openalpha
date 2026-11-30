@@ -604,9 +604,9 @@ Anything in front of the daemon (a proxy such as Caddy or nginx, `tailscale serv
 `public_url` set to the address the browser opens. That is what turns on the exposure limits and the
 `__Host-` sign-in cookie.
 
-Without it, the daemon only catches a proxy that sends `X-Forwarded-For` or `Forwarded`, or a `Host`
-that is not a local name. It refuses those with a line naming `public_url`. A proxy that passes
-neither (a bare nginx `proxy_pass` sends `Host: 127.0.0.1:<port>` and no forwarded header) looks
+Without it, the daemon only catches a proxy that sends any of `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` or `True-Client-IP`,
+or a `Host` that is not a local name. It refuses those with a line naming `public_url`. A proxy that
+passes none of them (a bare nginx `proxy_pass` sends `Host: 127.0.0.1:<port>` and no forwarded header) looks
 local. So set `public_url` before you expose it, and have nginx send `proxy_set_header Host $host;`
 and `proxy_set_header X-Forwarded-For $remote_addr;`.
 

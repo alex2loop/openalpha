@@ -61,7 +61,9 @@ already read `[loop] max_unasked_fetches` pages in one run (10 by default). A pa
 instructions, and a link the agent puts together or picks off a page is how it would carry your
 holdings, profile or notes out to someone else, so that one is yours to approve. Text you forward
 into the chat counts as someone else's, not as a link you sent, and so does a task one agent hands
-another.
+another. A command's own prompt does too (a plugin's, or the text of a workflow step): only the line
+you typed counts, so a link you type after the command still does and one the plugin wrote in does
+not.
 These prompts offer no "remember".
 
 Approval does not replace permissions. The agent must already be allowed the tool, and the call must
@@ -365,7 +367,7 @@ page's streams, and one that sends no command within 10 seconds is closed.
 
 A forwarded command can do what the same command does in your terminal, no more. Approvals are still
 asked in that terminal, the page cannot answer them, and two terminals never see each other's. Commands
-that take a secret (`key set`, `onboard`, `auth login`) stay local. The daemon logs each command's name,
+that take a secret (`key set`, `onboard`, `auth login`, `social join`, `social rekey`) stay local. The daemon logs each command's name,
 exit code and duration, never its arguments, your answers, edited text or output.
 
 ## Failure behavior

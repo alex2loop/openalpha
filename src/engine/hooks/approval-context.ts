@@ -1,6 +1,6 @@
 import type { LLMMessage } from '@/core/llm'
 import type { CallApprovalContext, Capability, ToolDefinition } from '@/core/tool'
-import type { RunState, RunView } from '@/engine/types/run'
+import type { RunEnv, RunState, RunView } from '@/engine/types/run'
 import { withoutPastedContent } from '@/core/security/pasted-content'
 import { unwrapToolResult } from '@/core/security/sanitize'
 import { hasOutsideOutput } from '@/core/tool'
@@ -29,6 +29,8 @@ const PROSE_CLOSING_CHARS: ReadonlySet<string> = new Set([...TRAILING_CHARS, ','
 // Per-run counts, keyed on the run's own RunState so they are collected with the run.
 const callCounts = new WeakMap<RunState, Map<string, number>>()
 
+type OperatorTextEnv = Pick<RunEnv, 'callDepth' | 'generatedPrompt'>
+
 /** Counts this call, so build it once per call and only for a tool that reads it. */
 export function approvalContextFor(run: RunView, toolName: string): CallApprovalContext {
   const counts = callCounts.get(run.state) ?? new Map<string, number>()
@@ -48,7 +50,7 @@ export function approvalContextFor(run: RunView, toolName: string): CallApproval
         sourceTextOf(
           run.state.messages.history,
           run.env.tools.filter((tool) => tool.name !== toolName),
-          run.env.callDepth > 0
+          run.env
         )
       )
 
@@ -96,11 +98,10 @@ function countOf(text: string, char: string): number {
   return text.split(char).length - 1
 }
 
-// A delegated child's user message is the parent model's prompt, not the operator's text.
 function sourceTextOf(
   history: readonly LLMMessage[],
   tools: readonly ToolDefinition[],
-  delegated: boolean
+  env: OperatorTextEnv
 ): string {
   const networkTools = new Set(tools.filter(isVouchingTool).map((tool) => tool.name))
   const networkCallIds = new Set(
@@ -110,7 +111,7 @@ function sourceTextOf(
       .map((call) => call.id)
   )
 
-  return history.map((message) => sourceOf(message, networkCallIds, delegated)).join('\n')
+  return history.map((message) => sourceOf(message, networkCallIds, env)).join('\n')
 }
 
 function isVouchingTool(tool: ToolDefinition): boolean {
@@ -120,13 +121,10 @@ function isVouchingTool(tool: ToolDefinition): boolean {
 function sourceOf(
   message: LLMMessage,
   networkCallIds: ReadonlySet<string>,
-  delegated: boolean
+  env: OperatorTextEnv
 ): string {
   if (message.role === 'user') {
-    // An engine-written recap or checklist is model prose and can restate a fetched page's URL.
-    return delegated || isEngineWrittenMessage(message)
-      ? ''
-      : withoutPastedContent(textOf(message.content))
+    return operatorTextOf(message, env)
   }
 
   const isNetworkResult =
@@ -136,4 +134,18 @@ function sourceOf(
     networkCallIds.has(message.toolCallId)
 
   return isNetworkResult ? unwrapToolResult(textOf(message.content)) : ''
+}
+
+// Only the operator's own text vouches: a delegated child's message is the parent model's prompt,
+// an engine-written recap can restate a fetched page's URL, and a composed prompt (a command's
+// hand-off, a workflow step) carries its author's links, so only the line typed into it counts.
+function operatorTextOf(message: LLMMessage, env: OperatorTextEnv): string {
+  if (env.callDepth > 0 || isEngineWrittenMessage(message)) {
+    return ''
+  }
+
+  const text = textOf(message.content)
+  const generated = env.generatedPrompt
+
+  return withoutPastedContent(generated?.text === text ? generated.typedText : text)
 }

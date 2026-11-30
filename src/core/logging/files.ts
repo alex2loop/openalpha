@@ -208,7 +208,19 @@ export async function pruneSegments(options: PruneOptions): Promise<void> {
   }
 }
 
-export function segmentPath(parent: string, base: string, number: number): string {
+/** The segment after every one on disk: another process sharing the log file may already hold the
+ *  numbers above the caller's. */
+export async function nextSegment(
+  log: { readonly parent: string; readonly base: string },
+  current: number
+): Promise<{ readonly number: number; readonly path: string }> {
+  const numbers = segmentNumbers(await readDirectory(log.parent), log.base)
+  const number = Math.max(current, numbers.at(-1) ?? current) + 1
+
+  return { number, path: segmentPath(log.parent, log.base, number) }
+}
+
+function segmentPath(parent: string, base: string, number: number): string {
   const name = `${base}.${number}`
 
   if (!isLogSegmentName(base, name)) {

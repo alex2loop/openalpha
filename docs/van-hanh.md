@@ -490,8 +490,8 @@ trình ngắn hạn của riêng nó.
    Bất cứ thứ gì đứng trước dịch vụ nền (proxy, đường hầm, tên miền) đều cần `public_url`. Chính nó bật
    các giới hạn bên dưới và cookie đăng nhập `__Host-`.
 
-   Khi chưa đặt, dịch vụ nền chỉ bắt được proxy gửi `X-Forwarded-For` hoặc `Forwarded`, hay một `Host`
-   không phải tên cục bộ. Nó từ chối chúng kèm một câu nêu tên `public_url`. Proxy không gửi cả hai thì
+   Khi chưa đặt, dịch vụ nền chỉ bắt được proxy gửi một trong các header `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` hoặc `True-Client-IP`, hay một `Host`
+   không phải tên cục bộ. Nó từ chối chúng kèm một câu nêu tên `public_url`. Proxy không gửi header nào trong số đó thì
    trông như yêu cầu cục bộ. Một `proxy_pass` nginx trần là trường hợp đó: nó gửi
    `Host: 127.0.0.1:<cổng>` và không có tiêu đề chuyển tiếp nào. Vì vậy hãy đặt `public_url` trước khi
    mở dịch vụ nền ra ngoài, và cho nginx gửi `proxy_set_header Host $host;` cùng

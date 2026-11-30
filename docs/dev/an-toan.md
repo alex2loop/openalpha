@@ -20,7 +20,10 @@ gọi bị chặn không bao giờ tới được bộ thực thi.
     `schedule` hay `memory_store` có thể chỉ chặn các thao tác ghi.
   - `CallApprovalContext`
     (`engine/hooks/approval-context.ts`) đếm số lần gọi công cụ đó trong phiên chạy và trả lời `hasSeen`
-    dựa trên lời của chính người vận hành (đã bỏ phần `<pasted_content>` chuyển tiếp) và kết quả không
+    dựa trên lời của chính người vận hành (đã bỏ phần `<pasted_content>` chuyển tiếp; với prompt do
+    engine ghép, tức câu lệnh chuyển việc hay một bước workflow, `RunEnv.generatedPrompt`, chỉ tính dòng
+    đã gõ, còn bước workflow thì không tính gì, vì phiên chạy không phân biệt được workflow của plugin
+    với của người vận hành) và kết quả không
     lỗi của các công cụ `net` dựng sẵn khác, không bao giờ dựa trên chữ mô hình tự viết, kết quả trước
     đó của chính công cụ đang hỏi (link trong trang đã đọc không mở được lần đọc tiếp theo), hay đầu
     ra của công cụ `isExternal` hoặc công cụ đặt `thirdPartyOutput: true` (`social_request`: bài người

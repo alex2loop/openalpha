@@ -83,6 +83,12 @@ export interface RunSubject {
   readonly scope?: string
 }
 
+/** A composed user message and the part the operator typed, the only part that vouches for a URL. */
+interface GeneratedPrompt {
+  readonly text: string
+  readonly typedText: string
+}
+
 export interface RunEnv {
   readonly config: ResolvedConfig
   readonly agent: AgentProfile
@@ -111,6 +117,7 @@ export interface RunEnv {
   readonly subject?: RunSubject
   /** The user message is text the engine composed, not what a person typed: nothing is learned from it. */
   readonly isPromptGenerated?: true
+  readonly generatedPrompt?: GeneratedPrompt
   /** Foreground research seam for this run only; delegated children never inherit it. */
   readonly researchInteraction?: ForegroundResearchInteraction
 }
@@ -221,6 +228,8 @@ export interface RunOptions {
   /** The user message is text the engine composed, not what a person typed (also a command's
    *  hand-off, `RunInput.typedMessage`): nothing is learned from it. */
   readonly isPromptGenerated?: true
+  /** Nothing in the user message was typed by the operator (a workflow step), so no URL in it vouches. */
+  readonly isPromptUntyped?: true
   /** The profile this run uses in place of its agent's: same id, tools only the agent already has. */
   readonly profile?: AgentProfile
   /** Runs once after engine admission and before any metered work starts. */

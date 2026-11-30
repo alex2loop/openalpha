@@ -601,8 +601,8 @@ Bất cứ thứ gì đứng trước dịch vụ nền (proxy như Caddy hay ng
 cần `public_url` đặt là địa chỉ trình duyệt mở. Chính nó bật các giới hạn khi bị phơi ra ngoài và cookie
 đăng nhập `__Host-`.
 
-Khi chưa đặt, dịch vụ nền chỉ bắt được proxy gửi `X-Forwarded-For` hoặc `Forwarded`, hay một `Host`
-không phải tên cục bộ. Nó từ chối chúng kèm một câu nêu tên `public_url`. Proxy không gửi cả hai (một
+Khi chưa đặt, dịch vụ nền chỉ bắt được proxy gửi một trong các header `X-Forwarded-For`, `Forwarded`, `X-Forwarded-Host`, `X-Forwarded-Proto`, `X-Real-IP`, `Via`, `CF-Connecting-IP` hoặc `True-Client-IP`, hay một `Host`
+không phải tên cục bộ. Nó từ chối chúng kèm một câu nêu tên `public_url`. Proxy không gửi header nào trong số đó (một
 `proxy_pass` nginx trần gửi `Host: 127.0.0.1:<cổng>` và không có tiêu đề chuyển tiếp nào) trông như yêu
 cầu cục bộ. Nên hãy đặt `public_url` trước khi mở ra ngoài, và cho nginx gửi
 `proxy_set_header Host $host;` cùng `proxy_set_header X-Forwarded-For $remote_addr;`.

@@ -13,6 +13,7 @@ export const socialRekeyCommand: Command = createCommand({
     positional: ['agent', 'network'],
     flags: { keyEnv: { type: 'string', describe: { key: 'cliHelp.flagSocialKeyEnv' } } },
   },
+  needs: { local: true },
   async run(args, app): Promise<number> {
     const locale = app.config.locale.language
     const agent = flagString(args, 'agent')
