@@ -37,6 +37,7 @@ interface Active {
 
 let active: Active | undefined
 let pausedHandle: FileSystemFileHandle | undefined
+let lastChange: Promise<void> = Promise.resolve()
 
 /** Whether this browser lets a page write a file the visitor picked (Chromium). */
 export function canPickSaveFile(): boolean {
@@ -52,16 +53,16 @@ export function suggestedFileName(): string {
  *  when the browser still lets the page, and never asks on load. Returns the way to stop. */
 export function startFileSave(): () => void {
   const lifetime = new AbortController()
-  const releaseRestart = holdRestartFor(stopActive)
+  const releaseRestart = holdRestartFor(() => queueChange(stopActive))
 
-  restore(lifetime.signal).catch(() => {
+  queueChange(() => restore(lifetime.signal)).catch(() => {
     saveStatus.value = { kind: 'none' }
   })
 
   return () => {
     releaseRestart()
     lifetime.abort()
-    stopActive().catch(() => undefined)
+    queueChange(stopActive).catch(() => undefined)
   }
 }
 
@@ -112,9 +113,11 @@ export async function chooseSaveFile(): Promise<void> {
     throw error
   }
 
-  await storeHandle(handle)
-  await stopActive()
-  await activate(handle).autosave.flush()
+  await queueChange(async () => {
+    await storeHandle(handle)
+    await stopActive()
+    await activate(handle).autosave.flush()
+  })
 }
 
 /** "Tiếp tục lưu vào file": asked on a click, never on load. */
@@ -125,16 +128,30 @@ export async function resumeSaveFile(): Promise<void> {
     return
   }
 
-  await stopActive()
-  await activate(handle).autosave.flush()
+  await queueChange(async () => {
+    await stopActive()
+    await activate(handle).autosave.flush()
+  })
 }
 
 /** Stops copying and forgets the file; the file itself stays where it is. */
-export async function forgetSaveFile(): Promise<void> {
-  await stopActive()
-  pausedHandle = undefined
-  saveStatus.value = { kind: 'none' }
-  await withHandleStore('readwrite', (store) => store.delete(HANDLE_KEY))
+export function forgetSaveFile(): Promise<void> {
+  return queueChange(async () => {
+    await stopActive()
+    pausedHandle = undefined
+    saveStatus.value = { kind: 'none' }
+    await withHandleStore('readwrite', (store) => store.delete(HANDLE_KEY))
+  })
+}
+
+/** Runs one change of the chosen file after the one before it settles, so a restore, a pick, a
+ *  resume and a forget never interleave and none starts an autosave another is replacing. */
+function queueChange(change: () => Promise<void>): Promise<void> {
+  const next = lastChange.then(change)
+
+  lastChange = next.catch(() => undefined)
+
+  return next
 }
 
 function activate(handle: FileSystemFileHandle): Active {
