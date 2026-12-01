@@ -112,7 +112,9 @@ export function scoreFactors<K extends FactorId>(
     0
   )
   const coverage = totalWeight === 0 ? 0 : firedWeight / totalWeight
-  const agreement = fired.length >= 2 ? resolveAgreement(fired) : undefined
+  // A zero-weight factor is read and printed but casts no vote, so it cannot make two.
+  const voters = fired.filter((contribution) => contribution.weight > 0)
+  const agreement = voters.length >= 2 ? resolveAgreement(fired) : undefined
   const score = firedWeight === 0 ? 0 : weightedSum / firedWeight
 
   return {

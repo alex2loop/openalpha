@@ -73,7 +73,7 @@ interface TradingCommandDeps {
     | 'historyAbsolute'
     | 'rebalance'
     | 'rebalanceAbsolute'
-    | 'positionsAt'
+    | 'bookAt'
     | 'reconcile'
     | 'dayAt'
   >
@@ -114,7 +114,7 @@ interface TradingCommandDeps {
   readonly intradaySettings: IntradaySettingsStore
   readonly ledger: Pick<
     LedgerStore,
-    'listAll' | 'findById' | 'findByIdempotency' | 'listIdsMatching'
+    'listAll' | 'findById' | 'findByIdempotency' | 'listIdsMatching' | 'listIdsKeyedWith'
   >
   readonly logger: Logger
   readonly defaultRegion: Region

@@ -123,11 +123,7 @@ export function createPortfolioService(deps: PortfolioServiceDeps): PortfolioSer
       return { valued, instrumentKinds: kindsOf(instruments) }
     },
 
-    async positionsAt(options) {
-      const book = await loadBook(deps, { ...options, asOf: resolveAsOf(deps, options.now) })
-
-      return book.positions
-    },
+    bookAt: (options) => loadBook(deps, { ...options, asOf: resolveAsOf(deps, options.now) }),
     dayAt: (at) => resolveAsOf(deps, at),
     reconcile: (options) => reconcileBook(deps, options),
 

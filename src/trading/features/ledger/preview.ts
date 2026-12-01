@@ -10,7 +10,7 @@ import type { Book, LedgerEntryId } from '@/trading/kernel/operator/book'
 import type { TypedPrice } from '@/trading/kernel/surface/surface'
 import { foldBook } from '@/trading/features/ledger/book'
 import { fxRateUseOf } from '@/trading/features/ledger/fx-rate'
-import { assertNameListed } from '@/trading/features/ledger/holdable'
+import { assertHoldable, assertNameListed } from '@/trading/features/ledger/holdable'
 import { dayOf, validatorFor } from '@/trading/features/ledger/mutate'
 import { orderLedger, orderLedgerBefore } from '@/trading/features/ledger/ordering'
 import { resolveDraft } from '@/trading/features/ledger/resolve'
@@ -55,19 +55,11 @@ export async function previewRecord(
       ? null
       : await deps.ledger.findById(options.replacing, options.signal)
 
-  // Asked before the row is held, as the write would ask: a confirm must not meet a second question.
-  await assertNameListed(deps, {
-    transaction,
-    previous: previous?.transaction,
-    fillSource,
-    request: options,
-  })
-  await assertTradePrice(deps, {
-    transaction,
-    typedPrice: options.typedPrice,
-    fillSource,
-    signal: options.signal,
-  })
+  await assertPreviewable(
+    deps,
+    { transaction, previous: previous?.transaction, fillSource },
+    options
+  )
 
   const entries = (await deps.ledger.listAll(options.signal)).filter(
     (entry) => entry.id !== options.replacing
@@ -95,4 +87,28 @@ export async function previewRecord(
     cashChangeBase: after.cashBase - before.cashBase,
     fxRateApplies: fxRateUseOf(onItsDay, row) === 'asked',
   }
+}
+
+interface PreviewedRow {
+  readonly transaction: LedgerTxn
+  readonly previous: LedgerTxn | undefined
+  readonly fillSource: FillSource
+}
+
+/** Asked before the row is held, as the write would ask: a confirm must not meet a second question. */
+async function assertPreviewable(
+  deps: LedgerMutateDeps,
+  row: PreviewedRow,
+  request: PreviewLedgerOptions
+): Promise<void> {
+  const { transaction, previous, fillSource } = row
+
+  await assertHoldable(deps, { transaction, signal: request.signal })
+  await assertNameListed(deps, { transaction, previous, fillSource, request })
+  await assertTradePrice(deps, {
+    transaction,
+    typedPrice: request.typedPrice,
+    fillSource,
+    signal: request.signal,
+  })
 }

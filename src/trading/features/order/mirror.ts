@@ -234,7 +234,7 @@ async function bookedFill(
     return undefined
   }
 
-  const { book } = await deps.portfolio.viewAbsolute({ now: input.now, signal })
+  const book = await deps.portfolio.bookAt({ now: input.now, signal })
 
   return { kind: 'recorded', entry, book }
 }

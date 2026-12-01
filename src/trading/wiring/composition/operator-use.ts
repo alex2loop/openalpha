@@ -64,8 +64,8 @@ export function lazyOperatorUse(app: App, logger: Logger): ReadOperatorUse {
 
 async function readUse(app: App, signal: AbortSignal): Promise<OperatorUse> {
   const services = app.resolve('tradingServices')
-  const [positions, profile] = await Promise.all([
-    services.portfolio.positionsAt({ now: Date.now(), signal }),
+  const [{ positions }, profile] = await Promise.all([
+    services.portfolio.bookAt({ now: Date.now(), signal }),
     services.profiles.get({ signal }),
   ])
   const off = disabledSegments(profile.caps)

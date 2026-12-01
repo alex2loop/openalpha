@@ -51,11 +51,11 @@ export async function resolveTradeStatus(
   deps: OrderServiceDeps,
   input: TradeStatusInput
 ): Promise<TradeStatus> {
-  const [staged, exits, unmirrored, positions, haltedAt] = await Promise.all([
+  const [staged, exits, unmirrored, { positions }, haltedAt] = await Promise.all([
     resolveStagedOrders(deps, input),
     liveExits(deps, input.signal),
     deps.intents.listUnmirrored(input.signal),
-    deps.portfolio.positionsAt({ now: input.now, signal: input.signal }),
+    deps.portfolio.bookAt({ now: input.now, signal: input.signal }),
     deps.settings.haltedAt(input.signal),
   ])
 
@@ -197,9 +197,9 @@ export async function resolveExitCoverage(
   deps: OrderServiceDeps,
   input: TradeStatusInput
 ): Promise<readonly ExitCoverage[]> {
-  const [exits, positions] = await Promise.all([
+  const [exits, { positions }] = await Promise.all([
     liveExits(deps, input.signal),
-    deps.portfolio.positionsAt({ now: input.now, signal: input.signal }),
+    deps.portfolio.bookAt({ now: input.now, signal: input.signal }),
   ])
   const resting = exitsByPosition(exits)
   const { tradeable } = await tradeablePositions(deps, positions, input.signal)
@@ -235,9 +235,9 @@ export async function resolveRestingStops(
   deps: OrderServiceDeps,
   input: TradeStatusInput
 ): Promise<ReadonlyMap<string, StopCover>> {
-  const [exits, positions] = await Promise.all([
+  const [exits, { positions }] = await Promise.all([
     liveExits(deps, input.signal),
-    deps.portfolio.positionsAt({ now: input.now, signal: input.signal }),
+    deps.portfolio.bookAt({ now: input.now, signal: input.signal }),
   ])
   const placeable = placeablePositions(deps, positions)
   const venueStops = await stopsAtVenues(deps, placeable, input.signal)

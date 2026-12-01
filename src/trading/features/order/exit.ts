@@ -227,7 +227,7 @@ export async function setRestingExit(
     ...(input.venue === undefined ? {} : { venue: input.venue }),
   })
   const { instrument } = resolution
-  const positions = await deps.portfolio.positionsAt({ now: input.now, signal: input.signal })
+  const { positions } = await deps.portfolio.bookAt({ now: input.now, signal: input.signal })
   const held = heldQuantitiesOf(positions, instrument)
 
   if (held.size === 0) {

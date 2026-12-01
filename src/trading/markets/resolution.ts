@@ -238,10 +238,10 @@ async function resolve(
     ])
   }
 
-  const detections = [
-    ...stored,
-    ...(options.detection === 'stored' ? [] : await detectEach(possible, 'fetched', options)),
-  ]
+  // Two stored matches are ambiguous within their tier, so no fetching market is asked.
+  const asksFetchers = options.detection !== 'stored' && settled.length < 2
+  const fetched = asksFetchers ? await detectEach(possible, 'fetched', options) : []
+  const detections = [...stored, ...fetched]
   const matches = matchedDetections(detections)
 
   if (matches.length === 0) {

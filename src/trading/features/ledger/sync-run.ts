@@ -19,7 +19,7 @@ export interface VenueSyncDeps extends SyncBookDeps {
   readonly marketData: Pick<MarketDataService, 'quoteConvention'>
   readonly venues: VenueRegistry
   readonly markets: MarketRegistry
-  readonly ledger: Pick<LedgerStore, 'listAll' | 'findByIdempotency'>
+  readonly ledger: Pick<LedgerStore, 'listAll' | 'findByIdempotency' | 'listIdsKeyedWith'>
 }
 
 /** The reply `/record sync` prints, with how many fills it booked and how many it could not. */

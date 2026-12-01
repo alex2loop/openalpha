@@ -99,9 +99,10 @@ function subjectItems(
 }
 
 /** An all-caps term is a symbol, and matching one loosely matches ordinary words — `OP` would take
- *  every op-ed. A name is matched however a headline capitalizes it. */
+ *  every op-ed. A name is matched however a headline capitalizes it. The edges are lookarounds, not
+ *  `\b`, which fails at a name ending in punctuation (`Apple Inc.`). */
 function subjectMatcher(term: string): RegExp {
   const escaped = term.replace(REGEX_SPECIAL_RE, '\\$&')
 
-  return new RegExp(`\\b${escaped}\\b`, term === term.toUpperCase() ? '' : 'i')
+  return new RegExp(`(?<!\\w)${escaped}(?!\\w)`, term === term.toUpperCase() ? '' : 'i')
 }
