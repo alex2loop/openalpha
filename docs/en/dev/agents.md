@@ -270,7 +270,8 @@ first attempt, 500 ms backoff, 60 s transient cooldown, 900 s credential cooldow
   every model behind a provider.
 - An endpoint that refuses a reasoning field or an output contract gets one more try without it
   (`ai.reasoning_rejected`, `ai.output_contract_rejected`), unless output already reached the caller. Both are
-  optimizations the run can do without; the refused attempt is still paid for.
+  optimizations the run can do without; the refused attempt is still paid for. A refused contract is
+  remembered for that model until the process restarts, so later requests leave it to the local parser.
 - Cooling marks an entry unavailable for the next turn, so only real availability signals do it (`transient`,
   `rate`, `timeout` - `ENTRY_COOLDOWN_CODES`). `empty_response` and `output_budget_exhausted` describe this
   request's output; cooling on them would poison a working entry.

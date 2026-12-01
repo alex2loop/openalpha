@@ -24,6 +24,9 @@ const OUTPUT_CONTRACT_REJECTION_RE = /schema|response_format|json_schema|structu
 // same line. Reported once per process; the keys are bounded by the configured models times the
 // reasoning modes, never by traffic.
 const reportedDowngrades = new Set<string>()
+// A model whose endpoint refused an output contract refuses it every time, so later requests leave the
+// contract to the local parser instead of paying a refused attempt each. Bounded by configured models.
+const contractRefusals = new Set<string>()
 
 interface AttemptLedger {
   nextId(): number
@@ -116,7 +119,10 @@ export async function runProviderAttempt(input: RunProviderAttemptInput): Promis
     reasoningResolution,
     ...(structuredOutputs === undefined ? {} : { structuredOutputs }),
   }
-  const attemptReq = widenReasoningRequest(entryReq, reasoningMode, reasoningResolution)
+  const contractReq = contractRefusals.has(contractKeyOf(entry))
+    ? withoutOutputContract(entryReq)
+    : entryReq
+  const attemptReq = widenReasoningRequest(contractReq, reasoningMode, reasoningResolution)
 
   logReasoningDowngrade(entry, reasoningMode, attemptReq.maxTokens)
 
@@ -154,6 +160,7 @@ async function retryWithoutRejectedField(options: RejectedFieldRetry): Promise<A
     throw err
   }
 
+  contractRefusals.add(contractKeyOf(entry))
   entry.logger.warn('ai.output_contract_rejected', {
     provider: entry.provider.id,
     model: entry.model,
@@ -207,6 +214,10 @@ function withoutReasoning(entry: ChainEntry): ChainEntry {
     ...entry,
     reasoningResolution: { ...entry.reasoningResolution, effectiveMode: 'default', request: {} },
   }
+}
+
+function contractKeyOf(entry: ChainEntry): string {
+  return [entry.provider.id, entry.model].join('|')
 }
 
 function withoutOutputContract(req: LLMRequest): LLMRequest {
