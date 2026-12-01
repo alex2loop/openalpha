@@ -134,7 +134,7 @@ async function route(deps: InboundHandlerDeps, msg: InboundMessage): Promise<voi
     // run accepts it does it queue as a new exchange. Slash commands and replies always queue: a
     // steered message carries its text only, so a reply would lose the message it answers.
     if (
-      !msg.text.startsWith(SLASH_PREFIX) &&
+      !isSlashLine(msg.text) &&
       msg.replyTo === undefined &&
       deps.runRegistry.steer(sessionId, msg.chatId, request.text)
     ) {
@@ -210,17 +210,21 @@ async function resolveRunRequest(
     return null
   }
 
-  if (!(deps.settings.slashCommands && msg.text.startsWith(SLASH_PREFIX))) {
+  if (!(deps.settings.slashCommands && isSlashLine(msg.text))) {
     return { text: msg.text }
   }
 
   return resolveSlashRunRequest({
     deps,
-    msg,
+    msg: { ...msg, text: msg.text.trim() },
     sessionId,
     route: routeLease,
     resolveAgentId: (chatId) => resolveAgentId(deps, chatId),
   })
+}
+
+function isSlashLine(text: string): boolean {
+  return text.trimStart().startsWith(SLASH_PREFIX)
 }
 
 async function resolveAgentId(deps: InboundHandlerDeps, chatId: string): Promise<AgentId> {

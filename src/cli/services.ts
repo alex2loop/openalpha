@@ -1,4 +1,7 @@
+import { dirname, resolve } from 'node:path'
+
 import type { ChatDisplay } from '@/cli/commands/chat/types'
+import type { KeyFile } from '@/cli/env-file'
 import type { CliApp, CompletionSource } from '@/cli/types'
 import type { AgentId } from '@/core/ids'
 import type { SlashCommand } from '@/core/types/command'
@@ -38,6 +41,7 @@ export interface SelfCommand {
 
 interface SelfInvocation {
   readonly dataDir: string
+  readonly keyFile: KeyFile
   readonly configPath: string
   readonly tail: readonly string[]
 }
@@ -60,15 +64,19 @@ export async function buildSelfArgv(options: SelfInvocation): Promise<string[]> 
   return [command, ...args]
 }
 
-/** The data dir is always named, and the config file whenever it exists, so a restart loads the same
- *  files whatever directory it runs from. A missing one stays unnamed: an explicit `--config` to a
- *  missing file is an error where the default one is simply absent. */
+/** The config file is named whenever it exists, so a restart loads the same files whatever
+ *  directory it runs from; a missing one stays unnamed: an explicit `--config` to a missing file is
+ *  an error where the default one is simply absent. `--data-dir` moves the key file with the data,
+ *  and the key file never follows `[paths] data_dir`, so it is named only where both sit in one
+ *  directory; otherwise the config file names the data dir and the default key file stays put. */
 export async function buildSelfCommand(options: SelfInvocation): Promise<SelfCommand> {
   const { command, args } = resolveSelfCommand()
   const hasConfig = await Bun.file(options.configPath).exists()
   const config = hasConfig ? ['--config', options.configPath] : []
+  const sharesKeyDir = dirname(resolve(options.keyFile.path)) === resolve(options.dataDir)
+  const dataDir = sharesKeyDir ? ['--data-dir', options.dataDir] : []
 
-  return { command, args: [...args, '--data-dir', options.dataDir, ...config, ...options.tail] }
+  return { command, args: [...args, ...dataDir, ...config, ...options.tail] }
 }
 
 export function resolveChatDisplay(app: CliApp, agentId: AgentId): ChatDisplay {

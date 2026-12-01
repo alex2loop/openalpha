@@ -110,6 +110,7 @@ function isMcpHostId(value: string): value is McpHostId {
 function resolveServerCommand(app: CliApp): Promise<SelfCommand> {
   return buildSelfCommand({
     dataDir: app.config.paths.dataDir,
+    keyFile: app.keyFile,
     configPath: resolveConfigPath(app),
     tail: MCP_SERVE_ARGV,
   })

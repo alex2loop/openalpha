@@ -62,6 +62,7 @@ async function enable(_args: ParsedArgs, app: CliApp): Promise<number> {
   // working unchanged.
   const argv = await buildSelfArgv({
     dataDir: app.config.paths.dataDir,
+    keyFile: app.keyFile,
     configPath: app.configPath,
     tail: START_TAIL,
   })

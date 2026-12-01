@@ -277,18 +277,21 @@ export function createTradingNoticeSender(options: NoticeSenderOptions): Trading
 }
 
 // In the daemon the live default recipient, unless its pairing was revoked since it was last read;
-// in a terminal process, whichever configured or paired chat the daemon would pick - the alert or
-// brief waits in the book until the daemon runs.
+// with no chat channel attached, the notice surface the daemon pushes to. In a terminal process,
+// whichever configured or paired chat the daemon would pick - the alert or brief waits in the book
+// until the daemon runs.
 async function resolveLocalRecipient(
   options: NoticeSenderOptions
 ): Promise<DeliveryAddress | undefined> {
   const { delivery, config } = options
 
   if (!delivery.attached()) {
-    return await resolveDefaultRecipient(
-      options.channels(),
-      config.channels,
-      options.pairingStore()
+    return (
+      (await resolveDefaultRecipient(
+        options.channels(),
+        config.channels,
+        options.pairingStore()
+      )) ?? delivery.defaultRecipient()
     )
   }
 

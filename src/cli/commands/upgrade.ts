@@ -413,6 +413,7 @@ async function rollBackSchemaForPrevious(
 async function rollBackSchema(app: CliApp, options: SchemaRollback): Promise<boolean> {
   const argv = await buildSelfArgv({
     dataDir: app.config.paths.dataDir,
+    keyFile: app.keyFile,
     configPath: options.configPath,
     tail: migrateDownArgs(options.migrationId, options.assumeYes),
   })

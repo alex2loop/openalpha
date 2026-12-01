@@ -1,4 +1,4 @@
-import { readFile, writeFile } from 'node:fs/promises'
+import { readFile } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 import { StringDecoder } from 'node:string_decoder'
@@ -7,6 +7,7 @@ import type { ExecClientFrame, ExecServerFrame, ExecStartFrame } from '@/app/ser
 import type { EditorExit, Terminal, TerminalInput, TerminalOutput } from '@/cli/api'
 import { EXIT_TERMINATED, pickTerminalEnv } from '@/cli/api'
 import { HALT_SPEC } from '@/core/errors'
+import { replacePrivateFileAtomic } from '@/core/security/private-files'
 
 /** The longest text one `output` frame carries. */
 const EXEC_OUTPUT_CHUNK_CHARS = 65_536
@@ -321,7 +322,7 @@ async function writeBack(
 
   if (edited.code === 0 && edited.text !== undefined && edited.text !== before) {
     try {
-      await writeFile(path, edited.text, 'utf8')
+      await replacePrivateFileAtomic({ path, content: edited.text })
     } catch (err: unknown) {
       return { kind: 'failed', message: toMessage(err) }
     }

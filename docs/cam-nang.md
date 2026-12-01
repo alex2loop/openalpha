@@ -540,7 +540,7 @@ Binance (OKX: bỏ quyền Trade của key) - cách này chặn cả lệnh bán
 | `/cost` | Chi tiêu LLM hôm nay, cùng số token và chi phí của cuộc trò chuyện này |
 | `/config` | Xem ngôn ngữ, mô hình, ngân sách, kênh đang chạy |
 | `/model` | Xem hoặc đổi mô hình |
-| `/memory` | Xem, tìm, ghi, xóa ghi nhớ |
+| `/memory` | Xem, tìm, ghi, xóa ghi nhớ (chỉ người vận hành) |
 | `/research` | `/research [quick\|standard\|thorough] <câu hỏi>` - nghiên cứu có trích nguồn (**tốn LLM**) |
 | `/new` | Bắt đầu cuộc trò chuyện mới (lịch sử cuộc trò chuyện trước vẫn được giữ) |
 | `/continue` | Chạy tiếp một lượt bị dừng giữa chừng |

@@ -3,6 +3,7 @@ import { open, readFile, rename } from 'node:fs/promises'
 import { join } from 'node:path'
 
 import type { CliApp } from '@/cli/types'
+import type { App } from '@/core/container'
 import { printDaemonSummary } from '@/cli/commands/daemon/summary'
 import { buildBackgroundEnv, buildForegroundEnv } from '@/cli/daemon-env'
 import { liveDaemon } from '@/cli/daemon-guard'
@@ -41,6 +42,9 @@ interface DetachedSpawn {
   readonly env: Readonly<Record<string, string | undefined>>
 }
 
+/** The daemon or the terminal: either can start a helper process. */
+type HelperApp = Pick<App, 'config' | 'configPath' | 'resolve'>
+
 interface DetachedDaemon {
   readonly child: Subprocess
   readonly logPath: string
@@ -51,6 +55,7 @@ interface DetachedDaemon {
 export async function startBackgroundDaemon(app: CliApp, configPath: string): Promise<number> {
   const argv = await buildSelfArgv({
     dataDir: app.config.paths.dataDir,
+    keyFile: app.keyFile,
     configPath,
     tail: [CLI_COMMAND_METADATA.start.name],
   })
@@ -76,9 +81,7 @@ export async function keepFailedStartLog(dataDir: string): Promise<string | null
 
 /** Runs `upgrade` as its own detached process, for a daemon that cannot replace itself. The process
  *  is not a daemon, so it goes without the background mark; the daemon it starts carries one. */
-export async function spawnUpgradeProcess(
-  app: Pick<CliApp, 'config' | 'configPath'>
-): Promise<Subprocess> {
+export async function spawnUpgradeProcess(app: HelperApp): Promise<Subprocess> {
   return await spawnHelperProcess(app, {
     tail: [CLI_COMMAND_METADATA.upgrade.name],
     stdoutLog: UPGRADE_STDOUT_LOG,
@@ -87,9 +90,7 @@ export async function spawnUpgradeProcess(
 }
 
 /** Runs `restart --background` the same way: the daemon cannot stop itself and start again. */
-export async function spawnRestartProcess(
-  app: Pick<CliApp, 'config' | 'configPath'>
-): Promise<Subprocess> {
+export async function spawnRestartProcess(app: HelperApp): Promise<Subprocess> {
   return await spawnHelperProcess(app, {
     tail: [CLI_COMMAND_METADATA.restart.name, BACKGROUND_FLAG],
     stdoutLog: RESTART_STDOUT_LOG,
@@ -98,7 +99,7 @@ export async function spawnRestartProcess(
 }
 
 async function spawnHelperProcess(
-  app: Pick<CliApp, 'config' | 'configPath'>,
+  app: HelperApp,
   helper: {
     readonly tail: readonly string[]
     readonly stdoutLog: string
@@ -106,7 +107,12 @@ async function spawnHelperProcess(
   }
 ): Promise<Subprocess> {
   const { dataDir } = app.config.paths
-  const argv = await buildSelfArgv({ dataDir, configPath: app.configPath, tail: helper.tail })
+  const argv = await buildSelfArgv({
+    dataDir,
+    keyFile: app.resolve('keyFile'),
+    configPath: app.configPath,
+    tail: helper.tail,
+  })
 
   return await spawnDetached({
     argv,
