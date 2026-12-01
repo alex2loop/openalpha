@@ -1,6 +1,6 @@
 import type { ChannelId } from '@/core/channels'
 import type { AgentId, JobId, SessionId, UserId } from '@/core/ids'
-import type { ToolServices } from '@/core/tool'
+import type { ToolInvocationContext, ToolServices } from '@/core/tool'
 import type { EventJobKind } from '@/core/types/event-job'
 import type {
   AgentRegistry,
@@ -54,6 +54,8 @@ export interface ScopedJobRow {
   readonly onEvent?: EventJobKind
 }
 
+export type SocialReaderQuery = Pick<ToolInvocationContext, 'agentId' | 'channel'>
+
 // core/tool.ts declares `ToolServices` empty so that core keeps no edge to engine or tools.
 // Each tool group augments it with the handle it needs; the composition root binds the value.
 declare module '@/core/tool' {
@@ -65,6 +67,9 @@ declare module '@/core/tool' {
     readonly skillCatalog: SkillCatalog
     readonly fileRevisionGuard: FileRevisionGuard
     readonly webRetrieval: WebRetrievalService
+    /** A visit to a social network, or any run of an agent holding a network membership: both read
+     *  posts strangers wrote. */
+    readonly isSocialReader: (run: SocialReaderQuery) => Promise<boolean>
   }
 }
 

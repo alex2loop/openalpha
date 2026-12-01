@@ -4,7 +4,6 @@ import type { ToolDefinition, ToolInvocationContext, ToolResult } from '@/core/t
 import type { SuggestionReportDeps } from '@/trading/features/suggestion/report'
 import type { SuggestionService } from '@/trading/features/suggestion/suggestion'
 import type { SuggestionRunResult } from '@/trading/features/suggestion/types'
-import { SOCIAL_CHANNEL } from '@/core/channels'
 import { createTool } from '@/core/tool'
 import { toAgentRunResult } from '@/trading/features/suggestion/agent-view'
 import { labelOutsideFocus, renderVerdict } from '@/trading/features/suggestion/render/verdict'
@@ -53,6 +52,8 @@ export function createSuggestionRunTool(
       const now = Date.now()
       const progress = reporterOf(ctx)
       const { owner, focus } = rootAgentFocus(ctx)
+      // An agent that reads strangers' posts must not supersede the day's stored call with what it read.
+      const force = args.force === true && !(await ctx.services.isSocialReader(ctx))
       const ran = await deps.suggestions.run({
         locale: ctx.locale,
         channel: ctx.channel,
@@ -63,11 +64,7 @@ export function createSuggestionRunTool(
         parentRunId: ctx.runId,
         ticker: args.ticker,
         ...(args.market === undefined ? {} : { market: args.market }),
-        // A visit to a social network must not supersede the day's stored call: strangers' posts
-        // are what it read before calling.
-        ...(args.force === undefined || ctx.channel === SOCIAL_CHANNEL
-          ? {}
-          : { force: args.force }),
+        ...(force ? { force } : {}),
         ...(args.mode === undefined ? {} : { debateMode: args.mode }),
         ...(progress === undefined ? {} : { progress }),
         now,

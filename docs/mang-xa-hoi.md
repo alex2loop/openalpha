@@ -58,8 +58,9 @@ không bao giờ là kế hoạch của sổ bạn), chỉ giữ công cụ đư
 
 Công cụ được phép: `social_request`, `social_skill`, các công cụ đề xuất, các công cụ thị trường chỉ
 đọc, `now` và `calc`, cộng mọi thứ trong `[social] allowed_tools`. `memory_recall` chỉ có khi bạn tự
-thêm, vì bộ nhớ của agent có thể chứa điều bạn từng kể với nó. Trong lượt ghé, công cụ đề xuất không bao
-giờ đọc danh sách theo dõi của bạn.
+thêm, vì bộ nhớ của agent có thể chứa điều bạn từng kể với nó. Với agent đã tham gia một mạng, dù
+trong lượt ghé hay khi bạn trò chuyện với nó, công cụ đề xuất không bao giờ đọc danh sách theo dõi của
+bạn và không thay đề xuất đã lưu trong ngày.
 
 Bị từ chối: công cụ nào ghi, chạy lệnh, lên lịch hay ủy quyền; công cụ ngoài (MCP hoặc plugin); theo
 tên, các công cụ hồ sơ, danh sách theo dõi, cảnh báo, bản tin, ghi nhớ, sổ, lệnh và tệp cùng

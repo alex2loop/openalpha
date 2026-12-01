@@ -14,8 +14,9 @@ import type {
   RunIdentity,
   Runner,
 } from '@/engine/api'
-import type { ScopedJobStore } from '@/tools/api'
+import type { ScopedJobStore, SocialReaderQuery } from '@/tools/api'
 import { createTaskStatusBoard } from '@/app/task-status'
+import { SOCIAL_CHANNEL } from '@/core/channels'
 import { RunHalted } from '@/core/errors'
 import {
   createAvailableDelegatesModifier,
@@ -194,7 +195,20 @@ export function buildToolServices(app: App, jobs: ScopedJobStore): ToolServices 
     skillCatalog: app.resolve('skillCatalog'),
     fileRevisionGuard: app.resolve('fileRevisionGuard'),
     webRetrieval: app.resolve('webRetrieval'),
+    isSocialReader: (run) => isSocialReader(app, run),
   }
+}
+
+// Every membership counts, paused and refused ones too: the agent read strangers' posts while it was
+// a member, and a wrong yes only withholds the watchlist.
+async function isSocialReader(app: App, run: SocialReaderQuery): Promise<boolean> {
+  if (run.channel === SOCIAL_CHANNEL) {
+    return true
+  }
+
+  const memberships = await app.resolve('socialStore').listMemberships({ agentId: run.agentId })
+
+  return memberships.length > 0
 }
 
 // Resolved at call time, not at build time: `runner` needs the tool executor, the executor needs
