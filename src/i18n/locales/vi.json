@@ -2696,6 +2696,7 @@
     "agentBuildFailed": "Mình chưa dựng được agent này từ nội dung bạn gửi. Bạn kiểm tra công cụ và hạng mô hình có tồn tại không và prompt có chứa chỉ dẫn bị chặn không, rồi lưu lại nhé.",
     "jobPromptTooLarge": "Prompt này dài {bytes} byte, một công việc nhận tối đa {limit} byte.",
     "jobPromptBlocked": "Prompt này giống mẫu dùng để điều khiển agent trái ý, nên mình không nhận.",
+    "jobPromptSecret": "Prompt này chứa thứ trông giống khóa hoặc mật khẩu nên mình không lưu công việc: công việc sẽ chạy lại sau với đúng nội dung này. Khóa nên để trong biến môi trường.",
     "jobCommandUnknown": "{command} không phải câu lệnh mình biết, nên công việc không chạy được câu lệnh này.",
     "jobCommandUnattended": "{command} thay đổi cài đặt, lệnh đặt hoặc sổ của bạn và cần bạn duyệt, nên không chạy theo lịch được. Bạn tự chạy khi cần nhé.",
     "jobAgentUnknown": "Mình không biết agent {agent}.",

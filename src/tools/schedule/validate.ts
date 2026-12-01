@@ -1,5 +1,6 @@
 import type { OperatorMessage } from '@/core/errors'
 import { ConfigError, operatorMessageOf } from '@/core/errors'
+import { hasLikelySecret } from '@/core/security/credentials'
 import { hasBlockingThreat, scanOutput } from '@/core/security/sanitize'
 import { advanceCron } from '@/core/utils/cron'
 import { utf8ByteLength } from '@/core/utils/text'
@@ -44,15 +45,28 @@ export function validateJobPrompt(prompt: string): readonly PromptIssue[] {
     ]
   }
 
-  return hasBlockingThreat(scanOutput(prompt))
-    ? [
-        {
-          code: 'invalid_input',
-          message: 'cron prompt rejected: injection pattern detected',
-          operator: { key: 'errors.jobPromptBlocked' },
-        },
-      ]
-    : []
+  if (hasBlockingThreat(scanOutput(prompt))) {
+    return [
+      {
+        code: 'invalid_input',
+        message: 'cron prompt rejected: injection pattern detected',
+        operator: { key: 'errors.jobPromptBlocked' },
+      },
+    ]
+  }
+
+  // The prompt runs again later exactly as stored, so a secret in it is refused, never scrubbed.
+  if (hasLikelySecret(prompt)) {
+    return [
+      {
+        code: 'invalid_input',
+        message: 'job prompt rejected: secret pattern detected',
+        operator: { key: 'errors.jobPromptSecret' },
+      },
+    ]
+  }
+
+  return []
 }
 
 export function assertJobPrompt(prompt: string): void {

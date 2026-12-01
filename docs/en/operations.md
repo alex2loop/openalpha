@@ -195,6 +195,10 @@ An agent keeps at most 100 jobs, paused ones included, whichever way they are ad
 office page or the agent's schedule tool), even when two adds land at once; remove one before
 adding another.
 
+A job prompt that holds what looks like a key or password is refused, wherever it is added: the job runs
+again later with exactly that text, so it is never stored. Keep keys in environment variables. A run's
+saved summary has any key or password in the answer hidden.
+
 A prompt that starts with `/` is a command. It runs the way you would type it, with no model unless
 the command itself needs one (`/suggest`, `/research`). So `--prompt "/health"` costs nothing.
 
