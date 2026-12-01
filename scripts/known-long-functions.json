@@ -6,7 +6,7 @@
     "src/ai/chain/provider-chain.ts#runChain": 47,
     "src/app/boot.ts#boot": 43,
     "src/app/daemon.ts#createDaemonTask": 50,
-    "src/app/providers.ts#createAppProvider": 49,
+    "src/app/providers.ts#createAppProvider": 44,
     "src/app/scoped-jobs.ts#createScopedJobStore": 50,
     "src/app/server/mappers/money.ts#toLedgerEntryWire": 43,
     "src/app/server/mappers/track-record.ts#toTrackRecordWire": 44,

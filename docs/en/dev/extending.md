@@ -497,6 +497,7 @@ One registry owns each rule:
 - an installed plugin whose id matches a bundled plugin is excluded;
 - an untrusted agent cannot shadow an existing agent; it is skipped with a warning;
 - a workflow whose id is taken is skipped with a warning;
+- a skill on disk (a plugin's included) named like a bundled skill is skipped with a warning, once per name;
 - declarative command and channel collisions keep the first and skip the later one with a warning;
 - invalid entries are skipped with scrubbed diagnostics where the boundary allows partial loading.
 

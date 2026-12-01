@@ -5,7 +5,11 @@ import type { Logger } from '@/core/logging/logger'
 import type { StreamEvent, TokenUsage } from '@/core/stream-events'
 import type { ToolSchema } from '@/core/tool'
 import { resolveAuthHeaders } from '@/ai/adapters/auth-headers'
-import { classifyStreamFrame, truncatedStreamError } from '@/ai/adapters/errors'
+import {
+  classifyStreamFrame,
+  OPENAI_STREAM_ERROR_STATUSES,
+  truncatedStreamError,
+} from '@/ai/adapters/errors'
 import { canEnforceContract, toOpenAiStrictSubset } from '@/ai/adapters/openai/strict-schema'
 import { parseSseJson, parseTokenCount, resolveEndpointUrl, runStream } from '@/ai/adapters/runner'
 import { attributionHeaders } from '@/ai/auth/attribution'
@@ -19,13 +23,6 @@ const CACHE_KEY_MAX_CHARS = 64
 const INCOMPLETE_FINISH_REASONS: Readonly<Record<string, 'length' | 'content_filter'>> = {
   max_output_tokens: 'length',
   content_filter: 'content_filter',
-}
-// The documented `error.code` values, as the status each would have carried had it failed the
-// request outright. Anything else is left to the shared fallback.
-const STREAM_ERROR_STATUSES: Readonly<Record<string, number>> = {
-  invalid_prompt: 400,
-  rate_limit_exceeded: 429,
-  server_error: 500,
 }
 const NO_EVENTS: readonly StreamEvent[] = []
 const DELTA_EVENTS: Readonly<Record<string, 'text_delta' | 'reasoning_delta'>> = {
@@ -312,13 +309,13 @@ function routeEvent(
   if (event.type === 'response.failed') {
     const error = event.response?.error
 
-    throw classifyStreamFrame(error?.code, STREAM_ERROR_STATUSES, error?.message)
+    throw classifyStreamFrame(error?.code, OPENAI_STREAM_ERROR_STATUSES, error?.message)
   }
 
   // A mid-stream failure the API reports without failing the response; unrouted it ends the stream
   // with no content, which the chain reads as an empty answer rather than the stated fault.
   if (event.type === 'error') {
-    throw classifyStreamFrame(event.code, STREAM_ERROR_STATUSES, event.message)
+    throw classifyStreamFrame(event.code, OPENAI_STREAM_ERROR_STATUSES, event.message)
   }
 
   return NO_EVENTS

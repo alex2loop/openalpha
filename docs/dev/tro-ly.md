@@ -181,7 +181,7 @@ công cụ vẫn quyết định ai thấy nó.
 
 `SkillCatalog` ([engine/skills/catalog.ts](../../src/engine/skills/catalog.ts)) là chủ sở hữu duy nhất. Phần giao dịch mang
 theo các kỹ năng nhúng được biên dịch vào binary và đưa danh sách cho catalog; nó không có bộ phân tích, cache hay quy tắc
-hiển thị riêng. Tên nhúng là tên dành riêng: một kỹ năng thư mục dùng lại bị từ chối, không bị che.
+hiển thị riêng. Tên nhúng là tên dành riêng: một kỹ năng thư mục dùng lại bị bỏ qua kèm cảnh báo, không bị che.
 
 Thứ tự thư mục: thư mục kỹ năng được quản lý, rồi `[paths].skills_dirs`, rồi các thư mục do plugin đóng góp. Khử trùng lặp
 mà không đổi thứ tự; tên đầu tiên thắng; thư mục không tồn tại thì không đóng góp gì. Vân tay mục lục băm đường dẫn, thời

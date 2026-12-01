@@ -1,3 +1,4 @@
+import type { Logger } from '@/core/logging/logger'
 import type { SkillVisibility } from '@/engine/skills/availability'
 import type { SkillDoc } from '@/engine/skills/skill-text'
 import type { SkillMeta } from '@/engine/skills/types'
@@ -29,8 +30,10 @@ interface CachedIndex {
 export function createSkillCatalog(options: {
   readonly embedded: readonly string[]
   readonly directories: readonly string[]
+  readonly logger: Logger
 }): SkillCatalog {
   const reserved = parseEmbedded(options.embedded)
+  const dropReserved = createReservedFilter(reserved.metas, options.logger)
   let cached: CachedIndex | undefined
 
   return {
@@ -70,9 +73,7 @@ export function createSkillCatalog(options: {
 
     const loaded = await loadSkillIndexFromDirs(options.directories, signal)
 
-    assertNoReservedSkills(loaded, reserved.metas)
-
-    const skills = [...reserved.metas.values(), ...loaded].sort((a, b) =>
+    const skills = [...reserved.metas.values(), ...dropReserved(loaded)].sort((a, b) =>
       a.name.localeCompare(b.name)
     )
 
@@ -82,12 +83,24 @@ export function createSkillCatalog(options: {
   }
 }
 
-function assertNoReservedSkills(
-  skills: readonly SkillMeta[],
-  reserved: ReadonlyMap<string, SkillMeta>
-): void {
-  for (const skill of skills) {
-    assertNotReservedName(skill.name, reserved)
+/** An embedded skill is never overridden: a disk skill sharing its name is dropped, so one plugin
+ *  cannot take every skill down with it. The index is rebuilt whenever any skill file changes, so
+ *  each collision is logged the first time only. */
+function createReservedFilter(
+  reserved: ReadonlyMap<string, SkillMeta>,
+  logger: Logger
+): (loaded: readonly SkillMeta[]) => readonly SkillMeta[] {
+  const warned = new Set<string>()
+
+  return (loaded) => {
+    for (const skill of loaded) {
+      if (reserved.has(skill.name) && !warned.has(skill.name)) {
+        warned.add(skill.name)
+        logger.warn('skills.reserved_name_skipped', { name: skill.name })
+      }
+    }
+
+    return loaded.filter((skill) => !reserved.has(skill.name))
   }
 }
 

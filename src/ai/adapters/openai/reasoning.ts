@@ -80,22 +80,26 @@ export function applyOpenAiOutputContract(
       return
     }
 
-    body.response_format = {
-      type: 'json_schema',
-      json_schema: {
-        name: contract.name,
-        schema: toOpenAiStrictSubset(contract.schema),
-        strict: true,
-      },
-    }
+    body.response_format = toJsonSchemaFormat(contract)
     // Merged, not replaced: chat.ts already put the entry's routing here, and a contract that
     // overwrote it would drop every `provider_only`/`sort` the operator configured.
     body.provider = { ...(body.provider as WireMessage | undefined), require_parameters: true }
     return
   }
 
-  if (!acceptsJsonSchema(entry.provider.id)) {
-    body.response_format = { type: 'json_object' }
+  body.response_format = acceptsJsonSchema(entry.provider.id)
+    ? toJsonSchemaFormat(contract)
+    : { type: 'json_object' }
+}
+
+function toJsonSchemaFormat(contract: NonNullable<LLMRequest['outputContract']>): WireMessage {
+  return {
+    type: 'json_schema',
+    json_schema: {
+      name: contract.name,
+      schema: toOpenAiStrictSubset(contract.schema),
+      strict: true,
+    },
   }
 }
 

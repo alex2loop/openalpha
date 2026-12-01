@@ -501,6 +501,7 @@ Mỗi quy tắc do đúng một sổ đăng ký sở hữu:
 - plugin đã cài mà mã trùng với một plugin đi kèm thì bị loại;
 - agent không đáng tin không che được một agent đã có; nó bị bỏ qua kèm cảnh báo;
 - workflow có mã đã bị dùng thì bị bỏ qua kèm cảnh báo;
+- kỹ năng trên đĩa (kể cả của plugin) trùng tên với kỹ năng đóng gói sẵn thì bị bỏ qua kèm cảnh báo, mỗi tên một lần;
 - trùng lệnh hoặc kênh khai báo thì giữ khai báo đầu tiên và bỏ qua cái sau kèm cảnh báo;
 - các mục không hợp lệ bị bỏ qua kèm chẩn đoán đã lọc, ở nơi ranh giới cho phép nạp một phần.
 

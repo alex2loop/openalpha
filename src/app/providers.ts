@@ -5,7 +5,7 @@ import type { SessionModelSelection } from '@/commands/api'
 import type { App, Bind, ServiceProvider } from '@/core/container'
 import type { ToolDefinition } from '@/core/tool'
 import type { Plugin } from '@/core/types/plugin'
-import type { Workflow } from '@/engine/api'
+import type { SkillCatalog, Workflow } from '@/engine/api'
 import type { UserAgentSource } from '@/engine/node-api'
 import type { OpenedPersistence } from '@/persistence/api'
 import type { PluginAssets } from '@/plugins/api'
@@ -204,12 +204,7 @@ function createAppProvider(
   return {
     name: 'app',
     register(bind, extend): void {
-      bind('skillCatalog', (app) =>
-        createSkillCatalog({
-          embedded: Object.values(TRADING_SKILLS),
-          directories: skillDirectories(app, plugins),
-        })
-      )
+      bind('skillCatalog', (app) => createAppSkillCatalog(app, plugins))
       bind('modelControl', (app) => resolveModelSelection(app).control)
       bind('agentForRun', (app) => resolveModelSelection(app).agentForRun)
       bind('healthSummary', (app) => createHealthSummary(app, delivery))
@@ -259,12 +254,16 @@ function createAppProvider(
   }
 }
 
-function skillDirectories(app: App, plugins: readonly Plugin[]): readonly string[] {
-  return [
-    ...new Set([
-      resolveSkillsDir(app.config.paths.dataDir),
-      ...app.config.paths.skillsDirs,
-      ...plugins.flatMap((plugin) => plugin.contributions.skillsDirs ?? []),
-    ]),
-  ]
+function createAppSkillCatalog(app: App, plugins: readonly Plugin[]): SkillCatalog {
+  const directories = new Set([
+    resolveSkillsDir(app.config.paths.dataDir),
+    ...app.config.paths.skillsDirs,
+    ...plugins.flatMap((plugin) => plugin.contributions.skillsDirs ?? []),
+  ])
+
+  return createSkillCatalog({
+    embedded: Object.values(TRADING_SKILLS),
+    directories: [...directories],
+    logger: app.resolve('logger'),
+  })
 }

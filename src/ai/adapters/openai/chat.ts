@@ -1,5 +1,6 @@
 import type { SseRouter } from '@/ai/adapters/runner'
 import type { ChainEntry, Transport } from '@/ai/types'
+import type { LLMError } from '@/core/errors'
 import type { LLMMessage, LLMRequest } from '@/core/llm'
 import type { Logger } from '@/core/logging/logger'
 import type { StreamEvent, TokenUsage } from '@/core/stream-events'
@@ -7,6 +8,8 @@ import type { ToolSchema } from '@/core/tool'
 import { resolveAuthHeaders } from '@/ai/adapters/auth-headers'
 import {
   classifyStreamError,
+  classifyStreamFrame,
+  OPENAI_STREAM_ERROR_STATUSES,
   truncatedStreamError,
   unwrapOpenRouterBody,
 } from '@/ai/adapters/errors'
@@ -62,7 +65,7 @@ interface OpenAiUsage {
 }
 
 interface OpenAiChunk {
-  readonly error?: { readonly code?: unknown }
+  readonly error?: { readonly code?: unknown; readonly message?: unknown }
   readonly choices?: ReadonlyArray<{
     readonly delta?: {
       readonly content?: string
@@ -273,9 +276,7 @@ function openaiRouter(logger: Logger, captureReasoningDetails: boolean): SseRout
 
       // Unrouted, an error frame leaves the stream empty with no stated cause.
       if (chunk?.error) {
-        const status = typeof chunk.error.code === 'number' ? chunk.error.code : undefined
-
-        throw classifyStreamError(status, unwrapOpenRouterBody(data))
+        throw classifyErrorFrame(chunk.error, data)
       }
 
       if (chunk && !state.routingMetadataLogged) {
@@ -298,6 +299,18 @@ function openaiRouter(logger: Logger, captureReasoningDetails: boolean): SseRout
       }))
     },
   }
+}
+
+// A numeric code is the HTTP status the failure would have carried (OpenRouter); a string code
+// is OpenAI's own word for it.
+function classifyErrorFrame(error: NonNullable<OpenAiChunk['error']>, data: string): LLMError {
+  if (typeof error.code === 'string') {
+    return classifyStreamFrame(error.code, OPENAI_STREAM_ERROR_STATUSES, error.message)
+  }
+
+  const status = typeof error.code === 'number' ? error.code : undefined
+
+  return classifyStreamError(status, unwrapOpenRouterBody(data))
 }
 
 function routeChunk(chunk: OpenAiChunk, state: OpenAiRouterState): readonly StreamEvent[] {

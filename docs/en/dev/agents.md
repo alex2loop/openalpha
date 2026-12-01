@@ -183,7 +183,7 @@ dangerous-tool approval; the tool allowlist still decides who sees it.
 
 `SkillCatalog` ([engine/skills/catalog.ts](../../../src/engine/skills/catalog.ts)) is the single owner. Trading
 ships embedded skills compiled into the binary and hands the list to the catalog; it has no parser, cache or
-visibility rule of its own. Embedded names are reserved: a directory skill reusing one is rejected, not shadowed.
+visibility rule of its own. Embedded names are reserved: a directory skill reusing one is skipped with a warning, not shadowed.
 
 Directory order: managed skills directory, then `[paths].skills_dirs`, then plugin-contributed directories.
 De-duplicated without reordering; first name wins; a missing directory contributes nothing. The index fingerprint
