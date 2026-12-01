@@ -8,6 +8,7 @@ export type {
   ScopedJobStore,
   ScopedNewJob,
   ScopedNewJobSchedule,
+  SocialReaderQuery,
 } from '@/tools/schedule/types'
 export type { WebRetrievalService } from '@/tools/web/retrieval-service'
 export { assertSpawnToolsRegistered, resolveChildMaxDurationMs } from '@/tools/delegation/spawn'

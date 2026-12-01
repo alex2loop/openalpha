@@ -98,6 +98,17 @@ const TOO_MANY_REQUESTS_STATUS = 429
 const STREAM_ERROR_STATUS_FALLBACK = 500
 const STREAM_FRAME_FALLBACK_BODY = 'stream failed'
 
+// The OpenAI `error.code` values both OpenAI transports report, as the status each would have
+// carried had it failed the request outright. Anything else is left to the shared fallback.
+// insufficient_quota is the account's balance, never a rate limit, so it reads as payment.
+export const OPENAI_STREAM_ERROR_STATUSES: Readonly<Record<string, number>> = {
+  context_length_exceeded: 400,
+  insufficient_quota: 402,
+  invalid_prompt: 400,
+  rate_limit_exceeded: 429,
+  server_error: 500,
+}
+
 const RETRYABLE_SYSCALLS: ReadonlySet<string> = new Set(['ECONNRESET', 'ETIMEDOUT', 'EAI_AGAIN'])
 const UNDICI_ERROR_PREFIX = 'UND_ERR_'
 // Failed before the request left (Bun names a refused connect `ConnectionRefused`). A reset or

@@ -28,8 +28,8 @@ export async function resolveSellableQuantities(
   deps: Pick<OrderServiceDeps, 'resting' | 'portfolio'>,
   input: SellableInput
 ): Promise<ReadonlyMap<VenueRef, SellableQuantity>> {
-  const [positions, exits] = await Promise.all([
-    deps.portfolio.positionsAt({ now: input.now, signal: input.signal }),
+  const [{ positions }, exits] = await Promise.all([
+    deps.portfolio.bookAt({ now: input.now, signal: input.signal }),
     liveExits(deps, input.signal),
   ])
   const resting = exitsByPosition(exits)

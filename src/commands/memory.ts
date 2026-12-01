@@ -27,12 +27,12 @@ const DESCRIPTION = { kind: 'localized', key: 'slash.memoryHelp' } as const
 const SURFACES = ['channel', 'repl'] as const
 const READ_POLICY = {
   surfaces: [...SURFACES],
-  role: 'member' as const,
+  role: 'operator' as const,
   action: 'read' as const,
 }
 const WRITE_POLICY = {
   surfaces: [...SURFACES],
-  role: 'member' as const,
+  role: 'operator' as const,
   action: 'mutate' as const,
   idempotencyKey: (ctx: SlashContext) => ctx.requestId,
 }

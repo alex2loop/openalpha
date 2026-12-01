@@ -71,7 +71,7 @@ interface VenueSyncInput {
   readonly markets: MarketRegistry
   /** Dates a fill no later than the book's own day. */
   readonly book: { dayAt(at: number): TradingDay }
-  readonly ledger: Pick<LedgerStore, 'findByIdempotency'>
+  readonly ledger: Pick<LedgerStore, 'findByIdempotency' | 'listIdsKeyedWith'>
   readonly recorded: readonly LedgerEntry[]
   readonly since: number
   /** The book's first row. The fetch starts here and nothing before it is booked — everything
@@ -137,12 +137,14 @@ interface ClaimedReceipts {
 
 /** Every already-booked fill claims its row before any neighbouring-day match is judged. One pass
  *  that judged both would let an older fill read the row a later one is about to claim as a
- *  neighbouring-day twin, and skip a fill that really is missing. */
+ *  neighbouring-day twin, and skip a fill that really is missing. A row booked under one of this
+ *  venue's fill keys starts claimed: it answers for its own fill only, never a typed twin. */
 async function claimBookedFills(
   input: VenueSyncInput,
   receipts: readonly OrderReceipt[]
 ): Promise<ClaimedReceipts> {
-  const claimed = new Set<string>()
+  const venueKey = buildVenueFillKey(input.venue.manifest.id, '')
+  const claimed = new Set<string>(await input.ledger.listIdsKeyedWith(venueKey, input.signal))
   const unbooked: SyncedFill[] = []
   const skipped: SkippedFill[] = []
   const listed = listingOnce(input)
@@ -192,10 +194,11 @@ export function buildVenueFillKey(venue: VenueRef, orderId: string): string {
 
 /** Whether the book already holds this fill, under the venue's own key or as a row the operator
  *  typed for the same trade. Asked before booking a fired exit, since a second sale would never
- *  settle. A typed-row match errs toward not booking: `/record sync` fills the gap, where a
- *  second sale corrupts the book silently. */
+ *  settle. A row booked under another fill's venue key is a different trade, never a typed twin.
+ *  A typed-row match errs toward not booking: `/record sync` fills the gap, where a second sale
+ *  corrupts the book silently. */
 export async function isVenueFillBooked(
-  ledger: Pick<LedgerStore, 'findByIdempotency' | 'listAll'>,
+  ledger: Pick<LedgerStore, 'findByIdempotency' | 'listAll' | 'listIdsKeyedWith'>,
   fill: VenueFill,
   signal: AbortSignal
 ): Promise<boolean> {
@@ -205,7 +208,11 @@ export async function isVenueFillBooked(
     return true
   }
 
-  return (await ledger.listAll(signal)).some((entry) => isSameTrade(entry, fill))
+  const venueKeyed = await ledger.listIdsKeyedWith(buildVenueFillKey(fill.draft.venue, ''), signal)
+
+  return (await ledger.listAll(signal)).some(
+    (entry) => !venueKeyed.has(entry.id) && isSameTrade(entry, fill)
+  )
 }
 
 function stampOf(receipt: OrderReceipt): number {

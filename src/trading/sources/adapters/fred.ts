@@ -15,7 +15,6 @@ import { MACRO_FORMULA_VERSION } from '@/trading/kernel/market/macro-series'
 import { sourceId } from '@/trading/kernel/source/source-id'
 import { createSource, parsedSource } from '@/trading/sources/define'
 import { DAILY_STALE_AFTER_DAYS } from '@/trading/sources/macro-gate'
-import { finite } from '@/trading/sources/rows/normalization'
 import { COMPLEMENTARY_ATTEMPT_LIMITS } from '@/trading/sources/transport/http'
 
 const FRED_ID = sourceId('fred')
@@ -208,9 +207,9 @@ function firstUsableObservation(
   payload: FredObservations
 ): { readonly date: string; readonly value: number } | undefined {
   for (const observation of payload.observations) {
-    const value = Number(observation.value)
+    const value = usableValueOf(observation.value)
 
-    if (!isMissingObservation(observation.value) && Number.isFinite(value)) {
+    if (value !== undefined) {
       return { date: observation.date, value }
     }
   }
@@ -220,13 +219,7 @@ function firstUsableObservation(
 
 function latestKnownObservation(payload: FredObservations): TradingDay | undefined {
   for (const observation of payload.observations) {
-    if (isMissingObservation(observation.value)) {
-      continue
-    }
-
-    const value = Number(observation.value)
-
-    if (Number.isFinite(value)) {
+    if (usableValueOf(observation.value) !== undefined) {
       return tradingDay(observation.date)
     }
   }
@@ -400,35 +393,40 @@ function alignedObservation(
     return undefined
   }
 
-  const breakevenByDate = observationValues(breakeven.value, US_BREAKEVEN_SERIES)
+  const breakevenByDate = observationValues(breakeven.value)
 
   for (const observation of nominal.value.observations) {
-    const breakevenValue = isMissingObservation(observation.value)
-      ? undefined
-      : breakevenByDate.get(observation.date)
+    const nominalValue = usableValueOf(observation.value)
+    const breakevenValue = breakevenByDate.get(observation.date)
 
-    if (breakevenValue !== undefined) {
-      return {
-        date: observation.date,
-        nominal: finite(Number(observation.value), US_TEN_YEAR_SERIES),
-        breakeven: breakevenValue,
-      }
+    if (nominalValue !== undefined && breakevenValue !== undefined) {
+      return { date: observation.date, nominal: nominalValue, breakeven: breakevenValue }
     }
   }
 
   return undefined
 }
 
-function observationValues(payload: FredObservations, label: string): ReadonlyMap<string, number> {
+function observationValues(payload: FredObservations): ReadonlyMap<string, number> {
   const values = new Map<string, number>()
 
   for (const observation of payload.observations) {
-    if (!isMissingObservation(observation.value)) {
-      values.set(observation.date, finite(Number(observation.value), label))
+    const value = usableValueOf(observation.value)
+
+    if (value !== undefined) {
+      values.set(observation.date, value)
     }
   }
 
   return values
+}
+
+/** The number a day printed, or `undefined` for a day with no usable reading: a series with one
+ *  malformed day still publishes the rest. */
+function usableValueOf(value: string): number | undefined {
+  const parsed = Number(value)
+
+  return !isMissingObservation(value) && Number.isFinite(parsed) ? parsed : undefined
 }
 
 /** FRED publishes a day with no reading as `.`; a blank value is the same absence, not a zero. */

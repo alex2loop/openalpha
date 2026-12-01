@@ -98,6 +98,8 @@ export interface LedgerStore {
   /** Every id a full id or a short handle could name. More than one is an ambiguous handle, which
    *  the caller refuses rather than guessing between. */
   listIdsMatching(ref: string, signal: AbortSignal): Promise<readonly LedgerEntryId[]>
+  /** The rows booked under an idempotency key that starts with `keyPrefix`. */
+  listIdsKeyedWith(keyPrefix: string, signal: AbortSignal): Promise<ReadonlySet<LedgerEntryId>>
   listPage(options: LedgerPageOptions): Promise<Page<LedgerEntry, LedgerEntryId>>
 }
 
@@ -128,6 +130,7 @@ export function createLedgerStore(deps: LedgerStoreDeps): LedgerStore {
     bookChangeSince: (instrument, from, signal) =>
       bookChangeSince(deps, { instrument, from, signal }),
     listIdsMatching: (ref, signal) => listIdsMatching(deps, ref, signal),
+    listIdsKeyedWith: (keyPrefix, signal) => listIdsKeyedWith(deps, keyPrefix, signal),
     listPage: (options) => listPage(deps, options),
   }
 }
@@ -408,6 +411,17 @@ async function listIdsMatching(
   )
 
   return rows.map((row) => ledgerEntryId(row.id))
+}
+
+async function listIdsKeyedWith(deps: LedgerStoreDeps, prefix: string, signal: AbortSignal) {
+  assertNotAborted(signal)
+
+  const rows = await deps.db.query<Pick<LedgerRow, 'id'>>(
+    `SELECT id FROM ledger_entries WHERE idempotency_key LIKE ${deps.dialect.param(1)}`,
+    [`${prefix}%`]
+  )
+
+  return new Set(rows.map((row) => ledgerEntryId(row.id)))
 }
 
 /** Newest trading day first, insertion order within a day. The cursor is the last row's id; its

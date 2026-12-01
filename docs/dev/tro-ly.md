@@ -181,7 +181,7 @@ công cụ vẫn quyết định ai thấy nó.
 
 `SkillCatalog` ([engine/skills/catalog.ts](../../src/engine/skills/catalog.ts)) là chủ sở hữu duy nhất. Phần giao dịch mang
 theo các kỹ năng nhúng được biên dịch vào binary và đưa danh sách cho catalog; nó không có bộ phân tích, cache hay quy tắc
-hiển thị riêng. Tên nhúng là tên dành riêng: một kỹ năng thư mục dùng lại bị từ chối, không bị che.
+hiển thị riêng. Tên nhúng là tên dành riêng: một kỹ năng thư mục dùng lại bị bỏ qua kèm cảnh báo, không bị che.
 
 Thứ tự thư mục: thư mục kỹ năng được quản lý, rồi `[paths].skills_dirs`, rồi các thư mục do plugin đóng góp. Khử trùng lặp
 mà không đổi thứ tự; tên đầu tiên thắng; thư mục không tồn tại thì không đóng góp gì. Vân tay mục lục băm đường dẫn, thời
@@ -266,9 +266,12 @@ Mặc định ([core/config/resolvers/runtime.ts](../../src/core/config/resolver
 - Thời gian nghỉ được ghi cho **mục** (một mô hình ở một nhà cung cấp), không phải cho nhà cung cấp. Nhiều mục thường dùng
   chung một router, và một lần từ chối từ phía trên không được tắt luôn các mục dự phòng phía sau. Chỉ thông tin đăng nhập
   và thanh toán mới trải lên mọi mô hình sau một nhà cung cấp.
-- Endpoint nào từ chối một trường suy luận hay hợp đồng đầu ra thì được thử thêm một lần không có trường đó
-  (`ai.reasoning_rejected`, `ai.output_contract_rejected`), trừ khi đầu ra đã đến tay người gọi. Cả hai chỉ là phần tối ưu, phiên chạy vẫn đi tiếp được; lần thử
-  bị từ chối vẫn tính tiền.
+- Endpoint nào từ chối một trường suy luận thì được thử thêm một lần không có trường đó (`ai.reasoning_rejected`);
+  mọi lần từ chối dạng fatal với yêu cầu mang hợp đồng đầu ra đều được thử thêm một lần không có hợp đồng
+  (`ai.output_contract_rejected`), vì mỗi nhà cung cấp diễn đạt lời từ chối schema một kiểu. Không thử lại khi đầu ra
+  đã đến tay người gọi. Cả hai chỉ là phần tối ưu, phiên chạy vẫn đi tiếp được; lần thử bị từ chối vẫn tính tiền. Khi
+  lần thử không có hợp đồng thành công, cặp mô hình và hợp đồng đó được nhớ tới khi tiến trình khởi động lại, nên các
+  yêu cầu sau để bộ phân tích cục bộ lo phần đó.
 - Cho nghỉ đánh dấu một mục là không dùng được cho cả lượt kế tiếp, nên chỉ tín hiệu khả dụng thật mới làm điều đó
   (`transient`, `rate`, `timeout` - `ENTRY_COOLDOWN_CODES`). `empty_response` và `output_budget_exhausted` nói về đầu ra của
   yêu cầu này; cho nghỉ vì chúng là đầu độc một mục đang chạy tốt.

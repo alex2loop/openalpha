@@ -6,6 +6,7 @@ import type {
   SchedulerRunOutcome,
 } from '@/scheduler/types'
 import { RunHalted } from '@/core/errors'
+import { scrubCredentials } from '@/core/security/credentials'
 import { advanceCron } from '@/core/utils/cron'
 import { computeBackoffMs } from '@/core/utils/retry'
 import { isSpendCapHalt, PAUSED_MESSAGE } from '@/engine/api'
@@ -61,7 +62,7 @@ export function computeOutcome(
     return {
       status: 'success',
       endedAtMs: now,
-      summary: result.text.slice(0, SUMMARY_MAX_CHARS),
+      summary: scrubCredentials(result.text).slice(0, SUMMARY_MAX_CHARS),
       costUsd: result.runCostUsd ?? 0,
     }
   }

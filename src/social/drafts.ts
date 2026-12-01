@@ -63,6 +63,7 @@ export async function draftRefusal(
   decision: Extract<RequestDecision, { kind: 'draft' }>
 ): Promise<'duplicate' | 'drafts-full' | undefined> {
   const { input, bodyText } = decision.context
+  const query = JSON.stringify(input.query ?? {})
   const mine = (await deps.store.listDrafts(deps.now())).filter(
     (row) => row.agentId === input.agentId && row.network === input.network
   )
@@ -72,6 +73,7 @@ export async function draftRefusal(
       (row) =>
         row.method === input.method &&
         row.path === decision.context.path &&
+        JSON.stringify(row.query ?? {}) === query &&
         (row.body ?? '') === (bodyText ?? '')
     )
   ) {

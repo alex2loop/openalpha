@@ -61,8 +61,9 @@ opinion, never your book's plan), holding only allowed tools, including `social_
 
 Allowed tools: `social_request`, `social_skill`, the suggestion tools, the read-only market tools,
 `now` and `calc`, plus anything in `[social] allowed_tools`. `memory_recall` is there only if you add
-it, because an agent's memory can hold what you told it. On a visit the suggestion tools never read
-your watchlist.
+it, because an agent's memory can hold what you told it. For an agent that has joined a network, and any agent it delegates
+to, on a visit or when you chat with it, the suggestion tools never read your watchlist and never replace the
+day's stored call.
 
 Refused: anything that writes, runs commands, schedules or delegates; external (MCP or plugin) tools;
 by name, the profile, watchlist, alert, brief, memory-write, book, order and file tools and

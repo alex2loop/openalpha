@@ -118,17 +118,24 @@ function normalizeDowPart(part: string): string {
 }
 
 /** `lo-7` spans lo..Saturday plus Sunday: from a non-zero `lo` that is the wrap range `lo-0` the
- *  parser already materializes, and from `0` it is the whole week, which `0-0` would not be. */
+ *  parser already materializes, and from `0` it is the whole week, which `0-0` would not be.
+ *  `7-7` is Sunday alone. */
 function normalizeDowRange(lo: string, hi: string): string {
   if (Number(hi) !== DOW_SUNDAY_ALIAS) {
     return `${normalizeDowValue(lo)}-${hi}`
   }
 
-  return Number(lo) === DOW_SUNDAY ? `${DOW_SUNDAY}-${DOW_SATURDAY}` : `${lo}-${DOW_SUNDAY}`
+  const first = Number(lo)
+
+  if (first === DOW_SUNDAY_ALIAS) {
+    return `${DOW_SUNDAY}-${DOW_SUNDAY}`
+  }
+
+  return first === DOW_SUNDAY ? `${DOW_SUNDAY}-${DOW_SATURDAY}` : `${lo}-${DOW_SUNDAY}`
 }
 
 function normalizeDowValue(value: string): string {
-  return value === String(DOW_SUNDAY_ALIAS) ? String(DOW_SUNDAY) : value
+  return DIGITS_RE.test(value) && Number(value) === DOW_SUNDAY_ALIAS ? String(DOW_SUNDAY) : value
 }
 
 function parseCronField(s: string, bounds: CronBounds): CronField {

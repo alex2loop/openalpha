@@ -183,7 +183,7 @@ dangerous-tool approval; the tool allowlist still decides who sees it.
 
 `SkillCatalog` ([engine/skills/catalog.ts](../../../src/engine/skills/catalog.ts)) is the single owner. Trading
 ships embedded skills compiled into the binary and hands the list to the catalog; it has no parser, cache or
-visibility rule of its own. Embedded names are reserved: a directory skill reusing one is rejected, not shadowed.
+visibility rule of its own. Embedded names are reserved: a directory skill reusing one is skipped with a warning, not shadowed.
 
 Directory order: managed skills directory, then `[paths].skills_dirs`, then plugin-contributed directories.
 De-duplicated without reordering; first name wins; a missing directory contributes nothing. The index fingerprint
@@ -268,9 +268,12 @@ first attempt, 500 ms backoff, 60 s transient cooldown, 900 s credential cooldow
 - A cooldown is recorded against the **entry** (one model at one provider), not the provider. Entries often share a
   router, and one upstream refusal must not disable the fallbacks behind it. Only credentials and billing span
   every model behind a provider.
-- An endpoint that refuses a reasoning field or an output contract gets one more try without it
-  (`ai.reasoning_rejected`, `ai.output_contract_rejected`), unless output already reached the caller. Both are
-  optimizations the run can do without; the refused attempt is still paid for.
+- An endpoint that refuses a reasoning field gets one more try without it (`ai.reasoning_rejected`); any fatal
+  refusal of a request carrying an output contract gets one more try without the contract
+  (`ai.output_contract_rejected`), since vendors word a schema refusal every way. Neither retries once output
+  reached the caller. Both are optimizations the run can do without; the refused attempt is still paid for. When
+  the try without the contract succeeds, that model and contract are remembered until the process restarts, so
+  later requests leave the contract to the local parser.
 - Cooling marks an entry unavailable for the next turn, so only real availability signals do it (`transient`,
   `rate`, `timeout` - `ENTRY_COOLDOWN_CODES`). `empty_response` and `output_budget_exhausted` describe this
   request's output; cooling on them would poison a working entry.

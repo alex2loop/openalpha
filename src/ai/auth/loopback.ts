@@ -46,7 +46,12 @@ export async function awaitLoopbackCode(input: LoopbackInput): Promise<string> {
     throw abortError(input.signal)
   }
 
-  input.onListening(port)
+  try {
+    input.onListening(port)
+  } catch (err: unknown) {
+    await closeServer(server)
+    throw err
+  }
 
   // Nothing is awaited between binding and installing `settle`, so no request can arrive unhandled.
   return await new Promise<string>((resolve, reject) => {
@@ -96,7 +101,7 @@ function answerCallback(target: string | undefined, input: LoopbackInput): Callb
 
   const code = url.searchParams.get('code')
 
-  if (code === null) {
+  if (code === null || code === '') {
     return {
       status: BAD_REQUEST_STATUS,
       html: input.errorHtml,

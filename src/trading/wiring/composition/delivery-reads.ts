@@ -7,7 +7,7 @@ import { minimumSizesByInstrument } from '@/trading/venues/holdings'
 /** The book read the delivery services need assembled rather than injected: it joins the portfolio
  *  service to the venue catalogs, which no service on either side reaches. */
 interface DeliveryReadDeps {
-  readonly portfolio: Pick<PortfolioService, 'positionsAt'>
+  readonly portfolio: Pick<PortfolioService, 'bookAt'>
   readonly venues: VenueRegistry
 }
 
@@ -20,7 +20,7 @@ interface TradeableBook {
 export function createTradeableBook(deps: DeliveryReadDeps): TradeableBook {
   return {
     tradeableHoldingsAt: async (options) => {
-      const positions = await deps.portfolio.positionsAt(options)
+      const { positions } = await deps.portfolio.bookAt(options)
       const minimumSizes = await minimumSizesByInstrument(deps.venues, positions, options.signal)
 
       return toTradeableHoldings(positions, minimumSizes)

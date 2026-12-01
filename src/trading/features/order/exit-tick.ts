@@ -12,7 +12,7 @@ import { buildPositionKey } from '@/trading/kernel/instrument'
 const EXIT_MISSING_GRACE_MS = 300_000
 
 interface ExitTickDeps extends ExitSettleDeps {
-  readonly portfolio: Pick<PortfolioService, 'record' | 'positionsAt' | 'dayAt'>
+  readonly portfolio: Pick<PortfolioService, 'record' | 'bookAt' | 'dayAt'>
   readonly batchSize: number
 }
 
@@ -58,7 +58,7 @@ async function heldQuantities(
   now: number,
   signal: AbortSignal
 ): Promise<ReadonlyMap<string, number>> {
-  const positions = await deps.portfolio.positionsAt({ now, signal })
+  const { positions } = await deps.portfolio.bookAt({ now, signal })
 
   return new Map(
     positions.map((position) => [

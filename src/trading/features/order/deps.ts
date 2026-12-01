@@ -36,7 +36,7 @@ export interface OrderServiceDeps {
   readonly settings: OrderSettingsStore
   readonly portfolio: Pick<
     PortfolioService,
-    'record' | 'viewAbsolute' | 'viewAbsoluteSized' | 'positionsAt' | 'dayAt'
+    'record' | 'viewAbsolute' | 'viewAbsoluteSized' | 'bookAt' | 'dayAt'
   >
   readonly markets: MarketRegistry
   readonly policy: OrderPolicy

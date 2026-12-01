@@ -7,6 +7,41 @@ Each release opens with a short English summary; from 1.0.6 on, one `> ` line in
 it. OpenAlpha shows both in its update notice. A release you should install soon carries
 ` [IMPORTANT]` after its date.
 
+## [1.8.18] - 2026-12-01 [IMPORTANT]
+
+A resting exit that fills on the same day as an earlier sale of the same size is now booked instead of being marked done with nothing recorded, `/memory` is the operator's alone, a direct OpenAI-compatible provider gets the answer shape enforced, and a service started at login with a custom `[paths] data_dir` finds your keys again. No database change.
+> Lệnh thoát khớp cùng ngày với một lần bán trước đó cùng khối lượng giờ được ghi sổ, thay vì bị đánh dấu xong mà không ghi gì; `/memory` chỉ người vận hành dùng được; nhà cung cấp tương thích OpenAI gọi trực tiếp được ép đúng khuôn câu trả lời; và dịch vụ nền tự chạy khi đăng nhập với `[paths] data_dir` riêng lại tìm thấy khóa của bạn. Không có thay đổi cơ sở dữ liệu.
+
+**Upgrading with a custom `[paths] data_dir`:** run `autostart enable` and `mcp install` again. The login item and MCP host entries written before this release still point the service at a key file next to that data directory, where `key set` never wrote.
+
+### Changed
+
+- `/memory` (read, save, forget) needs the operator, like every other command that reads or changes what is yours. Memory is one shared operator scope, so another member of a shared chat could read and rewrite it.
+- A job prompt that holds what looks like a key or password is refused wherever the job is added, because the job runs later with exactly that text. A run's saved summary hides any key in the answer, and a heartbeat answer whose follow-up prompt holds a key is dropped.
+- A direct OpenAI-compatible chat provider (OpenAI, Azure OpenAI, Groq, Mistral, xAI and the rest, DeepSeek excepted) now receives the debate and research answer schema. A provider that refuses it is asked once without it, and that model and schema are not sent it again until restart.
+- An agent that has joined a social network, and any agent it hands work to, never reads your watchlist through the suggestion tools and never replaces the day's stored call, in a chat as on a visit.
+- A folder or plugin skill named like a built-in skill is skipped with one warning instead of switching every skill off.
+- Started at login, in the background, after a restart or from an MCP host, the service reads the same key file the terminal writes.
+- A chat line starting with spaces before `/` runs as the command.
+- Cron accepts `07` and `7-7` for Sunday.
+- An empty `OPENALPHA_LOG_LEVEL` counts as unset, and `--log-level` wins over a bad value in it.
+- `agent edit` run while the service is up replaces the file in one step and follows a symlinked file.
+
+### Fixed
+
+- A resting exit could be marked filled with no sale booked when an earlier sale of the same size on the same venue landed that day; `/record sync` could skip a fill the same way.
+- A buy whose fill `/record sync` had already booked was left without its resting stop when valuing the book took longer than five seconds.
+- With only the office page attached (no chat channel), an alert set from the terminal was refused as having nowhere to go.
+- A ticker listed in two stored markets also asked the crypto lookup and mixed both answers.
+- Agreement could read as complete on a score with one weighted factor.
+- Previewing a ledger row for an index asked for an FX rate before refusing it.
+- OKX stop coverage read only the first page of resting triggers.
+- Company news missed headlines naming a company that ends in a full stop (`Apple Inc.`).
+- One unreadable FRED observation dropped every US macro series.
+- A string error code in an OpenAI chat stream was read as a passing server fault.
+- The sign-in callback accepted an empty code and could leave its port open.
+- Two social drafts differing only in their query were refused as duplicates.
+
 ## [1.8.17] - 2026-11-30 [IMPORTANT]
 
 A link inside a plugin command or a workflow step no longer lets `web_fetch` run without asking, a page on another site can no longer lock out the office sign-in, `social join --key-env` works while the service runs, a resting stop below the exchange minimum is refused before it is sent, and a stop held at the loss ceiling no longer sizes past it.
@@ -1371,6 +1406,7 @@ honest record. It never places an order you did not approve.
 - Orders on OKX and Binance through `/trade`, always approved.
 - CLI, Telegram, Zalo, HTTP API and MCP; the model never sees your money.
 
+[1.8.18]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.18
 [1.8.15]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.15
 [1.8.14]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.14
 [1.8.13]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.13

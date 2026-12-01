@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { HeartbeatCommitmentId } from '@/core/ids'
 import type { HeartbeatCommitmentInput } from '@/scheduler/heartbeat/types'
+import { hasLikelySecret } from '@/core/security/credentials'
 import { MS_PER_DAY, MS_PER_MINUTE } from '@/core/utils/time'
 
 // Fixed protocol safety invariants that bound untrusted model output. They are not runtime tuning.
@@ -22,7 +23,13 @@ Each commitment prompt is at most ${MAX_COMMITMENT_PROMPT_CHARS} characters.
 Each dueInMs is an integer from ${MIN_COMMITMENT_DELAY_MS} through ${MAX_COMMITMENT_DELAY_MS}.`
 
 const HEARTBEAT_COMMITMENT_INPUT_SCHEMA = z.strictObject({
-  prompt: z.string().trim().min(1).max(MAX_COMMITMENT_PROMPT_CHARS),
+  // A commitment comes back later as a prompt, so one holding a secret makes the response invalid.
+  prompt: z
+    .string()
+    .trim()
+    .min(1)
+    .max(MAX_COMMITMENT_PROMPT_CHARS)
+    .refine((prompt) => !hasLikelySecret(prompt)),
   dueInMs: z.int().min(MIN_COMMITMENT_DELAY_MS).max(MAX_COMMITMENT_DELAY_MS),
 })
 

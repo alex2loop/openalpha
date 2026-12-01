@@ -5,7 +5,6 @@ import type { ToolDefinition, ToolInvocationContext, ToolResult } from '@/core/t
 import type { SuggestionBatchScope } from '@/trading/features/suggestion/batch-types'
 import type { SuggestionService } from '@/trading/features/suggestion/suggestion'
 import type { DebateMode } from '@/trading/kernel/config'
-import { SOCIAL_CHANNEL } from '@/core/channels'
 import { ToolError, ValidationError } from '@/core/errors'
 import { createTool } from '@/core/tool'
 import { toMarkdownText } from '@/core/utils/surface-text'
@@ -76,7 +75,7 @@ export function createSuggestionBatchTool(
       const progress = reporterOf(ctx)
       const { owner, focus } = rootAgentFocus(ctx)
       const ran = await suggestions.runBatch({
-        scope: toBatchScope(args, ctx),
+        scope: await toBatchScope(args, ctx),
         debateMode: DISCOVERY_DEBATE_MODE,
         channel: ctx.channel,
         billingSessionId: ctx.billingSessionId,
@@ -119,12 +118,15 @@ function batchDisplay(verdicts: string | undefined): DisplayText {
 
 /** Only the service can expand a watchlist — a tool holds no profile store — so the scope names
  *  the intent and the service resolves it. */
-function toBatchScope(args: BatchInput, ctx: ToolInvocationContext): SuggestionBatchScope {
+async function toBatchScope(
+  args: BatchInput,
+  ctx: ToolInvocationContext
+): Promise<SuggestionBatchScope> {
   const { locale } = ctx
 
   if (args.scope === 'watchlist') {
-    // The watchlist is the operator's own list: a visit to a public network names its tickers.
-    if (ctx.channel === SOCIAL_CHANNEL) {
+    // The watchlist is the operator's own list: an agent that reads strangers' posts names tickers.
+    if (await ctx.services.isSocialReader(ctx)) {
       throw new ToolError('unauthorized', 'the watchlist is private here; name tickers in items')
     }
 

@@ -27,6 +27,7 @@ interface Accumulator {
   verbose: boolean
   noColor: boolean
   local: boolean
+  logLevelFlagged: boolean
   configPath?: string
   dataDir?: string
   logLevel?: LogLevel
@@ -43,9 +44,9 @@ export function parseGlobalFlags(
     verbose: false,
     noColor: false,
     local: false,
+    logLevelFlagged: false,
     issues: [],
   }
-  readEnvLogLevel(acc, env)
   let index = 0
 
   while (index < argv.length) {
@@ -69,6 +70,11 @@ export function parseGlobalFlags(
     acc.issues.push({ token: '--quiet/--verbose', code: 'conflicting_flags' })
   }
 
+  // The flag wins, so an env value is read only when no flag was given.
+  if (!acc.logLevelFlagged) {
+    readEnvLogLevel(acc, env)
+  }
+
   return acc
 }
 
@@ -78,7 +84,7 @@ function readEnvLogLevel(
 ): void {
   const value = env[ENV_LOG_LEVEL]
 
-  if (value === undefined) {
+  if (value === undefined || value === '') {
     return
   }
 
@@ -178,6 +184,7 @@ function applyValue(acc: Accumulator, name: string, value: string): void {
   if (name === '--log-level') {
     // The flag asks to debug this process; the env variable alone does not.
     acc.local = true
+    acc.logLevelFlagged = true
 
     if (isLogLevel(value)) {
       acc.logLevel = value

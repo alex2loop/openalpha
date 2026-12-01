@@ -3,7 +3,6 @@ import { z } from 'zod'
 import type { DisplayText } from '@/core/stream-events'
 import type { ScopedNewJobSchedule } from '@/tools/schedule/types'
 import { ToolError } from '@/core/errors'
-import { scrubCredentials } from '@/core/security/credentials'
 import { createTool } from '@/core/tool'
 import { isPlainRecord } from '@/core/utils/collections'
 import { SCHEDULER_MAX_JOBS } from '@/tools/schedule/policy'
@@ -126,7 +125,7 @@ export const scheduleAddTool = createTool({
     return JSON.stringify({
       added: true,
       id: row.id,
-      prompt: scrubCredentials(args.prompt),
+      prompt: args.prompt,
       ...(row.cronExpr === undefined ? {} : { cron_expr: row.cronExpr }),
       timezone: tz,
       // An event job has no next run, and this tool never makes one.

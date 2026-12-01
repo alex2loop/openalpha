@@ -18,12 +18,14 @@ import { formatErrForLog } from '@/core/security/credentials'
 import { estimateTextTokens } from '@/core/stream-events'
 import { withRetry } from '@/core/utils/retry'
 
-const OUTPUT_CONTRACT_REJECTION_RE = /schema|response_format|json_schema|structured output/i
-
 // A downgrade is a fixed property of a configured model, so every attempt of it would repeat the
 // same line. Reported once per process; the keys are bounded by the configured models times the
 // reasoning modes, never by traffic.
 const reportedDowngrades = new Set<string>()
+// A contract a model refused, proven by the retry without it succeeding, is refused every time: later
+// requests leave it to the local parser instead of paying a refused attempt each. Bounded by the
+// configured models times the contracts.
+const contractRefusals = new Set<string>()
 
 interface AttemptLedger {
   nextId(): number
@@ -116,7 +118,10 @@ export async function runProviderAttempt(input: RunProviderAttemptInput): Promis
     reasoningResolution,
     ...(structuredOutputs === undefined ? {} : { structuredOutputs }),
   }
-  const attemptReq = widenReasoningRequest(entryReq, reasoningMode, reasoningResolution)
+  const contractReq = contractRefusals.has(contractKeyOf(entry, input.req))
+    ? withoutOutputContract(entryReq)
+    : entryReq
+  const attemptReq = widenReasoningRequest(contractReq, reasoningMode, reasoningResolution)
 
   logReasoningDowngrade(entry, reasoningMode, attemptReq.maxTokens)
 
@@ -150,7 +155,7 @@ async function retryWithoutRejectedField(options: RejectedFieldRetry): Promise<A
     return await attemptLadder(input, req, withoutReasoning(entry))
   }
 
-  if (!isOutputContractRejection(err, req)) {
+  if (!isPossibleContractRejection(err, req)) {
     throw err
   }
 
@@ -161,7 +166,11 @@ async function retryWithoutRejectedField(options: RejectedFieldRetry): Promise<A
   })
   await input.onRetry(toFailedAttempt(err, 'retry'))
 
-  return await attemptLadder(input, withoutOutputContract(req), entry)
+  const answered = await attemptLadder(input, withoutOutputContract(req), entry)
+
+  contractRefusals.add(contractKeyOf(entry, req))
+
+  return answered
 }
 
 function attemptLadder(
@@ -193,13 +202,10 @@ function isReasoningRejection(err: unknown, entry: ChainEntry): err is LLMError 
   )
 }
 
-function isOutputContractRejection(err: unknown, req: LLMRequest): err is LLMError {
-  return (
-    req.outputContract !== undefined &&
-    err instanceof LLMError &&
-    err.code === 'fatal' &&
-    OUTPUT_CONTRACT_REJECTION_RE.test(err.message)
-  )
+// Vendors word a schema refusal every way, so any fatal refusal of a contract-bearing request earns
+// one try without it; only that try succeeding marks the contract refused.
+function isPossibleContractRejection(err: unknown, req: LLMRequest): err is LLMError {
+  return req.outputContract !== undefined && err instanceof LLMError && err.code === 'fatal'
 }
 
 function withoutReasoning(entry: ChainEntry): ChainEntry {
@@ -207,6 +213,10 @@ function withoutReasoning(entry: ChainEntry): ChainEntry {
     ...entry,
     reasoningResolution: { ...entry.reasoningResolution, effectiveMode: 'default', request: {} },
   }
+}
+
+function contractKeyOf(entry: ChainEntry, req: LLMRequest): string {
+  return [entry.provider.id, entry.model, req.outputContract?.name].join('|')
 }
 
 function withoutOutputContract(req: LLMRequest): LLMRequest {

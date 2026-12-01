@@ -193,6 +193,10 @@ Mỗi agent giữ tối đa 100 công việc, kể cả công việc đang tạm
 trang văn phòng hay công cụ lập lịch của agent), kể cả khi hai lần thêm tới cùng lúc; muốn thêm
 nữa thì xóa bớt một công việc trước.
 
+Prompt của công việc chứa thứ trông giống khóa hoặc mật khẩu bị từ chối, dù thêm bằng cách nào: công
+việc sẽ chạy lại sau với đúng nội dung đó nên không bao giờ được lưu. Khóa nên để trong biến môi
+trường. Phần tóm tắt lưu cho mỗi phiên chạy cũng được che khóa hoặc mật khẩu nếu câu trả lời có.
+
 Prompt bắt đầu bằng `/` là một lệnh. Nó chạy như khi bạn gõ, không dùng mô hình trừ khi chính lệnh
 đó cần (`/suggest`, `/research`). Vì vậy `--prompt "/health"` không tốn gì.
 

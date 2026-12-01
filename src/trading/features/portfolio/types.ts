@@ -420,7 +420,7 @@ export interface PortfolioService {
     readonly valued: ValuedBook
     readonly instrumentKinds: ReadonlyMap<string, InstrumentKind>
   }>
-  positionsAt(options: PortfolioAtOptions): Promise<readonly Position[]>
+  bookAt(options: PortfolioAtOptions): Promise<Book>
   dayAt(at: number): TradingDay
   /** The book held against each venue's own balances. Read-only; a venue with no balance feed, or
    *  no credentials, answers `unsupported`. */
