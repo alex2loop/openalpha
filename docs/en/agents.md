@@ -541,8 +541,8 @@ trigger lands at character 240 is, to the model, a skill with no trigger.
 `technical-analysis`, `track-record-reading`, `us-execution`, `us-market-rules`, `us-valuation`,
 `vn-daily-buy`, `vn-deep-dive`, `vn-dividend-analysis`, `vn-earnings-playbook`, `vn-execution`, `vn-market-rules`, `vn-sector-rotation`, `vn-valuation`.
 
-Those names are **reserved**. A folder skill that reuses one is rejected, not silently shadowed, so nobody can
-replace `vn-execution` by dropping a folder in.
+Those names are **reserved**. A folder skill that reuses one is skipped with a warning, never used in place of
+the embedded one, so nobody can replace `vn-execution` by dropping a folder in.
 
 **Folder skills** come from one ordered list:
 

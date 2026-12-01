@@ -542,8 +542,8 @@ hoạt rơi vào ký tự thứ 240 thì với mô hình là một kỹ năng kh
 `track-record-reading`, `us-execution`, `us-market-rules`, `us-valuation`, `vn-daily-buy`, `vn-deep-dive`,
 `vn-dividend-analysis`, `vn-earnings-playbook`, `vn-execution`, `vn-market-rules`, `vn-sector-rotation`, `vn-valuation`.
 
-Các tên đó là **tên dành riêng**. Một kỹ năng thư mục dùng lại một trong số đó bị từ chối chứ không lặng lẽ bị che, nên
-không ai thay được `vn-execution` bằng cách thả một thư mục vào.
+Các tên đó là **tên dành riêng**. Một kỹ năng thư mục dùng lại một trong số đó bị bỏ qua kèm cảnh báo, không bao giờ
+được dùng thay kỹ năng nhúng, nên không ai thay được `vn-execution` bằng cách thả một thư mục vào.
 
 **Kỹ năng thư mục** đến từ một danh sách có thứ tự:
 

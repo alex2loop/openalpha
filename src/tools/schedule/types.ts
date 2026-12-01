@@ -54,7 +54,10 @@ export interface ScopedJobRow {
   readonly onEvent?: EventJobKind
 }
 
-export type SocialReaderQuery = Pick<ToolInvocationContext, 'agentId' | 'channel'>
+export type SocialReaderQuery = Pick<
+  ToolInvocationContext,
+  'agentId' | 'channel' | 'delegationChain'
+>
 
 // core/tool.ts declares `ToolServices` empty so that core keeps no edge to engine or tools.
 // Each tool group augments it with the handle it needs; the composition root binds the value.
@@ -67,8 +70,8 @@ declare module '@/core/tool' {
     readonly skillCatalog: SkillCatalog
     readonly fileRevisionGuard: FileRevisionGuard
     readonly webRetrieval: WebRetrievalService
-    /** A visit to a social network, or any run of an agent holding a network membership: both read
-     *  posts strangers wrote. */
+    /** A visit to a social network, or any run of an agent holding a network membership or delegated
+     *  by one: each reads posts strangers wrote. */
     readonly isSocialReader: (run: SocialReaderQuery) => Promise<boolean>
   }
 }

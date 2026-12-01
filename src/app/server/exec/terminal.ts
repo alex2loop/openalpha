@@ -1,4 +1,4 @@
-import { readFile } from 'node:fs/promises'
+import { readFile, realpath } from 'node:fs/promises'
 import { basename } from 'node:path'
 import { PassThrough, Writable } from 'node:stream'
 import { StringDecoder } from 'node:string_decoder'
@@ -322,7 +322,8 @@ async function writeBack(
 
   if (edited.code === 0 && edited.text !== undefined && edited.text !== before) {
     try {
-      await replacePrivateFileAtomic({ path, content: edited.text })
+      // The operator's own symlink (a dotfile-managed config) is followed, as the editor would.
+      await replacePrivateFileAtomic({ path: await realpath(path), content: edited.text })
     } catch (err: unknown) {
       return { kind: 'failed', message: toMessage(err) }
     }

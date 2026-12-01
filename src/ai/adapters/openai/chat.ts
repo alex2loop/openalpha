@@ -301,10 +301,10 @@ function openaiRouter(logger: Logger, captureReasoningDetails: boolean): SseRout
   }
 }
 
-// A numeric code is the HTTP status the failure would have carried (OpenRouter); a string code
-// is OpenAI's own word for it.
+// A numeric code is the HTTP status the failure would have carried (OpenRouter); a listed string
+// code is OpenAI's own word for one. Anything else keeps the whole body, upstream detail included.
 function classifyErrorFrame(error: NonNullable<OpenAiChunk['error']>, data: string): LLMError {
-  if (typeof error.code === 'string') {
+  if (typeof error.code === 'string' && error.code in OPENAI_STREAM_ERROR_STATUSES) {
     return classifyStreamFrame(error.code, OPENAI_STREAM_ERROR_STATUSES, error.message)
   }
 

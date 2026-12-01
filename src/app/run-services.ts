@@ -200,15 +200,16 @@ export function buildToolServices(app: App, jobs: ScopedJobStore): ToolServices 
 }
 
 // Every membership counts, paused and refused ones too: the agent read strangers' posts while it was
-// a member, and a wrong yes only withholds the watchlist.
+// a member, and a wrong yes only withholds the watchlist. A delegated child carries what its parent read.
 async function isSocialReader(app: App, run: SocialReaderQuery): Promise<boolean> {
   if (run.channel === SOCIAL_CHANNEL) {
     return true
   }
 
-  const memberships = await app.resolve('socialStore').listMemberships({ agentId: run.agentId })
+  const lineage = new Set([...run.delegationChain, run.agentId])
+  const memberships = await app.resolve('socialStore').listMemberships()
 
-  return memberships.length > 0
+  return memberships.some((membership) => lineage.has(membership.agentId))
 }
 
 // Resolved at call time, not at build time: `runner` needs the tool executor, the executor needs
