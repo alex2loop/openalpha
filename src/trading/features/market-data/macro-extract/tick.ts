@@ -73,8 +73,8 @@ async function readDocument(
     signal: context.signal,
   })
 
-  // Recorded as read with nothing accepted, like a reply whose every figure failed verification:
-  // otherwise the same document costs a model call every tick and holds a batch slot forever.
+  // Recorded as an incomplete read with nothing accepted, like a reply with a figure that failed
+  // verification: the store reads it again a bounded number of times, never every tick forever.
   if (reply.answers === undefined) {
     deps.logger.warn('trading.macro_extract_unreadable', { url: document.url, model: reply.model })
   }
@@ -89,6 +89,7 @@ async function readDocument(
       ...(document.publishedAt === undefined ? {} : { publishedAt: document.publishedAt }),
       model: reply.model,
       points: verified.accepted.map((answer) => ({ ...answer, day: toMonthEnd(answer.period) })),
+      complete: reply.answers !== undefined && verified.rejected.length === 0,
     },
     now: context.now,
     signal: context.signal,

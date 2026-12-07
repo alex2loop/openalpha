@@ -25,6 +25,8 @@ const EXTENSION_MIGRATION_ID = '9999_12_31_235959_rollback_failure_probe'
 const EXTENSION_TABLE = 'rollback_failure_probe'
 const ORDER_INTENTS_TABLE = 'order_intents'
 const BRIEF_REGION_MIGRATION_ID = '2026_11_25_174700_add_brief_snapshots_region'
+const MACRO_RETRIES_MIGRATION_ID = '2026_12_07_232356_add_macro_document_retries'
+const MACRO_DOCUMENTS_TABLE = 'macro_documents'
 const BRIEF_SNAPSHOTS_TABLE = 'brief_snapshots'
 const LEDGER_DELETIONS_MIGRATION_ID = '2026_11_23_190924_add_ledger_deletions'
 const LEDGER_DELETIONS_TABLE = 'ledger_deletions'
@@ -252,6 +254,30 @@ async function assertBriefRegionRollback(db: Storage): Promise<void> {
   assertState(rows.length === 0, 'brief region rollback kept snapshots')
 }
 
+/** The two read columns go; a document still owed a read is then read for good, as before. */
+async function assertMacroRetriesRollback(db: Storage): Promise<void> {
+  assertState(
+    await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'reads'),
+    'macro retries migration did not add the column'
+  )
+
+  await rollBackMacroRetries(db)
+}
+
+async function rollBackMacroRetries(db: Storage): Promise<void> {
+  const rolledBack = await rollbackMigration(db, sqliteDialect, {
+    expectedId: MACRO_RETRIES_MIGRATION_ID,
+    logger: silentLogger,
+  })
+
+  assertState(rolledBack.kind === 'rolled_back', 'macro retries rollback did not complete')
+  assertState(
+    !(await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'reads')) &&
+      !(await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'complete')),
+    'macro retries rollback kept a column'
+  )
+}
+
 async function rollBackBriefRegion(db: Storage): Promise<void> {
   const rolledBack = await rollbackMigration(db, sqliteDialect, {
     expectedId: BRIEF_REGION_MIGRATION_ID,
@@ -312,7 +338,8 @@ async function assertMemoryNfcRollback(db: Storage): Promise<void> {
 
   assertState(rows[0]?.value === decomposed.normalize('NFC'), 'memory NFC up left a decomposed value')
 
-  // The migrate above applied every rolled-back migration again, the newer one included.
+  // The migrate above applied every rolled-back migration again, the newer ones included.
+  await rollBackMacroRetries(db)
   await rollBackBriefRegion(db)
   await rollBackLedgerDeletions(db)
 
@@ -696,6 +723,7 @@ async function main(): Promise<void> {
     const applied = await migrate(db, sqliteDialect, { logger: silentLogger })
     assertState(applied === MIGRATIONS.length, 'fresh up did not apply every built-in migration')
 
+    await assertMacroRetriesRollback(db)
     await assertBriefRegionRollback(db)
     await assertLedgerDeletionsRollback(db)
     await assertMemoryNfcRollback(db)

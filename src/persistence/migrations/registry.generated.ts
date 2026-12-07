@@ -26,6 +26,7 @@ import * as migrationAddOrderIntentShownBreaches from '@/persistence/migrations/
 import * as migrationNormalizeMemoryValues from '@/persistence/migrations/2026_11_22_203500_normalize_memory_values'
 import * as migrationAddLedgerDeletions from '@/persistence/migrations/2026_11_23_190924_add_ledger_deletions'
 import * as migrationAddBriefSnapshotsRegion from '@/persistence/migrations/2026_11_25_174700_add_brief_snapshots_region'
+import * as migrationAddMacroDocumentRetries from '@/persistence/migrations/2026_12_07_232356_add_macro_document_retries'
 
 export const MIGRATIONS = [
   { id: '2026_07_10_000001_initial_schema', reversibility: 'irreversible', up: migrationInitialSchema.up },
@@ -52,4 +53,5 @@ export const MIGRATIONS = [
   { id: '2026_11_22_203500_normalize_memory_values', reversibility: 'reversible', up: migrationNormalizeMemoryValues.up, down: migrationNormalizeMemoryValues.down },
   { id: '2026_11_23_190924_add_ledger_deletions', reversibility: 'reversible', up: migrationAddLedgerDeletions.up, down: migrationAddLedgerDeletions.down },
   { id: '2026_11_25_174700_add_brief_snapshots_region', reversibility: 'reversible', up: migrationAddBriefSnapshotsRegion.up, down: migrationAddBriefSnapshotsRegion.down },
+  { id: '2026_12_07_232356_add_macro_document_retries', reversibility: 'reversible', up: migrationAddMacroDocumentRetries.up, down: migrationAddMacroDocumentRetries.down },
 ] as const satisfies readonly Migration[]

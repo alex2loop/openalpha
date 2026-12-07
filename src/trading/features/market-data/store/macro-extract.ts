@@ -6,6 +6,13 @@ import { toBindChunks } from '@/trading/kernel/store/store-row'
 
 const MACRO_DOCUMENT_KINDS = Object.freeze(['official', 'press'] as const)
 const URL_COLUMN_COUNT = 1
+/** A read with a figure the check refused is tried again, up to this many reads in all: a model
+ *  that paraphrased its quote once often quotes it on the next read, and a report series that
+ *  misses its quarter stays stale until the next quarter's report. */
+const MAX_DOCUMENT_READS = 3
+/** A month or url still owed a read is not yet read. A constant, so it is written into the SQL
+ *  rather than bound, and a chunk of urls keeps its whole bind budget. */
+const READ_FOR_GOOD_SQL = `(complete = 1 OR reads >= ${MAX_DOCUMENT_READS})`
 
 export type MacroDocumentKind = (typeof MACRO_DOCUMENT_KINDS)[number]
 
@@ -26,6 +33,8 @@ interface ReadDocument {
   readonly publishedAt?: number
   readonly model: string
   readonly points: readonly ExtractedPoint[]
+  /** Whether the reply was readable and every figure in it passed the check. */
+  readonly complete: boolean
 }
 
 interface RecordDocumentOptions {
@@ -41,12 +50,13 @@ interface PointWrite {
 }
 
 export interface MacroExtractStore {
-  /** Months whose office report has been read. */
+  /** Months whose office report has been read for good: whole, or as often as it may be. */
   listReadMonths(signal: AbortSignal): Promise<ReadonlySet<string>>
   listReadUrls(urls: readonly string[], signal: AbortSignal): Promise<ReadonlySet<string>>
   /** The document and every figure it yielded in one transaction, so a stored number always has its
-   *  sentence and a read document is never billed again. A press figure never replaces one from the
-   *  office. Returns how many figures were written; zero when the document was already read. */
+   *  sentence and a document read for good is never billed again. A press figure never replaces one
+   *  from the office. Returns how many figures were written; zero when the document was already
+   *  read for good. */
   record(options: RecordDocumentOptions): Promise<number>
 }
 
@@ -99,8 +109,12 @@ async function record(deps: StoreDeps, options: RecordDocumentOptions): Promise<
 
   return deps.db.transaction(async (tx) => {
     const claimed = await tx.execute(
-      'INSERT INTO macro_documents (url, kind, month, model, accepted, extracted_at) ' +
-        `VALUES (${deps.dialect.paramList(6)}) ON CONFLICT (url) DO NOTHING`,
+      'INSERT INTO macro_documents (url, kind, month, model, accepted, extracted_at, complete) ' +
+        `VALUES (${deps.dialect.paramList(7)}) ON CONFLICT (url) DO UPDATE SET ` +
+        'model = excluded.model, accepted = excluded.accepted, ' +
+        'extracted_at = excluded.extracted_at, complete = excluded.complete, ' +
+        'reads = macro_documents.reads + 1 ' +
+        `WHERE macro_documents.complete = 0 AND macro_documents.reads < ${MAX_DOCUMENT_READS}`,
       [
         document.url,
         document.kind,
@@ -108,6 +122,7 @@ async function record(deps: StoreDeps, options: RecordDocumentOptions): Promise<
         document.model,
         document.points.length,
         now,
+        document.complete ? 1 : 0,
       ]
     )
 
@@ -129,7 +144,8 @@ async function listReadMonths(deps: StoreDeps, signal: AbortSignal): Promise<Rea
   assertNotAborted(signal)
 
   const rows = await deps.db.query<{ readonly month: string }>(
-    `SELECT month FROM macro_documents WHERE kind = ${deps.dialect.param(1)} AND month IS NOT NULL`,
+    'SELECT month FROM macro_documents ' +
+      `WHERE kind = ${deps.dialect.param(1)} AND month IS NOT NULL AND ${READ_FOR_GOOD_SQL}`,
     [OFFICIAL_KIND]
   )
 
@@ -147,7 +163,8 @@ async function listReadUrls(
 
   for (const chunk of toBindChunks(urls, URL_COLUMN_COUNT)) {
     const rows = await deps.db.query<{ readonly url: string }>(
-      `SELECT url FROM macro_documents WHERE url IN (${deps.dialect.paramList(chunk.length)})`,
+      'SELECT url FROM macro_documents ' +
+        `WHERE url IN (${deps.dialect.paramList(chunk.length)}) AND ${READ_FOR_GOOD_SQL}`,
       [...chunk]
     )
 
