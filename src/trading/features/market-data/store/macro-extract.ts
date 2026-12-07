@@ -6,13 +6,6 @@ import { toBindChunks } from '@/trading/kernel/store/store-row'
 
 const MACRO_DOCUMENT_KINDS = Object.freeze(['official', 'press'] as const)
 const URL_COLUMN_COUNT = 1
-/** A read with a figure the check refused is tried again, up to this many reads in all: a model
- *  that paraphrased its quote once often quotes it on the next read, and a report series that
- *  misses its quarter stays stale until the next quarter's report. */
-const MAX_DOCUMENT_READS = 3
-/** A month or url still owed a read is not yet read. A constant, so it is written into the SQL
- *  rather than bound, and a chunk of urls keeps its whole bind budget. */
-const READ_FOR_GOOD_SQL = `(complete = 1 OR reads >= ${MAX_DOCUMENT_READS})`
 
 export type MacroDocumentKind = (typeof MACRO_DOCUMENT_KINDS)[number]
 
@@ -33,12 +26,14 @@ interface ReadDocument {
   readonly publishedAt?: number
   readonly model: string
   readonly points: readonly ExtractedPoint[]
-  /** Whether the reply was readable and every figure in it passed the check. */
-  readonly complete: boolean
+  /** The reply was unreadable or a figure in it was refused. */
+  readonly partial: boolean
 }
 
 interface RecordDocumentOptions {
   readonly document: ReadDocument
+  /** A partial read is read again until it has been read this many times. */
+  readonly maximumAttempts: number
   readonly now: number
   readonly signal: AbortSignal
 }
@@ -50,13 +45,12 @@ interface PointWrite {
 }
 
 export interface MacroExtractStore {
-  /** Months whose office report has been read for good: whole, or as often as it may be. */
+  /** Months whose office report is complete: read whole, or as often as allowed. */
   listReadMonths(signal: AbortSignal): Promise<ReadonlySet<string>>
   listReadUrls(urls: readonly string[], signal: AbortSignal): Promise<ReadonlySet<string>>
   /** The document and every figure it yielded in one transaction, so a stored number always has its
-   *  sentence and a document read for good is never billed again. A press figure never replaces one
-   *  from the office. Returns how many figures were written; zero when the document was already
-   *  read for good. */
+   *  sentence and a complete document is never billed again. A press figure never replaces one from
+   *  the office. Returns how many figures were written; zero when the document was complete. */
   record(options: RecordDocumentOptions): Promise<number>
 }
 
@@ -105,16 +99,18 @@ async function writePoint(tx: Transaction, deps: StoreDeps, write: PointWrite): 
 async function record(deps: StoreDeps, options: RecordDocumentOptions): Promise<number> {
   assertNotAborted(options.signal)
 
-  const { document, now } = options
+  const { document, maximumAttempts, now } = options
+  const complete = !document.partial || maximumAttempts <= 1
 
   return deps.db.transaction(async (tx) => {
     const claimed = await tx.execute(
       'INSERT INTO macro_documents (url, kind, month, model, accepted, extracted_at, complete) ' +
         `VALUES (${deps.dialect.paramList(7)}) ON CONFLICT (url) DO UPDATE SET ` +
         'model = excluded.model, accepted = excluded.accepted, ' +
-        'extracted_at = excluded.extracted_at, complete = excluded.complete, ' +
-        'reads = macro_documents.reads + 1 ' +
-        `WHERE macro_documents.complete = 0 AND macro_documents.reads < ${MAX_DOCUMENT_READS}`,
+        'extracted_at = excluded.extracted_at, attempts = macro_documents.attempts + 1, ' +
+        'complete = CASE WHEN excluded.complete = 1 ' +
+        `OR macro_documents.attempts + 1 >= ${deps.dialect.param(8)} THEN 1 ELSE 0 END ` +
+        'WHERE macro_documents.complete = 0',
       [
         document.url,
         document.kind,
@@ -122,7 +118,8 @@ async function record(deps: StoreDeps, options: RecordDocumentOptions): Promise<
         document.model,
         document.points.length,
         now,
-        document.complete ? 1 : 0,
+        complete ? 1 : 0,
+        maximumAttempts,
       ]
     )
 
@@ -145,7 +142,7 @@ async function listReadMonths(deps: StoreDeps, signal: AbortSignal): Promise<Rea
 
   const rows = await deps.db.query<{ readonly month: string }>(
     'SELECT month FROM macro_documents ' +
-      `WHERE kind = ${deps.dialect.param(1)} AND month IS NOT NULL AND ${READ_FOR_GOOD_SQL}`,
+      `WHERE kind = ${deps.dialect.param(1)} AND month IS NOT NULL AND complete = 1`,
     [OFFICIAL_KIND]
   )
 
@@ -164,7 +161,7 @@ async function listReadUrls(
   for (const chunk of toBindChunks(urls, URL_COLUMN_COUNT)) {
     const rows = await deps.db.query<{ readonly url: string }>(
       'SELECT url FROM macro_documents ' +
-        `WHERE url IN (${deps.dialect.paramList(chunk.length)}) AND ${READ_FOR_GOOD_SQL}`,
+        `WHERE url IN (${deps.dialect.paramList(chunk.length)}) AND complete = 1`,
       [...chunk]
     )
 

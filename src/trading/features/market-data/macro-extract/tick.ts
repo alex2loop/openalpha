@@ -39,6 +39,7 @@ interface MacroExtractDeps {
   readonly chain: ProviderChain
   readonly recordAttempt: AttemptRecorder
   readonly batchSize: number
+  readonly maximumAttempts: number
   readonly logger: Logger
   /** The extraction reads Vietnamese statistics for VN equities; a book that does not hold them
    *  has no use for the spend. A read that fails runs it, as the refresh sweep does. */
@@ -73,8 +74,7 @@ async function readDocument(
     signal: context.signal,
   })
 
-  // Recorded as an incomplete read with nothing accepted, like a reply with a figure that failed
-  // verification: the store reads it again a bounded number of times, never every tick forever.
+  // A partial read, like one with a refused figure: read again up to `maximumAttempts`, not forever.
   if (reply.answers === undefined) {
     deps.logger.warn('trading.macro_extract_unreadable', { url: document.url, model: reply.model })
   }
@@ -89,8 +89,9 @@ async function readDocument(
       ...(document.publishedAt === undefined ? {} : { publishedAt: document.publishedAt }),
       model: reply.model,
       points: verified.accepted.map((answer) => ({ ...answer, day: toMonthEnd(answer.period) })),
-      complete: reply.answers !== undefined && verified.rejected.length === 0,
+      partial: reply.answers === undefined || verified.rejected.length > 0,
     },
+    maximumAttempts: deps.maximumAttempts,
     now: context.now,
     signal: context.signal,
   })

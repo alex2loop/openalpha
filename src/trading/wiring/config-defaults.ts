@@ -52,6 +52,8 @@ const OUTCOME_INTERVAL_MS = 43_200_000
 /** Twice a day, three of each: a 24-month backfill finishes in about four days and no tick bills
  *  more than six model calls. */
 const MACRO_EXTRACT_BATCH_SIZE = 3
+/** A model that paraphrased a quote once usually quotes it verbatim on the next read. */
+const MACRO_EXTRACT_MAXIMUM_ATTEMPTS = 3
 const BRIEF_INTERVAL_MS = 60_000
 const DEFAULT_OPERATION_BATCH_SIZE = 50
 
@@ -149,6 +151,7 @@ const DEFAULT_OPERATIONS_POLICY: OperationsPolicy = Object.freeze({
   macroExtract: Object.freeze({
     intervalMs: OUTCOME_INTERVAL_MS,
     batchSize: MACRO_EXTRACT_BATCH_SIZE,
+    maximumAttempts: MACRO_EXTRACT_MAXIMUM_ATTEMPTS,
   }),
   themeOutcomes: Object.freeze({
     intervalMs: OUTCOME_INTERVAL_MS,

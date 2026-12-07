@@ -254,10 +254,10 @@ async function assertBriefRegionRollback(db: Storage): Promise<void> {
   assertState(rows.length === 0, 'brief region rollback kept snapshots')
 }
 
-/** The two read columns go; a document still owed a read is then read for good, as before. */
+/** Both columns go; a partial document then counts as read, as before. */
 async function assertMacroRetriesRollback(db: Storage): Promise<void> {
   assertState(
-    await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'reads'),
+    await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'attempts'),
     'macro retries migration did not add the column'
   )
 
@@ -272,7 +272,7 @@ async function rollBackMacroRetries(db: Storage): Promise<void> {
 
   assertState(rolledBack.kind === 'rolled_back', 'macro retries rollback did not complete')
   assertState(
-    !(await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'reads')) &&
+    !(await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'attempts')) &&
       !(await hasColumn(db, MACRO_DOCUMENTS_TABLE, 'complete')),
     'macro retries rollback kept a column'
   )
