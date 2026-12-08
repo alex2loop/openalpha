@@ -153,6 +153,11 @@ export interface OperationPolicy {
   readonly batchSize: number
 }
 
+interface MacroExtractPolicy extends OperationPolicy {
+  /** A partial read (a refused figure, an unreadable reply) is read again up to this many times. */
+  readonly maximumAttempts: number
+}
+
 interface IntervalPolicy {
   readonly intervalMs: number
 }
@@ -171,7 +176,7 @@ export interface OperationsPolicy {
    *  once that pass has stored the session it is built on. */
   readonly factorLog: Pick<OperationPolicy, 'batchSize'>
   /** `batchSize` is how many documents of each kind one tick may send to the model. */
-  readonly macroExtract: OperationPolicy
+  readonly macroExtract: MacroExtractPolicy
   /** Measures `/themes` stock reads at their horizons; no model call. */
   readonly themeOutcomes: OperationPolicy
   readonly briefs: OperationPolicy

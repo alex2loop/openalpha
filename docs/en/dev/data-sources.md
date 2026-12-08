@@ -328,6 +328,8 @@ back to `[[models]]`). `macro-extract/verify.ts` keeps a figure only if its quot
 in the quote, a change series' sign matches the words before it (`giảm` is negative; levels such as PMI are never sign-checked),
 its month is the document's, and it lies in the series' range. A kept figure and its quote land in `series_points` and
 `series_provenance` in one transaction with the `macro_documents` row. A press figure never replaces the statistics office's.
+A read whose reply was unreadable or had a figure refused stays unread and is tried again on a later tick, up to three
+reads of that document in all; a report series printed only quarterly would otherwise stay stale until the next quarter.
 
 **`vietcap-statements`, `vndirect` ratios, commodities.** `vietcap-statements` serves a name's full-year and quarterly accounts.
 `vndirect` serves `valuationRatios` (daily P/E and P/B plus five-year averages). `commodityPrices` has two providers that never
