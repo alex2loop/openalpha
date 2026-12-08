@@ -51,8 +51,9 @@ interface VerifiedAnswers {
   readonly rejected: readonly RejectedAnswer[]
 }
 
+/** NFC: the office's pages mix decomposed accents with the precomposed ones a model writes back. */
 function toNormalizedText(text: string): string {
-  return text.replace(WHITESPACE_RE, ' ').trim()
+  return text.normalize('NFC').replace(WHITESPACE_RE, ' ').trim()
 }
 
 /** The text writes the magnitude and states a fall in words, so the match ignores the sign. */
