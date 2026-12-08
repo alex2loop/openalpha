@@ -6,6 +6,7 @@ import {
   RATE_LIMITED_STATUS,
 } from '@/channels/http-failure'
 import { PermanentChannelError } from '@/channels/permanent-error'
+import { plainTextOf } from '@/channels/renderer'
 import { ChannelError, type ChannelErrorCode } from '@/core/errors'
 import { BROWSER_HEADERS } from '@/core/http-client'
 import { formatErrForLog } from '@/core/security/credentials'
@@ -58,11 +59,13 @@ export async function sendMessage(
   out: ChannelOutbound,
   options?: { readonly signal?: AbortSignal }
 ): Promise<SentRef> {
-  assertWithinTextLimit(out.text, 'send_failed')
+  const text = out.useMarkup === true ? out.text : plainTextOf(out)
+
+  assertWithinTextLimit(text, 'send_failed')
 
   const result = await postWithPlainFallback(ctx, {
     method: 'sendMessage',
-    body: buildSendBody(out, out.text),
+    body: buildSendBody(out, text),
     useMarkup: out.useMarkup === true,
     ...(options?.signal === undefined ? {} : { signal: options.signal }),
   })
@@ -84,9 +87,11 @@ export async function editMessage(ctx: TelegramApiContext, req: EditRequest): Pr
     )
   }
 
-  assertWithinTextLimit(req.text, 'edit_failed')
+  const text = req.useMarkup === true ? req.text : plainTextOf(req)
 
-  const body: TelegramBody = { chat_id: req.chatId, message_id: messageId, text: req.text }
+  assertWithinTextLimit(text, 'edit_failed')
+
+  const body: TelegramBody = { chat_id: req.chatId, message_id: messageId, text }
 
   applyMarkup(body, req.useMarkup === true)
 

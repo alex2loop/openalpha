@@ -309,11 +309,16 @@ function contextOf(
       ? {}
       : {
           upcoming: payload.upcoming.map(
-            ({ at, kind, title, detail, composedText, writtenIn }) => ({
+            ({ at, kind, title, detail, composedText, writtenIn, earnings }) => ({
               at: tradingDay(at),
               kind,
               title,
-              ...definedOnly({ detail, composedText, writtenIn }),
+              ...definedOnly({
+                detail,
+                composedText,
+                writtenIn,
+                earnings: earnings === undefined ? undefined : toEarnings(earnings),
+              }),
             })
           ),
         }),
@@ -325,6 +330,15 @@ function contextOf(
             ...(backdrop.breadth === undefined ? {} : { breadth: backdrop.breadth }),
           },
         }),
+  }
+}
+
+function toEarnings(
+  raw: NonNullable<NonNullable<AnalysisPayload['upcoming']>[number]['earnings']>
+): EarningsSchedule {
+  return {
+    ...definedOnly({ timing: raw.timing, epsForecast: raw.epsForecast }),
+    currency: currencyCode(raw.currency),
   }
 }
 

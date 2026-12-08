@@ -140,9 +140,9 @@ const CAVEAT_CODES = Object.freeze([
   { code: 'portfolio.candidates-by-name', severity: 'warn' },
   { code: 'portfolio.holding-signal-missing', severity: 'warn' },
   { code: 'portfolio.increases-underfunded', severity: 'warn', operatorDetail: true },
-  { code: 'portfolio.increase-below-minimum', severity: 'info' },
+  { code: 'portfolio.increase-below-minimum', severity: 'info', operatorDetail: ['minimum'] },
   { code: 'portfolio.reduce-standing', severity: 'warn' },
-  { code: 'portfolio.reduction-below-minimum', severity: 'info' },
+  { code: 'portfolio.reduction-below-minimum', severity: 'info', operatorDetail: ['minimum'] },
   { code: 'portfolio.reduction-unsettled', severity: 'warn' },
   { code: 'portfolio.reduction-illiquid', severity: 'warn' },
   { code: 'portfolio.candidate-illiquid', severity: 'warn' },
@@ -232,6 +232,17 @@ const CAVEAT_CODE_SET: ReadonlySet<string> = new Set(CAVEAT_CODE_STRINGS)
 /** Codes whose detail is the operator's own money: a model gets the code, never the figure. */
 export const OPERATOR_DETAIL_CODES: ReadonlySet<string> = new Set(
   CAVEAT_CODES.flatMap((entry) => ('operatorDetail' in entry ? [entry.code] : []))
+)
+
+/** Of those, the codes whose detail is mostly a name and a weight: a model keeps the detail but
+ *  the listed fields, the ones that reveal the book's size. A code absent here loses its whole
+ *  detail. */
+export const OPERATOR_DETAIL_KEYS: ReadonlyMap<string, readonly string[]> = new Map(
+  CAVEAT_CODES.flatMap((entry) =>
+    'operatorDetail' in entry && entry.operatorDetail !== true
+      ? [[entry.code, entry.operatorDetail] as const]
+      : []
+  )
 )
 
 /** What an edition without `/sources` stamps on the notes that point to it. */

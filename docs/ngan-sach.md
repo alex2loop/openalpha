@@ -169,7 +169,7 @@ và tháng hiện tại được dựng lại từ sổ trước khi duyệt b�
 Lần thử chưa tới được nhà cung cấp được ghi với chi phí bằng 0. Đó là khi kết nối bị từ chối, tên máy chủ không phân giải
 được, hoặc không đọc được thông tin đăng nhập. Chưa gửi gì đi thì cũng chưa bị tính tiền.
 
-Nếu một lần ghi vẫn hỏng sau ba lần thử lại, khoản chi được nối vào `unrecorded-spend.jsonl` trong thư mục dữ liệu. Lúc
+Nếu một lần ghi vẫn hỏng sau ba lần thử, khoản chi được nối vào `unrecorded-spend.jsonl` trong thư mục dữ liệu. Lúc
 khởi động, tệp đó được cộng ngược vào tổng ngày và tháng cho đến hết tháng của nó. Vì vậy khởi động lại không trả tiền về
 cho các hạn mức.
 
@@ -178,7 +178,7 @@ thêm chừng nào còn đặt hạn mức ngày hoặc tháng (`ledger_unavaila
 trong báo cáo.
 
 Chính sách lưu giữ có thể xóa cuộc trò chuyện và tin nhắn cũ. Nhưng nó tách rời các dòng lần thử chứ không xóa, nên lịch
-sử chi phí vẫn còn.
+sử chi phí vẫn còn tối đa 400 ngày.
 
 ---
 

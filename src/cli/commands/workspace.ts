@@ -13,7 +13,7 @@ import { terminalErrorMessage, usage } from '@/cli/error-output'
 import { renderLocalized } from '@/cli/help'
 import { CLI_COMMAND_METADATA } from '@/cli/metadata'
 import { flagBool, flagString } from '@/cli/parsing/args'
-import { parseDurationFlag } from '@/cli/parsing/duration'
+import { parseOlderThanFlag } from '@/cli/parsing/duration'
 import { fail, hint, style, success } from '@/cli/ui/colors'
 import { formatBytes } from '@/cli/ui/format'
 import { confirm, declined, defaultPrompt } from '@/cli/ui/prompt'
@@ -167,7 +167,7 @@ function parseOlderThan(
     return false
   }
 
-  const parsed = parseDurationFlag(raw, '--older-than')
+  const parsed = parseOlderThanFlag(raw)
 
   if (parsed.kind === 'error') {
     usage(app, renderLocalized(locale, parsed.error))

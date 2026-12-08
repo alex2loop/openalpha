@@ -32,7 +32,8 @@ interface SegmentCandidateDeps {
 
 export interface SegmentCandidateOptions {
   readonly caveats: readonly Caveat[]
-  /** Everything the plan already weighed, so a name it holds is never offered as new. */
+  /** Everything the plan already weighed or the operator declined, so a name it holds or one the
+   *  exclusion list names is never offered as new. */
   readonly considered: readonly InstrumentRef[]
   /** The names the plan sized, whose sectors a full sector cap closes to every name offered. */
   readonly weighed: readonly Pick<PortfolioCandidate, 'segment' | 'sector'>[]

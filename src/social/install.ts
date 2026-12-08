@@ -3,6 +3,7 @@ import { rm } from 'node:fs/promises'
 import type { Logger } from '@/core/logging/logger'
 import type { SocialStore } from '@/core/types/social'
 import type { SocialBundles } from '@/social/pin/bundle'
+import type { KeyedSerial } from '@/social/request/serial'
 import type { SocialLabel } from '@/social/skill/labels'
 import type { ParsedSkill } from '@/social/skill/parse'
 import type { SkillFinding } from '@/social/skill/scan'
@@ -36,6 +37,8 @@ export interface InstallDeps {
   readonly store: SocialStore
   readonly bundles: SocialBundles
   readonly logger: Logger
+  /** One pointer change at a time per network, keyed by network name. */
+  readonly serial: KeyedSerial
   now(): number
 }
 

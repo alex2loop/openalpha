@@ -1,5 +1,5 @@
 import type { LocalizedText } from '@/cli/types'
-import { parseDuration } from '@/core/utils/time'
+import { MS_PER_DAY, parseDuration } from '@/core/utils/time'
 
 type DurationFlagResult =
   | { readonly kind: 'value'; readonly ms: number }
@@ -16,4 +16,12 @@ export function parseDurationFlag(raw: string, flag: string): DurationFlagResult
   return parsed.kind === 'value'
     ? parsed
     : { kind: 'error', error: { key: REASON_KEYS[parsed.reason], params: { flag, value: raw } } }
+}
+
+export function parseOlderThanFlag(raw: string): DurationFlagResult {
+  const parsed = parseDurationFlag(raw, '--older-than')
+
+  return parsed.kind === 'value' && parsed.ms < MS_PER_DAY
+    ? { kind: 'error', error: { key: 'cli.dbOlderThanMinDay' } }
+    : parsed
 }

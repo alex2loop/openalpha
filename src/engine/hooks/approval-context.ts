@@ -17,12 +17,13 @@ const SOURCE_CAPABILITY: Capability = 'net'
 // scheme and the trailing slash and read the host in lower case (a path is case-sensitive), so a
 // prefix of a seen URL never does. A source token keeps its parentheses, commas and semicolons
 // (`/wiki/Apple_(company)`); the prose around it is trimmed off the token's edges instead, never
-// off the URL the model asks for.
+// off the URL the model asks for, which loses one trailing slash and nothing else.
 const URL_TOKEN_RE = /[^\s<>"'`[\]{}]+/g
 const SCHEME_RE = /^https?:\/\//i
 const HOST_RE = /^[^/?#]*/
 const TRAILING_CHARS = '/.:!?'
 const TRAILING_RE = new RegExp(`[${TRAILING_CHARS}]+$`)
+const TRAILING_SLASH_RE = /\/$/
 const PROSE_OPENING_RE = /^\(+/
 const PROSE_CLOSING_CHARS: ReadonlySet<string> = new Set([...TRAILING_CHARS, ',', ';'])
 
@@ -54,7 +55,7 @@ export function approvalContextFor(run: RunView, toolName: string): CallApproval
         )
       )
 
-      return seenTokens.has(normalizeToken(text))
+      return seenTokens.has(normalizeRequested(text))
     },
   }
 }
@@ -66,10 +67,15 @@ function tokensOf(sourceText: string): ReadonlySet<string> {
 }
 
 function normalizeToken(token: string): string {
-  return token
-    .replace(SCHEME_RE, '')
-    .replace(TRAILING_RE, '')
-    .replace(HOST_RE, (host) => host.toLowerCase())
+  return lowerHost(token.replace(SCHEME_RE, '').replace(TRAILING_RE, ''))
+}
+
+function normalizeRequested(url: string): string {
+  return lowerHost(url.replace(SCHEME_RE, '').replace(TRAILING_SLASH_RE, ''))
+}
+
+function lowerHost(text: string): string {
+  return text.replace(HOST_RE, (host) => host.toLowerCase())
 }
 
 /** Drops the parentheses and punctuation prose puts around a URL, keeping a closing parenthesis

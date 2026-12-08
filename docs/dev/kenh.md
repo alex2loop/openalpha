@@ -91,6 +91,7 @@ Kênh tự khai nó làm được gì, và tầng gửi rẽ nhánh theo khai b�
 ```ts
 interface ChannelCapabilities {
   readonly inlineButtons: boolean
+  readonly callbackDataMaxBytes?: number
   readonly markdown: 'none' | 'markdownv2'
   readonly typing: boolean
   readonly reactions: boolean
@@ -101,6 +102,9 @@ interface ChannelCapabilities {
 
 Hãy khai trung thực. Khai `canEdit` mà thực tế không sửa được, đó chính là cách một dòng tiến độ đang
 chạy biến thành bốn mươi tin nhắn trùng nhau.
+
+Kênh có `inlineButtons` cũng phải đặt `callbackDataMaxBytes` (số byte tối đa mà dữ liệu callback của một
+nút được mang); thiếu nó thì kênh chỉ được đưa các dòng gõ tay thay cho nút.
 
 ### Lựa chọn gõ tay
 

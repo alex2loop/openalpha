@@ -325,7 +325,13 @@ const payloadSchema = z.strictObject({
   quote: quoteSchema.optional(),
   pullback: readablePullbackSchema.optional(),
   raisedStopFrom: z.number().finite().optional(),
-  standingExit: z.object({ stop: z.number().finite(), takeProfit: z.number().finite() }).optional(),
+  standingExit: z
+    .object({
+      stop: z.number().finite(),
+      takeProfit: z.number().finite(),
+      takeProfitTranchePct: z.number().finite().optional(),
+    })
+    .optional(),
   standingTakeProfit: z.number().finite().optional(),
   evidenceThrough: z.string().optional(),
 } satisfies StoredShape<Record<SuggestionPayloadKey, unknown>>)

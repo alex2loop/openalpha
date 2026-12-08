@@ -342,6 +342,11 @@ export const REFRESH_STALE_SESSIONS: Readonly<Record<RefreshDataKind, number>> =
   'index-ratios': 1,
 })
 
+/** The share of a full fundamentals pass that must land new snapshots before the pass counts as
+ *  current. Ratios restate in a weekly batch, so a pass that finds nearly every name already stored
+ *  ran before the batch and would otherwise hold the previous one current for the whole window. */
+export const FUNDAMENTALS_LANDED_SHARE = 0.5
+
 /** How long a replayed attempt keeps the targets it lost before asking for them again. Short
  *  enough that a transient outage heals within the session, long enough that a name no provider
  *  can serve costs one repair rather than one per command. */

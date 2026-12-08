@@ -63,7 +63,10 @@ import {
   listLatestFlowDays,
   listSessionDays,
 } from '@/trading/features/market-data/store/coverage'
-import { listLatestFundamentals } from '@/trading/features/market-data/store/fundamentals'
+import {
+  listLatestFundamentals,
+  listSharesOutstanding,
+} from '@/trading/features/market-data/store/fundamentals'
 import { findFunding, upsertFunding } from '@/trading/features/market-data/store/funding'
 import {
   findInstrument,
@@ -81,7 +84,6 @@ import {
 import {
   findLatestFundamental,
   listFlows,
-  listSharesOutstanding,
   listTradeSides,
   listTradeSidesDay,
   upsertFlows,
@@ -203,7 +205,9 @@ export interface MarketDataStore extends LatestFundamentalsRead, ScreenedNamesSt
    *  Market-scoped: a halted name missing one day did not close the exchange. The only
    *  retrospective answer to "how many sessions passed"; the calendar cannot know past closures. */
   listSessionDays(options: SessionDaysOptions): Promise<readonly TradingDay[]>
-  upsertFundamentals(records: readonly FundamentalSnapshot[], signal: AbortSignal): Promise<void>
+  /** How many of the snapshots were new; a refetch of a held one replaces its row and does not
+   *  count. */
+  upsertFundamentals(records: readonly FundamentalSnapshot[], signal: AbortSignal): Promise<number>
   /** The newest accounts published at or before `asOf`. The day is required rather than optional:
    *  a reading dated to a past session must not be priced off accounts filed after it, and a
    *  caller that could omit the day would take that look-ahead silently. */

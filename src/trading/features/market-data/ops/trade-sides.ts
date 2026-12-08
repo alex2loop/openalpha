@@ -132,25 +132,59 @@ async function sweep(deps: TradeSidesOperationDeps, options: SweepOptions): Prom
     return { cursor: 0, missed: [] }
   }
 
+  // A name already stored costs no provider read, so it takes no place in the tick's budget.
   const start = options.cursor % targets.length
-  const take = Math.min(MAXIMUM_TARGETS_PER_TICK, targets.length)
+  const pending = await unrecordedTargets({
+    deps,
+    targets: [...targets.slice(start), ...targets.slice(0, start)],
+    signal,
+  })
+  const reached = pending.slice(0, MAXIMUM_TARGETS_PER_TICK)
+  const unreached = pending.slice(MAXIMUM_TARGETS_PER_TICK)
   const missed: MissedTradeSides[] = []
 
-  for (let taken = 0; taken < take; taken++) {
-    const target = targets[(start + taken) % targets.length]
-
-    if (signal.aborted || target === undefined) {
+  for (const target of reached) {
+    if (signal.aborted) {
       return { cursor: options.cursor, missed }
     }
 
-    const recorded = await recordOne({ deps, target, now, signal })
-
-    if (!recorded) {
+    if (!(await recordOne({ deps, target, now, signal }))) {
       missed.push(toMiss(target))
     }
   }
 
-  return { cursor: start + take, missed }
+  // The names past the budget wait for the next sweep, which resumes at the first of them; until
+  // then they are as unrecorded as a failed read.
+  missed.push(...unreached.map(toMiss))
+
+  return { cursor: unreached[0] === undefined ? 0 : targets.indexOf(unreached[0]), missed }
+}
+
+interface UnrecordedOptions {
+  readonly deps: TradeSidesOperationDeps
+  readonly targets: readonly TradeSidesTarget[]
+  readonly signal: AbortSignal
+}
+
+/** The targets whose settled session is not stored yet, in the order given. */
+async function unrecordedTargets(options: UnrecordedOptions): Promise<readonly TradeSidesTarget[]> {
+  const { deps, signal } = options
+  const pending: TradeSidesTarget[] = []
+
+  for (const target of options.targets) {
+    const stored = await deps.marketDataStore.listTradeSides({
+      instrument: target.instrument,
+      fromDay: target.settledDay,
+      toDay: target.settledDay,
+      signal,
+    })
+
+    if (stored.length === 0) {
+      pending.push(target)
+    }
+  }
+
+  return pending
 }
 
 interface TradeSidesTarget {
@@ -247,20 +281,9 @@ async function recordOne(options: RecordOptions): Promise<boolean> {
   }
 }
 
-/** Whether the target's settled session is recorded — already stored, or stored by this call. */
+/** Whether the target's settled session was read and stored by this call. */
 async function record(options: RecordOptions): Promise<boolean> {
   const { deps, target, now, signal } = options
-  const stored = await deps.marketDataStore.listTradeSides({
-    instrument: target.instrument,
-    fromDay: target.settledDay,
-    toDay: target.settledDay,
-    signal,
-  })
-
-  if (stored.length > 0) {
-    return true
-  }
-
   const result = await target.market.capabilities.tradeSides?.run({
     instrument: target.instrument,
     asOf: target.settledDay,

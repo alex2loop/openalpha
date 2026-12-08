@@ -8,7 +8,8 @@ import { DEBATE_MODE_ROLES } from '@/trading/kernel/config'
 import { ETF_KIND } from '@/trading/kernel/instrument'
 
 const PLAYBOOK_HEADING =
-  'PLAYBOOK - the methods you apply to this question. Follow them as written.'
+  'PLAYBOOK - the methods you apply to this question. Follow them as written, except any Output ' +
+  'section: your answer is the shape this call asks for.'
 const PLAYBOOK_SEPARATOR = '\n\n---\n\n'
 
 /** Every skill as prompt body, keyed by name. Total by type, so selecting a name can never miss. */
@@ -47,7 +48,7 @@ const ROLE_PLAYBOOK: Readonly<Record<DebateRole, RolePlaybook>> = Object.freeze(
   'market-analyst': { shared: ['behavioral-finance', 'crowding-and-unwind'], market: 'analysis' },
   'portfolio-manager': { shared: ['portfolio-risk-analysis', 'correlation-analysis'] },
   trader: { shared: ['technical-analysis'], market: 'execution' },
-  'risk-analyst': { shared: ['portfolio-risk-analysis', 'exit-management'] },
+  'risk-analyst': { shared: ['exit-management'] },
   // Checking a claim against supplied evidence is the one role a method would only bias: it reads
   // what it was handed and returns one of three verdicts.
   'claim-verifier': { shared: [] },

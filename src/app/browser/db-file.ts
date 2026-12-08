@@ -12,7 +12,8 @@ import {
 } from '@/persistence/api'
 
 /** Tables only an installed version writes: a stored call, an alert, a resting exit, an order
- *  intent, the focus and factor records its runs keep, the buying halt, the themes. A file holding
+ *  intent, the focus and factor records its runs keep, the buying halt, the themes, the public
+ *  brief, its delivery and the intraday settings. A file holding
  *  a row of one would put stops and targets on web surfaces, and saving it back would lose them
  *  from the installed book. `brief_snapshots` is not here on purpose: the web builds briefs too,
  *  so its own export carries those rows. */
@@ -28,6 +29,9 @@ const INSTALLED_ONLY_TABLES = [
   'theme_runs',
   'theme_reads',
   'theme_outcomes',
+  'public_briefs',
+  'brief_delivery',
+  'intraday_settings',
 ] as const
 
 const SQLITE_HEADER = 'SQLite format 3\0'

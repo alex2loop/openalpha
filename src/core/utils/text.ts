@@ -17,6 +17,7 @@ const UTF8_TWO_BYTE_MAX = 0x800
 const UTF8_THREE_BYTE_MAX = 0x10000
 const SURROGATE_MIN = 0xd800
 const SURROGATE_MAX = 0xdfff
+const HIGH_SURROGATE_MAX = 0xdbff
 const UTF8_ENCODER = new TextEncoder()
 // A byte-order mark is content here, not a header: kept, as a Node buffer keeps it.
 const UTF8_DECODER = new TextDecoder('utf-8', { ignoreBOM: true })
@@ -172,10 +173,19 @@ export function truncate(s: string, max: number): string {
   }
 
   if (max < ELLIPSIS.length) {
-    return s.slice(0, max)
+    return headWithoutHalfPair(s, max)
   }
 
-  return `${s.slice(0, max - ELLIPSIS.length)}${ELLIPSIS}`
+  return `${headWithoutHalfPair(s, max - ELLIPSIS.length)}${ELLIPSIS}`
+}
+
+// A cut between the two halves of an astral character leaves a lone high surrogate, which a chat
+// API refuses; the half is dropped.
+function headWithoutHalfPair(s: string, end: number): string {
+  const lastCode = s.charCodeAt(end - 1)
+  const endsOnHighSurrogate = lastCode >= SURROGATE_MIN && lastCode <= HIGH_SURROGATE_MAX
+
+  return s.slice(0, endsOnHighSurrogate ? end - 1 : end)
 }
 
 // Relevance-scoring terms for excerpt selection. Latin scripts tokenize on word runs; Han/kana

@@ -11,7 +11,7 @@ Use when reading `/reflect` or `suggestion_track_record`. This grades a record t
 
 ## Denominators first
 
-Twenty resolved rows is the floor. Below it the report gives counts and withholds rates, which is the record saying a rate would be noise - not that a number is missing.
+Twenty resolved rows is the floor. Below it the headline rates are still given, with a below-minimum caveat (`/reflect` also prints each rate's range; the JSON carries `winRate` without one); per-band, per-focus and per-model rates are withheld, which is the record saying a rate would be noise - not that a number is missing.
 
 Every slice carries its own denominator, and reading a rate off the wrong one is the most common way to be confidently wrong here:
 

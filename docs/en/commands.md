@@ -149,8 +149,8 @@ never approved quietly. `--mode bypass` always has to be typed by you.
 `--continue` picks up the CLI's previous chat session. It refuses an `--agent` that names a different
 agent from the one that session used.
 
-The turn and cost flags can only make a run smaller, never larger. The global daily and monthly caps
-always apply.
+`--max-turns` can only lower the turn limit. `--max-cost-usd` replaces the per-run cost ceiling for that
+run. The global daily and monthly caps always apply.
 
 ### Slash commands
 
@@ -612,14 +612,14 @@ Memory operations are checked for secrets, prompt injection, size, scope and TTL
 full-text index. `memory list --prefix <text>` keeps only the keys that start with it. `memory store`, `recall`, `search`,
 `list` and `remove` take `--agent <id>` to pick the agent scope (default: chat).
 
-`memory search <query>` returns 10 results unless you pass `--limit <n>`. `history list` shows the 20
-most recent sessions unless you pass `--limit <n>`.
+`memory search <query>` returns 10 results unless you pass `--limit <n>` (at most 100). `history list` shows the 20
+most recent sessions unless you pass `--limit <n>` (at most 10,000).
 
 `history show` opens with the AI-generated line when the session holds a reply a model wrote. `history clear` deletes every session, or every session of one agent. Read its help and confirmation
 prompt before you run it.
 
 `cost` takes `--period day|week|month` (`week` starts on Monday, like `/transactions week`) or an
-inclusive `--from`/`--to` ISO-day range. `--from` and `--to` go together, and neither combines with
+inclusive `--from`/`--to` ISO-day range of at most 366 days. `--from` and `--to` go together, and neither combines with
 `--period`. It reads the stored per-call records instead of estimating
 from transcripts, so it agrees with your provider's invoice.
 
@@ -699,7 +699,7 @@ through a `db reset` are in [Storage](storage.md).
 
 `workspace cleanup` visits only `run/` and `tmp/` inside the agent workspaces you select with
 `--agent <id>` or `--all` (exactly one is required). `--older-than`, `--dry-run` and `--yes` work as
-elsewhere, and the daemon must be stopped. `--all` without `--older-than` empties every agent's scratch, so it
+elsewhere (the minimum age is `1d`, and the age gate covers scratch folders as well as files), and the daemon must be stopped. `--all` without `--older-than` empties every agent's scratch, so it
 always asks you to type `DELETE`, even with `--yes`. It does not delete durable workspace-root files or agent
 logs. As always, the workspace is a safe place to start in, not a locked box enforced by the operating
 system.
@@ -757,9 +757,9 @@ The rest fit in a line.
 | `/themes` | `/themes` - looks for investment themes forming in Vietnam and spends LLM budget; `/themes run <id>` - re-checks one tracked theme, looks for no new ones and reports on it alone, for a fraction of the cost; `/themes show` - reads the stored report, no model call; `/themes approve\|reject\|retire <id>` - moves one theme. Operator only |
 | `/rebalance` | `/rebalance`; `/rebalance <ticker>...` - sizes the gap to target, weighing no evidence and calling no model. See [What /rebalance sizes](#what-rebalance-sizes) |
 | `/reflect` | `/reflect`, which takes no arguments - how your past calls actually performed. Only calls whose window has passed are counted; once enough are measured, one line gives how far winners, losers and stopped-out calls typically ran in risk units; a closing line says how many more already hit a level and are waiting for theirs |
-| `/alert` | `/alert` or `/alert list [count]` lists them; `/alert create <ticker> above\|below <threshold>`, or `market:ticker` where a bare name is ambiguous (on VN gold the alert watches the buy price, what the shop pays you, and says so); `/alert disable <id>` (the short id the list and the notice print; if it matches several, the reply lists their full ids). The list includes system-armed exit and screener rows beside your own |
+| `/alert` | `/alert` or `/alert list [count]` lists them; `/alert create <ticker> above\|below <threshold>`, or `market:ticker` where a bare name is ambiguous (on VN gold the alert watches the buy price, what the shop pays you, and says so); `/alert disable <id>` (the short id the list and the notice print; if it matches several, the reply lists up to three of their full ids). The list includes system-armed exit and screener rows beside your own |
 | `/brief` | `/brief`; `/brief force`; `/brief enable [HH:mm]`; `/brief disable`. `/brief` shows today's brief and builds it when none is stored yet; `force` rebuilds past today's stored snapshot. With a Vietnam or US home, the brief opens with the market story and a look back at earlier ones. Under the title sits a strip of headline figures (the home market's indices first: VN-Index and VN30, or the Nasdaq Composite; then SJC gold, world gold, bitcoin, USD/VND). See [A brief with no watchlist](#a-brief-with-no-watchlist) and [A brief with no book](#a-brief-with-no-book) |
-| `/refresh` | `/refresh [market] [force]`, in either order. With no market it refreshes the markets you still use: a segment switched on in your profile, or one where you hold, watch or wait on a scored call. The rest are listed as skipped; naming one refreshes it anyway. `force` refetches regardless of what is already current. World gold is read live, so there is nothing to refresh and the command says so. A kind that fans out over instruments reports how far through it is |
+| `/refresh` | `/refresh [market] [force]`, in either order. With no market it refreshes the markets you still use: a segment switched on in your profile, or one where you hold, watch or wait on a scored call, or get a scheduled brief built on it. The rest are listed as skipped; naming one refreshes it anyway. `force` refetches regardless of what is already current. World gold is read live, so there is nothing to refresh and the command says so. A kind that fans out over instruments reports how far through it is |
 | `/sources` | `/sources` - which providers have stopped answering, or a single line when none has. Breaker state is this process's own memory, so a fresh CLI invocation reports that no provider has been called rather than claiming health |
 | `/glossary` | `/glossary` lists the market terms the app uses, by group; `/glossary <term>` explains one in plain words. A name, an id or a ticker works (`/glossary P/E`, `/glossary foreign-room`, `/glossary VNINDEX`), and a few matches are listed to pick from. The definitions are the ones the web pages show under dotted-underlined words: they say what a term is, never what to do about it |
 | `/reconcile` | `/reconcile` - compare the book against what the venue reports; an exchange with no API key yet is named with the variables it is waiting for |
@@ -887,7 +887,7 @@ In a currency with no minor units, such as VND, a price, amount, fee or quantity
 tael of gold. The same goes for a rate after `fx` in a đồng book, and for the share change of a split
 or distribution in any market. The reply says to write `1000` for a thousand, or `1.5` for a decimal.
 
-A price ten times or more away from the name's latest price is not saved straight away. The reply
+A price ten times or more away from the name's latest price (`[trading.typed_prices] confirm_multiple`, default 10) is not saved straight away. The reply
 shows both and asks. Tap the button, or send the same line again ending in `confirm`, to save it as
 typed. `/update` and `/alert create` ask the same way. Details: [Trading](trading.md).
 
@@ -986,8 +986,10 @@ Today's answer is reused for free (on a continuous market, any answer under 4 ho
 newer close is stored than the one it read. So a call made while the session traded runs again after
 `/refresh` loads that session.
 
-`force` re-runs past that and past the cooldown, at full depth unless you type a mode. A name the book
-already holds at target runs `lean` by default, because the expensive question is already answered.
+`force` re-runs past that and past the cooldown, at full depth unless you type a mode, even for a name the
+book already settles. Without `force`, a name whose answer the book or the scores already fix (held at
+target, a sale already made, a segment turned off, a bearish or neutral composite) runs `lean` by default,
+because the expensive question is already answered.
 
 While a `/suggest` for a name is running, the same request for it from any chat or the app joins that run and
 shows its result, instead of paying for a second debate. Only the request that started it is billed. A request for
@@ -995,7 +997,7 @@ a deeper debate never joins a lighter run, and `force` always starts its own.
 
 `/suggest stops` covers every held position whose latest plan is missing a stop or a target, plus
 every one on a short-horizon segment that has passed the window an outcome is measured over without
-moving. It runs `lean` by default and tells you when nothing needs a fresh read.
+moving. It runs `lean` by default (`/suggest stops force` runs at full depth unless you type `lean`) and tells you when nothing needs a fresh read.
 
 ### Orders
 

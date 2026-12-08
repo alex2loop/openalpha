@@ -197,7 +197,7 @@ async function recordMutation(
   const resolved =
     mutation.fillSource !== undefined && isResolvedDraft(draft)
       ? { draft, fillSource: mutation.fillSource }
-      : await resolveDraft(deps, draft, mutation.signal)
+      : await resolveDraft(deps, draft, { signal: mutation.signal })
   const recorded = await recordEntry(
     deps,
     { ...mutation, draft: resolved.draft, fillSource: resolved.fillSource },

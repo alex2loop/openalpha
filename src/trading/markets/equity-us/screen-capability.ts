@@ -23,6 +23,7 @@ import { medianTurnover } from '@/trading/markets/turnover'
 
 const PERCENT_PER_UNIT = 100
 const HISTORY_EMPTY: Caveat = { code: 'market-data.history-empty' }
+const UNIVERSE_EMPTY: Caveat = { code: 'market-data.universe-empty' }
 const DEFAULT_SCREEN_KIND = 'equity'
 
 /** Gates first, ranking second, truncation last: truncating before ranking would let a candidate
@@ -35,8 +36,8 @@ export async function runUsScreen(
   const kind = request.instrumentKind ?? DEFAULT_SCREEN_KIND
   const subjects: readonly UsSubject[] =
     kind === ETF_KIND
-      ? board.funds.map((fund) => ({ ...fund, onBoard: true }))
-      : board.names.map((name) => ({ ...name, onBoard: true }))
+      ? board.funds.map((fund) => ({ ...fund, belowBoard: false }))
+      : board.names.map((name) => ({ ...name, belowBoard: false }))
   const eligible = subjects.filter((subject) => isInSectors(subject, request.sectors))
   const { survivors, rejections } = partitionByGate(
     eligible,
@@ -59,9 +60,22 @@ export async function runUsScreen(
         ...(subject.accountsProvenance ?? []),
       ])
     ),
-    // Names without a single bar is an unrefreshed data dir, not a market where nothing qualifies.
-    caveats: dataThroughDay === undefined && eligible.length > 0 ? [HISTORY_EMPTY] : [],
+    caveats: emptyCaveats({ subjects: subjects.length, eligible: eligible.length, dataThroughDay }),
   }
+}
+
+/** An empty board is a cold or failed refresh, and so are names without a single bar, not a market
+ *  where nothing qualifies. */
+function emptyCaveats(counts: {
+  readonly subjects: number
+  readonly eligible: number
+  readonly dataThroughDay: TradingDay | undefined
+}): readonly Caveat[] {
+  if (counts.subjects === 0) {
+    return [UNIVERSE_EMPTY]
+  }
+
+  return counts.dataThroughDay === undefined && counts.eligible > 0 ? [HISTORY_EMPTY] : []
 }
 
 function isInSectors(subject: UsSubject, sectors: readonly string[] | undefined): boolean {

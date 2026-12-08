@@ -309,14 +309,15 @@ async function finishScheduledExecution(options: FinishScheduledExecutionOptions
     return
   }
 
-  const finalized = finalization === 'finalized'
+  // 'superseded' still closed this run's row; only the job transition did not apply.
+  const finalized = finalization === 'finalized' || finalization === 'superseded'
 
   // Debug, once per run: the unset key itself is warned at start and listed by `status`.
   if (outcome.status === 'failed' && outcome.missingEnv !== undefined) {
     deps.logger.debug('scheduler.job_key_missing', { jobId: job.id, env: outcome.missingEnv })
   }
 
-  if (finalized) {
+  if (finalization === 'finalized') {
     await notifyIfAutoDisabled({ job, transition, outcome, deps })
   }
 

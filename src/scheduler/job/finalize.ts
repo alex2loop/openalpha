@@ -23,11 +23,11 @@ interface FinalizeOccurrenceOptions {
 // exactly what has to be written.
 export async function finalizeOccurrence(
   options: FinalizeOccurrenceOptions
-): Promise<'finalized' | 'conflict' | 'storage_failed'> {
+): Promise<'finalized' | 'superseded' | 'conflict' | 'storage_failed'> {
   const { deps, job, claim, outcome, transition } = options
 
   try {
-    const finalized = await withRetry(
+    const result = await withRetry(
       () =>
         deps.occurrences.finalize({
           runId: claim.runId,
@@ -43,13 +43,11 @@ export async function finalizeOccurrence(
       }
     )
 
-    if (!finalized) {
+    if (result === 'conflict') {
       deps.logger.warn('scheduler.finalization_conflict', { jobId: job.id, runId: claim.runId })
-
-      return 'conflict'
     }
 
-    return 'finalized'
+    return result
   } catch (err: unknown) {
     deps.logger.warn('scheduler.finalization_failed', {
       jobId: job.id,

@@ -195,7 +195,13 @@ export function createSocialService(deps: SocialServiceDeps): SocialService {
 }
 
 function installMethods(deps: SocialServiceDeps, bundles: SocialBundles): InstallMethods {
-  const install = { store: deps.store, bundles, logger: deps.logger, now: deps.now }
+  const install = {
+    store: deps.store,
+    bundles,
+    logger: deps.logger,
+    serial: createKeyedSerial(),
+    now: deps.now,
+  }
 
   return {
     previewAdd: (input, signal) => previewInstall(install, input, signal),

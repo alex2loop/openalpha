@@ -145,6 +145,8 @@ async function fetchLimits(
     ...(filters.minimumNotional > 0 && filters.minimumNotionalAppliesToMarket
       ? { minimumNotional: filters.minimumNotional }
       : {}),
+    // A limit order always meets the floor, at its own price.
+    ...(filters.minimumNotional > 0 ? { minimumLimitNotional: filters.minimumNotional } : {}),
   }
 }
 

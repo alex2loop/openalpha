@@ -12,6 +12,7 @@ import type { MarketDeps } from '@/trading/markets/deps'
 import type { MarketManifest, TradingCalendar } from '@/trading/markets/types'
 import { dedupeCaveats } from '@/trading/kernel/caveat'
 import { dedupeProvenance, provenanceOf } from '@/trading/kernel/source/source-result'
+import { tradingDayBars } from '@/trading/markets/bars'
 import { resolveSettledDay } from '@/trading/markets/calendar'
 import { WORLD_GOLD_REF } from '@/trading/markets/gold/api'
 import { GOLD_MARKET_REF, GOLD_REGION, RANGE_SESSIONS } from '@/trading/markets/gold/policy'
@@ -43,7 +44,7 @@ export async function runGoldOverview(load: GoldOverviewLoad): Promise<MarketDat
       deps,
       { asOf, fromDay: manifest.calendar.addTradingDays(asOf, -RANGE_SESSIONS) },
       signal
-    ),
+    ).then((read) => tradingDayBars(read, manifest.calendar)),
     readWorldQuote(deps, signal),
     deps.macro.get(MACRO_COMPOSITE_REGION, asOf, signal),
     deps.sources.resolve({

@@ -26,7 +26,7 @@ coingecko = "OPENALPHA_COINGECKO_API_KEY"
 
 On the left is a provider id. On the right is a variable name, never the secret itself. Naming a provider that takes no key is a startup error. Only the CLI or the file can rename a variable; the office page cannot.
 
-A provider with no key is simply not used. Its data falls through to the next provider. `bls` is the exception: it works without a key. At startup OpenAlpha logs one `trading.source.skipped` warning that names each skipped provider and the variable it wanted. To check without starting anything:
+A provider with no key is simply not used. Its data falls through to the next provider. `bls` and `coingecko` are the exceptions: they work without a key. At startup OpenAlpha logs one `trading.source.skipped` warning that names each skipped provider and the variable it wanted. To check without starting anything:
 
 ```bash
 openalpha doctor sources
@@ -55,6 +55,7 @@ A provider that failed on its most recent call, or is paused (see [When a provid
 | Listings, market caps, live price, daily history, dividends | `nasdaq` |
 | Upcoming earnings dates | `nasdaq-earnings` |
 | Annual accounts, earnings releases, flagged 8-K items, insider purchases | `sec-data` (reads the ticker map and Form 4 filings from SEC's other host, `sec`) |
+| News | `google-news`, `rss` |
 | **VN equities** | |
 | Live price | `vndirect`, `vietcap-chart`, `entrade` |
 | Daily history | `vndirect`, `vndirect-index`, `vietcap-chart`, `entrade`, `vps` |
@@ -174,7 +175,7 @@ A provider that looks and finds nothing (a suspended name, a small cap with no f
 | `could not be reached` | any other HTTP failure |
 | `sent back something unreadable` | the reply was not what the provider normally sends |
 
-The list is only what this process remembers. A fresh command-line call has nothing to report yet, so it says `no provider has been called since this process started - run a data command in the same session first, then ask again` instead of claiming everything is healthy.
+The list is only what this process remembers. A fresh command-line call has nothing to report yet, so it says `No source has been called in this session yet. Run a command that reads data, such as /price FPT, then ask again.` instead of claiming everything is healthy.
 
 **In the pause.** After repeated failures a provider is skipped for 5 minutes (see [Limits](#limits)), then tried again.
 

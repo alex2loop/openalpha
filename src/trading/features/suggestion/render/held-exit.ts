@@ -7,7 +7,7 @@ import type { QuotedIn } from '@/trading/render/money'
 import { formatDay, t } from '@/i18n'
 import { withheldSuffix } from '@/trading/features/suggestion/render/sections'
 import { armsExit, framedDirectionOf, planStopOf } from '@/trading/features/suggestion/types'
-import { exitBreakevenPrice } from '@/trading/markets/cost'
+import { brokerUnitCost, exitBreakevenPrice } from '@/trading/markets/cost'
 import { exitPriceOf } from '@/trading/markets/stored-quote'
 import { formatQuantity, formatRatio, formatSignedFraction } from '@/trading/render/format'
 import { INDENT } from '@/trading/render/layout'
@@ -119,7 +119,7 @@ function heldExitOf(input: HeldExitInput): HeldExit | undefined {
   }
 
   // The cost a broker shows: every move below is measured from the figure the cost row states.
-  const unitCost = held.unitCostAfterDividendsNative ?? held.unitCostNative
+  const unitCost = brokerUnitCost(held)
 
   if (!(unitCost > 0 && Number.isFinite(unitCost))) {
     return undefined

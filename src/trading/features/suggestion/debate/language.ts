@@ -28,19 +28,25 @@ function textValues(value: unknown): readonly string[] {
 }
 
 /** Tokens that carry the locale's marks but not its shape, named so the role re-asks with them —
- *  the same path a schema failure takes. */
-export function languageIssues(locale: Locale, value: unknown): readonly string[] {
+ *  the same path a schema failure takes. A token the evidence carries verbatim is a name or a quote,
+ *  not the model's own writing. */
+export function languageIssues(
+  locale: Locale,
+  value: unknown,
+  evidence: string
+): readonly string[] {
   const isBroken = BROKEN_TOKEN[locale]
 
   if (isBroken === undefined) {
     return []
   }
 
+  const quoted = new Set(evidence.split(WORD_BREAK))
   const broken = new Set<string>()
 
   for (const text of textValues(value)) {
     for (const token of text.split(WORD_BREAK)) {
-      if (token.length > 0 && isBroken(token)) {
+      if (token.length > 0 && !quoted.has(token) && isBroken(token)) {
         broken.add(token)
       }
     }

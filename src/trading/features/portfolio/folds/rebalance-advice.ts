@@ -6,16 +6,23 @@ import type {
   RebalancePolicyView,
   RebalanceSizing,
   RebalanceUnavailableReason,
+  SegmentTarget,
   ValuedBook,
   ValuedPosition,
   WeakHoldingNote,
 } from '@/trading/features/portfolio/types'
 import type { Caveat } from '@/trading/kernel/caveat'
-import { allocationRows, desiredWeights } from '@/trading/features/portfolio/folds/allocation'
-import { isWeakHolding } from '@/trading/features/portfolio/folds/policy'
+import type { PortfolioSegment } from '@/trading/kernel/instrument'
+import type { UserProfile } from '@/trading/kernel/operator/profile'
+import {
+  currentSegmentWeights,
+  desiredWeights,
+  segmentEntries,
+} from '@/trading/features/portfolio/folds/allocation'
+import { driftBand, isWeakHolding } from '@/trading/features/portfolio/folds/policy'
 import { gapRows, rebalanceRows } from '@/trading/features/portfolio/folds/rebalance'
 import { isReportableGap } from '@/trading/features/portfolio/folds/rebalance-caveat'
-import { buildInstrumentKey } from '@/trading/kernel/instrument'
+import { buildInstrumentKey, CASH_SEGMENT } from '@/trading/kernel/instrument'
 import { toProfileStamp } from '@/trading/kernel/operator/profile'
 
 const EXCLUDED_FINDING = 'excluded-holding'
@@ -112,6 +119,68 @@ function gapsAdvice(input: AdviceInput, nav: number): PlanArm {
     },
     sizing: sizingOf(input, nav, plan.sizes),
   }
+}
+
+/** One row per profile target, drifted or not: allocation answers "where should the portfolio be
+ *  and where does today's plan leave it", rebalance answers "what changes today". */
+function allocationRows(
+  input: AdviceInput,
+  plan: readonly PositionChange[]
+): readonly SegmentTarget[] {
+  const current = currentSegmentWeights(input.valued)
+  const planned = plannedDeltas(plan)
+
+  return segmentEntries(input.profile.segmentTargets)
+    .map(([segment, targetPctNav]) => {
+      const currentPctNav = current.get(segment) ?? 0
+
+      return {
+        kind: 'segment-target' as const,
+        segment,
+        currentPctNav,
+        targetPctNav,
+        afterPlanPctNav: currentPctNav + (planned.get(segment) ?? 0),
+        driftBandPctNav: driftBand(targetPctNav, input.rebalancePolicy),
+        // Cash seeds no cap, so the lookup is what omits it — no branch on the segment id needed.
+        ...capOf(input.profile, segment),
+        ...etfOf(input, segment),
+      }
+    })
+    .sort((left, right) => left.segment.localeCompare(right.segment))
+}
+
+function capOf(profile: UserProfile, segment: PortfolioSegment): { readonly capPctNav?: number } {
+  const cap = profile.caps[segment]?.maximumSegmentPctNav
+
+  return cap === undefined ? {} : { capPctNav: cap }
+}
+
+/** The segment's ETF holding and its ceiling travel together or not at all: a ceiling with no
+ *  reading cannot be placed, and a reading under no ceiling bounds nothing. */
+function etfOf(
+  input: AdviceInput,
+  segment: PortfolioSegment
+): { readonly etfPctNav?: number; readonly etfCapPctNav?: number } {
+  const cap = input.profile.caps[segment]?.maximumEtfPctNav
+  const held = input.valued.segmentValues.find((value) => value.segment === segment)?.etfPctNav
+
+  return cap === undefined || held === undefined ? {} : { etfPctNav: held, etfCapPctNav: cap }
+}
+
+/** Cash funds every purchase and receives every sale, so its own move is the negative of what the
+ *  rest of the plan spends. */
+function plannedDeltas(plan: readonly PositionChange[]): ReadonlyMap<PortfolioSegment, number> {
+  const deltas = new Map<PortfolioSegment, number>()
+  let spent = 0
+
+  for (const row of plan) {
+    deltas.set(row.segment, (deltas.get(row.segment) ?? 0) + row.changePctNav)
+    spent += row.changePctNav
+  }
+
+  deltas.set(CASH_SEGMENT, -spent)
+
+  return deltas
 }
 
 function sizingOf(

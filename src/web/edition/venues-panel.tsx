@@ -8,7 +8,7 @@ import { restartEngine } from '@/web/edition/worker-link'
 import { locale } from '@/web/state/session'
 import { isTree, readConfigTree } from '@/web/state/settings'
 import { readText } from '@/web/text/fields'
-import { formatFixedFraction, PERCENT } from '@/web/text/figures'
+import { formatFixedFraction, formatFraction, PERCENT } from '@/web/text/figures'
 import { toFailureText, tr } from '@/web/text/tr'
 import { toVenueName } from '@/web/text/venue'
 import { Button } from '@/web/ui/kit/button'
@@ -141,7 +141,7 @@ function VenueLine({ venue, saved, reopen }: VenueLineProps) {
         {tr('ui.office.edition.venues.line', {
           name,
           market: toMarketName(venue.market),
-          fee: formatFixedFraction(venue.fee_percent / PERCENT),
+          fee: formatFraction(venue.fee_percent / PERCENT),
         })}
       </p>
       <Button

@@ -53,7 +53,7 @@ type Desk = (typeof DESKS)[keyof typeof DESKS]
 export function flowsSource(options: SourceAdapterOptions): RegisteredSource {
   // One slot per desk: the two are separate endpoints with separate row shapes and separate day
   // fields, so a single shared read cannot serve both.
-  const foreign = createMarketRead(DESKS.foreign.dayField)
+  const foreign = createMarketRead(DESKS.foreign.dayField, isForeignTrade)
   const proprietary = createMarketRead(DESKS.proprietary.dayField)
 
   return createSource({
@@ -63,6 +63,14 @@ export function flowsSource(options: SourceAdapterOptions): RegisteredSource {
     covers: (context) => context.instrument !== undefined,
     load: (context, signal) => loadFlows({ options, foreign, proprietary }, context, signal),
   })
+}
+
+/** A session where every name's foreign buy and sell are zero is one the endpoint never filled, not
+ *  a market foreign investors sat out (a single name at zero is normal). */
+function isForeignTrade(raw: unknown): boolean {
+  const row = FOREIGN_ROW.safeParse(raw)
+
+  return row.success && (row.data.buyVal > 0 || row.data.sellVal > 0)
 }
 
 interface FlowsDeps {

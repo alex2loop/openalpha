@@ -67,14 +67,15 @@ Một bảng tuyến cố định quyết định nguồn nào phục vụ một
 |---|---|---|
 | `yahoo` | giá và nến vàng, FX tiền pháp định | không |
 | `rss` | các feed tin tức, theo khu vực hoặc làm nguồn dự phòng cho mọi phạm vi | không |
-| `google-news` | tiêu đề crypto, trước `rss` | không |
-| `okx` | giá crypto khi `okx` là sàn mặc định của `crypto` | không |
+| `google-news` | tiêu đề crypto và cổ phiếu Mỹ, trước `rss` | không |
+| `okx` | giá crypto, đứng thứ hai sau `binance`; sàn mặc định của `crypto` đứng đầu | không |
 | `binance` `binance-futures` `alternative-me` | giá và nến crypto; funding, hợp đồng mở (kèm mức đổi) và tỷ lệ long/short; tâm lý | không |
 | `bybit` | nến crypto cho các mã mà spot `binance` không niêm yết | không |
 | `mexc` | nến và giá crypto cho các mã mà cả `binance` lẫn `bybit` đều không niêm yết | không |
 | `coingecko` | nguồn dự phòng cuối cho bảng crypto; nguồn duy nhất tra một ký hiệu nằm ngoài mọi bảng; tỷ giá mà một coin thanh toán giao dịch so với một tiền pháp định; lịch sử tỷ giá đồng bằng giá USDT tính theo đồng, đứng sau `yahoo` | `COINGECKO_API_KEY` (tùy chọn) |
 | `vndirect` | công cụ VN, nến, dữ liệu cơ bản, sự kiện, dòng tiền, room ngoại, khuyến nghị của giới môi giới, vĩ mô VN, giá hàng hóa hằng ngày, tin tức VN | không |
 | `vndirect-index` | chỉ số mà dịch vụ nền đọc: lịch sử ngày, đứng trước `vietcap-chart` và `entrade`; tách riêng khỏi `vndirect` để một lần hỏng của chỉ số không làm tạm dừng nến cổ phiếu | không |
+| `vndirect-mkw` | số điểm mỗi mã VN đóng góp cho một chỉ số trong phiên; máy chủ market-watch của công ty chứng khoán, chỉ đọc khi thẻ Thị trường yêu cầu | không |
 | `entrade` | giá và nến VN; đứng sau `vietcap-chart` cho giá của một chỉ số, đứng sau `vndirect-index` ở nến chỉ số (nó chỉ vẽ bốn chỉ số tiêu đề) | không |
 | `vietcap` | thành phần rổ chỉ số VN (`vn30`, `vn100`) và dữ liệu mua bán chủ động theo từng mã | không |
 | `vps-board` | thành phần rổ chỉ số VN, đứng sau `vietcap`; chỉ trả lời khi mọi mã VN30 của nó đều nằm trong danh sách VN100 | không |
@@ -105,7 +106,7 @@ Có một loại được khai nhưng **chưa định tuyến**: dòng tiền r�
 
 **Các nguồn scrape VN và các bảng vàng khá mong manh**, và việc chúng bật mặc định không thay đổi điều đó:
 
-- `vndirect`, `vndirect-index`, `entrade`, `vietcap` và `vps-board` đọc các endpoint nội bộ của công ty chứng khoán: không tài liệu, không SLA.
+- `vndirect`, `vndirect-index`, `vndirect-mkw`, `entrade`, `vietcap` và `vps-board` đọc các endpoint nội bộ của công ty chứng khoán: không tài liệu, không SLA.
 - `vietcombank` đọc nguồn cấp trên website của chính ngân hàng.
 - `cafef` đọc chính AJAX handler của một trang tiêu dùng, và công bố các dòng mà giá trị với khối lượng tự mâu thuẫn nhau; các dòng đó bị bỏ chứ không được ghi.
 - `pnj` đọc endpoint của chính cửa hàng.
@@ -350,7 +351,7 @@ Phần này không làm đổi mức tin cậy, các mức giá hay cỡ lệnh.
 `reduce` mang theo một lý do. Ba lý do đến từ kế hoạch: `over-target` cắt bớt tỷ trọng về mức mục tiêu, `weak-signal` bán ra một mã có điểm tổng hợp đã xuống dưới ngưỡng giữ (không áp cho quỹ, vì quỹ bám theo chỉ số chứ không theo một công ty), còn `over-cap` đưa một mã đã vượt trần về đúng mức trần, nên `/suggest` nêu đúng lý do mà `/rebalance` in ra. Lệnh bán khỏi một nhóm bạn đặt 0% được ghi là `over-target`, vì mục tiêu của nhóm đó là không. Các lý do còn lại là bằng chứng đang quay sang chống lại một mã bạn nắm, mỗi lý do bán một phần tỷ lệ riêng của vị thế:
 
 - `structure-broken` - một giá đóng dưới mức thấp của các phiên trước nó, từ chính số đọc của thị trường.
-- `regime-risk-off` - trạng thái thị trường của nhóm chuyển sang phòng thủ.
+- `regime-risk-off` - trạng thái thị trường của nhóm đang phòng thủ và điểm tổng hợp của chính mã đó nghiêng về giảm.
 - `thesis-weakening`
 - `overheated` - bên long đang trả funding chen chúc.
 - `stale` - một cửa sổ nắm giữ đầy mà vẫn ở giá vốn.
@@ -430,12 +431,12 @@ Một phiên chạy mà phần tranh luận không trả lời được (chưa c
 
 #### Một đề xuất đã lưu mà giá đã rời khỏi các mức của nó thì trả về với dấu vô hiệu
 
-Mỗi thị trường khai mức rủi ro-lợi nhuận mà các mức giá vẫn phải đạt ở giá hiện tại. `equity-vn` và `crypto` đều là 1:1.
+Mỗi thị trường khai mức rủi ro-lợi nhuận mà các mức giá vẫn phải đạt ở giá hiện tại. Hiện mọi thị trường đều dùng 1:1.
 
-Trần đuổi giá trong kế hoạch (mức giá cao nhất còn đáng mua) chính là ngưỡng đó quy ra giá: (mục tiêu + R x cắt lỗ) / (1 + R). Kế hoạch và phép kiểm dùng lại đọc cùng một giá trị. Nên khi một thị trường chỉnh mức sàn, giá kế hoạch in ra và giá phép kiểm áp dụng thay đổi cùng lúc.
+Trần đuổi giá trong kế hoạch (mức giá cao nhất còn đáng mua) chính là ngưỡng đó quy ra giá: (mục tiêu + R x cắt lỗ) / (1 + R). Kế hoạch và phép kiểm dùng lại đọc cùng một giá trị, và trần không bao giờ nằm trên mức chốt lời đầu tiên. Nên khi một thị trường chỉnh mức sàn, giá kế hoạch in ra và giá phép kiểm áp dụng thay đổi cùng lúc.
 
-- Trên trần: câu trả lời hôm nay giữ nguyên.
-- Dưới trần, hoặc giá vượt cắt lỗ hay mục tiêu: dòng được phục vụ kèm `suggestion.levels-void`. `/suggest <mã> force` chạy một đề xuất mới.
+- Bằng hoặc dưới trần và còn trên cắt lỗ: câu trả lời hôm nay giữ nguyên.
+- Trên trần, hoặc giá chạm hay xuyên qua cắt lỗ: dòng được phục vụ kèm `suggestion.levels-void`. `/suggest <mã> force` chạy một đề xuất mới.
 - Cắt lỗ suy từ ATR, nên quy tắc co giãn theo độ biến động của từng thị trường chứ không theo một phần trăm phẳng.
 - Thị trường không khai mức sàn thì không đọc giá trực tiếp và giữ câu trả lời suốt thời gian chờ. Thị trường không đọc được giá thì nói rõ bằng `suggestion.standing-unverified`.
 
@@ -679,7 +680,7 @@ Cảnh báo thoát và cảnh báo sàng lọc gửi tới chat của bản tin.
 
 **Việc đánh giá** có giới hạn và dùng chung:
 
-- Mỗi nhịp duyệt qua mọi cảnh báo đang hoạt động, nên cắt lỗ hay mục tiêu được kiểm mỗi phút dù có bao nhiêu cảnh báo.
+- Mỗi nhịp duyệt qua các cảnh báo đang hoạt động, tối đa 40 trang, và nhịp sau tiếp tục từ chỗ đã dừng. Dưới ngưỡng đó, mọi cắt lỗ hay mục tiêu đều được kiểm mỗi phút.
 - Mỗi **công cụ mỗi nhịp** chỉ lấy một giá, dùng chung cho mọi cảnh báo theo dõi mã đó. Vừa nhanh vừa nhẹ cho giới hạn tốc độ của nguồn. Nó chỉ sống trong một nhịp.
 - Ngưỡng được so với **đỉnh và đáy của phiên**, không chỉ giá cuối, nên một mức bị chạm giữa hai lần kiểm vẫn nổ. Cảnh báo tạo sau khi phiên đã mở chỉ đọc giá cuối trong phiên đó, vì đỉnh và đáy của phiên gồm cả các biến động trước khi nó bắt đầu theo dõi.
 - Trên bảng giá của tiệm (vàng VN), cảnh báo theo dõi **giá mua vào**, số tiền tiệm trả khi bạn bán: cùng phía mà danh mục của bạn được định giá và mức cắt lỗ, mục tiêu được theo dõi, nên một khoản nắm giữ không thể vừa chạm ở chỗ này vừa chưa chạm ở chỗ kia. Chỉ đọc giá cuối đó, không dùng đỉnh và đáy của phiên. Danh sách, câu xác nhận, thông báo và bản tin đều ghi rõ phía này ("giá mua vào"), và khoảng cách trong `/alert list` đo từ giá đó. Cảnh báo bạn đặt từ trước vẫn giữ ngưỡng cũ và nay được đọc theo giá mua vào.
@@ -1169,7 +1170,7 @@ Thuật ngữ tiếng Việt được kiểm tự động lúc build. Lỗi nguy
 
 Schema bắt đầu gọn và lớn dần bằng migration. Các migration chạy theo thứ tự id, chỉ những cái chưa áp, và một migration đã áp thì không bao giờ đổi.
 
-Thời gian giữ dữ liệu thị trường được **tính ra, không cấu hình**. Đó là cửa sổ bằng chứng dài nhất mà một thị trường đã đăng ký khai, quy từ phiên ra ngày lịch theo quy tắc cuối tuần của chính thị trường đó, cộng 5% dự phòng.
+Thời gian giữ dữ liệu thị trường được **tính ra, không cấu hình**. Đó là cửa sổ bằng chứng dài nhất mà một thị trường đã đăng ký khai, quy từ phiên ra ngày lịch theo quy tắc cuối tuần của chính thị trường đó, cộng 5% dự phòng. Các phạm vi mà không nhà cung cấp nào phát lại, như báo cáo tài chính của một hồ sơ công bố, thì được giữ năm năm.
 
 Một giá trị cấu hình vừa sai theo mặc định vừa không có cách nào đánh giá. Một lượt dọn ngắn hơn cửa sổ bằng chứng dài nhất sẽ xóa các dòng mà quy trình tính yếu tố lại cần tới ở phiên chạy kế tiếp.
 
@@ -1223,7 +1224,7 @@ Phần hụt đó không tính được từ tỷ lệ đã cấu hình. Một l
 
 Phí sàn chỉ được ghi khi đó là một khoản bị thu. Khoản hoàn phí (OKX báo là phí dương) được ghi là không có phí, vì sổ không có phí âm. Binance in phí của một lần khớp trên các dòng giao dịch của nó, nên lần khớp chưa có dòng nào thì chưa có phí để ghi: nó được để chưa ghi thay vì ghi là miễn phí, và `/record sync` ghi nó khi các dòng xuất hiện.
 
-Khi bạn ghi một giao dịch ở sàn có khóa giao dịch, OpenAlpha tra xem sàn đó thật sự đã khớp gì trong ngày, cùng chiều, trên cùng mã. Nếu có **đúng một** lần khớp lệch không quá 1% so với cỡ bạn nêu, lần khớp đó tạo ra dòng: khối lượng khớp đã trừ phí tính bằng coin, giá bình quân, và phí quy ra tiền tệ giao dịch.
+Khi bạn ghi một giao dịch ở sàn có khóa giao dịch, OpenAlpha tra xem sàn đó thật sự đã khớp gì trong ngày, cùng chiều, trên cùng mã. Nếu có **đúng một** lần khớp lệch không quá 1% so với cỡ bạn nêu, lần khớp đó tạo ra dòng: khối lượng khớp đã trừ phí tính bằng coin, giá bình quân, và phí quy ra tiền tệ giao dịch. Nếu sổ đã có lần khớp đó (`/trade`, một lệnh thoát đã khớp hoặc `/record sync` đã ghi), việc ghi bị từ chối: cùng một giao dịch sẽ bị tính hai lần.
 
 Mọi trường hợp khác thì dòng giữ đúng như bạn gõ: sàn không có client, ngày nằm ngoài cửa sổ lịch sử của sàn, không khớp lần nào, có hai lần khớp mà lần nào cũng có thể đúng, hoặc sàn không trả lời. Phí bạn nêu không bao giờ bị ghi đè; nêu phí là cách ghi một giao dịch mà không hỏi được sàn. Dòng xác nhận nói rõ trường hợp nào đã xảy ra.
 
@@ -1373,7 +1374,7 @@ Một coin nắm ở hai nơi lưu ký được gộp thành một mức phơi n
 
 Giá trị thị trường được quy đổi theo tỷ giá hôm nay của đồng tiền của chính thị trường. Giá vốn được quy đổi theo tỷ giá đã lưu trên dòng lúc giao dịch được ghi, nên một bút toán cũ giữ đúng số tiền bạn thật sự bỏ ra. Phần chênh giữa hai con số là mức biến động tỷ giá trên những gì bạn nắm. Cuốn sổ báo nó thành một dòng riêng, thay vì gộp vào biến động giá.
 
-Đồng tiền thuộc về thị trường. Crypto thanh toán bằng **USDT** và vàng bằng **USD**, và mỗi bên quy đổi theo tỷ giá mà chính thị trường đó dùng để giao dịch: `USDTVND` cho coin, `USDVND` cho vàng.
+Đồng tiền thuộc về thị trường. Crypto thanh toán bằng **USDT**, cổ phiếu Mỹ bằng **USD** và tài sản VN (cổ phiếu và vàng VN) bằng **VND**, và mỗi bên quy đổi theo tỷ giá mà chính thị trường đó dùng để giao dịch: `USDTVND` cho coin, `USDVND` cho cổ phiếu Mỹ. Vàng VN không cần tỷ giá.
 
 Tỷ giá USD liên ngân hàng cố ý không dùng cho coin. USDT không phải USD, và người nắm crypto không thể giao dịch ở tỷ giá liên ngân hàng. Đo ngày 2026-09-08, hai mức lệch nhau 0,3%, toàn bộ theo chiều làm cuốn sổ trông lớn hơn thực tế.
 
@@ -1487,7 +1488,7 @@ Một vị thế đã định giá được đánh dấu là:
 - `live` - số quan sát của nó mới hơn giá đóng cửa của phiên đã chốt gần nhất trên lịch thị trường của chính công cụ đó;
 - `close` - nó chính là giá đóng đã chốt đó.
 
-Mỗi thị trường trả lời theo lịch của chính nó, nên một cuốn sổ có thể giữ cả hai cùng lúc: cổ phiếu VN chốt lúc 15:00 giờ Hà Nội trong khi crypto chưa từng ngừng giao dịch.
+Mỗi thị trường trả lời theo lịch của chính nó, nên một cuốn sổ có thể giữ cả hai cùng lúc: cổ phiếu VN đóng cửa lúc 14:45 giờ Hà Nội trong khi crypto chưa từng ngừng giao dịch.
 
 Cả cuốn sổ là `live` chỉ khi **mọi** vị thế đã định giá đều live; nếu không thì là `close`.
 
@@ -1531,9 +1532,9 @@ Các quy tắc sức khỏe tạo ra những phát hiện này, mỗi cái mang 
 | `etf-cap-breach` | các ETF của một nhóm cộng lại vượt trần ETF của nhóm đó |
 | `segment-drift` | một nhóm lệch 5 điểm trở lên so với mục tiêu |
 | `position-cap-breach` | một mã vượt trần mỗi vị thế của nhóm nó |
-| `concentration` | một mã chiếm 20% NAV trở lên (quỹ ETF đã có trần ETF của nhóm thì không tính) |
+| `concentration` | một mã chiếm 20% NAV trở lên (quỹ ETF thuộc nhóm có đặt trần ETF thì không tính; `etf-cap-breach` lo phần đó) |
 | `sector-cap-breach` | một ngành vượt `maximum-sector-pct-nav` |
-| `reserve-below-target` | tiền mặt dưới `reserve-pct-nav` |
+| `reserve-below-target` | tiền mặt đã chốt dưới `reserve-pct-nav` |
 | `excluded-holding` | bạn vẫn nắm thứ nằm trong danh sách loại trừ |
 | `illiquid-position` | một vị thế cần hơn 5 phiên để thoát |
 
@@ -1555,7 +1556,7 @@ openalpha chat --message "/profile reset"
 
 **Các trường đặt được:**
 
-- `risk-level`, `risk-capacity`, `risk-willingness`, `horizon`, `goal`
+- `risk-level`, `risk-capacity`, `risk-willingness`, `goal`
 - `maximum-sector-pct-nav` - phần tối đa của tổng tài sản được dồn vào một ngành
 - `reserve-pct-nav` - phần tiền mặt luôn giữ lại. Mục tiêu tiền mặt không bao giờ thấp hơn mức này: nâng mức dự trữ vượt mục tiêu tiền mặt thì mục tiêu được kéo lên bằng nó và các nhóm khác co lại theo tỷ lệ; tỷ trọng bạn tự đặt giữ nguyên, và lệnh bị từ chối nếu chúng không còn vừa. Tự đặt mục tiêu tiền mặt thấp hơn mức dự trữ cũng bị từ chối. Hạ mức dự trữ thì mục tiêu tiền mặt giữ nguyên; `/profile reset` đặt lại từ đầu
 - `regime-scale` - mỗi lần mua chỉ dùng tối đa chừng này số tiền định mua (0,75 là 75%); thị trường phòng thủ có thể hạ thấp hơn nữa
@@ -1740,7 +1741,7 @@ Mọi dòng tiền mặt nêu nơi lưu ký của nó, và một lệnh mua bị
 
 ## Đặt lệnh
 
-**Hãy bắt đầu trên tài khoản demo.** Đường đặt lệnh mới được kiểm tĩnh, chưa kiểm trên một tài khoản OKX hay Binance thật. Hãy chạy hết trang này trên một cuốn sổ OKX demo hoặc Binance testnet, gồm cả các phép kiểm ở bước 9, trước khi dùng khóa thật.
+**Hãy bắt đầu trên tài khoản demo.** Đường đặt lệnh mới được kiểm tĩnh, chưa kiểm trên một tài khoản OKX hay Binance thật. Hãy chạy hết trang này trên một cuốn sổ OKX demo hoặc Binance Demo Trading, gồm cả các phép kiểm ở bước 9, trước khi dùng khóa thật.
 
 `/trade` và công cụ `order_place` đặt lệnh spot trên **OKX** hoặc **Binance**: lệnh thị trường và limit, mua và bán, kèm chốt lời/cắt lỗ tùy chọn trên lệnh mua. Mỗi lệnh bị chặn trần trước khi bạn được hỏi, được bạn duyệt trước khi đi ra, và được phản chiếu vào sổ lệnh khi khớp.
 
@@ -1796,12 +1797,12 @@ Bạn đổi tên các biến được ở `credentials` dưới `[trading.venue
 
 ### 3. Xác nhận nó đã được đăng ký
 
-`/trade` chỉ tồn tại khi một sàn đã đăng ký có client sàn. Với OKX, điều đó nghĩa là cả ba thông tin đăng nhập đều giải được. Không có chúng thì OKX vẫn là một sàn để bạn ghi giao dịch, chỉ là không có gì để đặt lệnh qua. Không có `/help`. Hãy gõ `/trade` không kèm đối số và đọc câu trả lời:
+Một sàn chỉ có client sàn khi thông tin đăng nhập của nó giải được. Với OKX, điều đó nghĩa là cả ba thông tin. Không có chúng thì OKX vẫn là một sàn để bạn ghi giao dịch, chỉ là không có gì để đặt lệnh qua. `/trade` lúc nào cũng là một câu lệnh. Hãy gõ nó không kèm đối số và đọc câu trả lời:
 
-- **dòng cách dùng** - đã đăng ký, bạn sẵn sàng;
-- **unknown command** - thông tin đăng nhập chưa giải được. Log khởi động nói cái nào: `trading.order_credentials_missing` nêu tên chính xác các biến nó đã tìm.
+- **những gì đang chờ, hoặc "Không có lệnh nào đang chờ xác nhận, OpenAlpha chưa đặt lệnh thoát nào trên sàn, và sổ cũng không thiếu lệnh nào sàn đã khớp."** - đã đăng ký, bạn sẵn sàng. `/trade help` in dòng cách dùng;
+- **"Mình chưa đặt lệnh được vì chưa sàn nào có khóa API."** - thông tin đăng nhập chưa giải được. Câu trả lời nêu các biến mà từng sàn còn thiếu, và log khởi động nói cùng điều đó: `trading.order_credentials_missing` nêu tên chính xác các biến nó đã tìm.
 
-Công cụ `order_place` và `order_exits` theo cùng cổng đó, nên một bản cài chưa từng cấu hình sàn thì không có bề mặt đặt lệnh nào.
+Công cụ `order_place` và `order_exits` theo cùng cổng đó, nên một bản cài chưa từng cấu hình sàn thì không có công cụ đặt lệnh nào.
 
 **Duyệt.** `order_place` hỏi bạn ở mọi lời gọi và không đưa quyết định ghi nhớ. Nó từ chối thẳng khi
 chế độ duyệt của phiên chạy là `bypass`, trừ khi đặt `[trading.orders] allow_unattended`.
@@ -1991,7 +1992,7 @@ Các trần được đọc **lại** bên trong cửa sổ đó, kể cả tr�
 
 Mỗi bước là một kiểu hỏng riêng mà thiết kế này sinh ra để ngăn. Các bước đầu giúp bạn khỏi phải chẩn đoán một lỗi chữ ký khi tiền đang chạy.
 
-- [ ] **Thiếu thông tin đăng nhập** - bỏ đặt một biến: log nêu tên nó, `/trade` là unknown, dịch vụ nền vẫn khởi động.
+- [ ] **Thiếu thông tin đăng nhập** - bỏ đặt một biến: log nêu tên nó, `/trade` trả lời "Mình chưa đặt lệnh được", dịch vụ nền vẫn khởi động.
 - [ ] **Chữ ký** - tới được lời nhắc là đã chứng minh dấu thời gian, digest, đường dẫn đã ký và body đều đúng. Chúng hỏng giống hệt nhau, nên hãy tách cái này trước.
 - [ ] **Xác nhận trong năm phút**, cùng chat, cùng người dùng - nó đặt, thay vì lặng lẽ không làm gì.
 - [ ] **Cỡ theo đơn vị gốc** - một lệnh thị trường mua `0.001 BTC` khớp khoảng 0,001 BTC. Đọc biên nhận, không đọc yêu cầu.

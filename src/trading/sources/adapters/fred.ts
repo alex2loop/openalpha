@@ -217,14 +217,12 @@ function firstUsableObservation(
   return undefined
 }
 
+/** The newest row the provider printed, usable or not: where every recent value is blank, the date
+ *  is the one thing left to say about the series. */
 function latestKnownObservation(payload: FredObservations): TradingDay | undefined {
-  for (const observation of payload.observations) {
-    if (usableValueOf(observation.value) !== undefined) {
-      return tradingDay(observation.date)
-    }
-  }
+  const [latest] = payload.observations
 
-  return undefined
+  return latest === undefined ? undefined : tradingDay(latest.date)
 }
 
 function seriesIdOf(seriesId: string): MacroSeriesId {

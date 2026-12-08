@@ -310,7 +310,7 @@ Bố cục dưới `data_dir`:
   logs/agents/<agentId>/agent.log.N log chạy riêng theo agent, được giữ lại
   backups/                          bản sao lưu `db backup`, cùng ảnh chụp pre-migration/ và pre-rollback/
     daily/                          bản sao hằng ngày của dịch vụ nền, giữ `[retention] daily_backups` bản mới nhất
-  plugins/                          plugin đã cài
+  plugins/                          chỉ khi `[plugins] dirs` trỏ tới đây
   workspaces/<agentId>/             thư mục nháp riêng của từng agent
     run/                            HOME của tiến trình con; chỉ `workspace cleanup` có xác nhận mới dọn
     tmp/                            thư mục tạm của tiến trình con; `workspace cleanup` dọn, và một lần

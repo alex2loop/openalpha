@@ -67,14 +67,15 @@ A fixed route table decides which source serves a scope, and in what order. Heal
 |---|---|---|
 | `yahoo` | gold quotes and bars, fiat FX | no |
 | `rss` | news feeds, by region or as the fallback for any scope | no |
-| `google-news` | crypto headlines, ahead of `rss` | no |
-| `okx` | crypto quotes when `okx` is the `crypto` default venue | no |
+| `google-news` | crypto and US-stock headlines, ahead of `rss` | no |
+| `okx` | crypto quotes, second behind `binance`; the `crypto` default venue goes first | no |
 | `binance` `binance-futures` `alternative-me` | crypto quotes and bars; funding, open interest (with its change) and long/short ratio; sentiment | no |
 | `bybit` | crypto bars for names `binance` spot does not list | no |
 | `mexc` | crypto bars and quotes for names neither `binance` nor `bybit` list | no |
 | `coingecko` | last fallback for the crypto board; the only source that looks up one symbol past every board; the rate a settlement coin trades at against a fiat; the dong's FX history as USDT's price in dong, behind `yahoo` | `COINGECKO_API_KEY` (optional) |
 | `vndirect` | VN instruments, bars, fundamentals, events, flows, foreign room, street recommendations, VN macro, daily commodity prices, VN news | no |
 | `vndirect-index` | levels for the indices the daemon reads: the daily history, ahead of `vietcap-chart` and `entrade`; kept apart from `vndirect` so an index outage does not pause the share bars | no |
+| `vndirect-mkw` | what each VN stock added to an index this session; the broker's market-watch host, read only when the Market tab asks | no |
 | `entrade` | VN quotes and bars; behind `vietcap-chart` for a quote on a level, behind `vndirect-index` for index bars (it charts only the four headline indices) | no |
 | `vietcap` | VN index basket membership (`vn30`, `vn100`) and per-name trade sides | no |
 | `vps-board` | VN index basket membership, behind `vietcap`; it answers only when its VN30 names all sit inside its VN100 list | no |
@@ -105,7 +106,7 @@ One kind is defined but **unrouted**: crypto spot-ETF net flows. No provider has
 
 **The VN scraping sources and the gold boards are fragile**, and being on by default does not change that:
 
-- `vndirect`, `vndirect-index`, `entrade`, `vietcap` and `vps-board` read undocumented internal broker endpoints with no SLA.
+- `vndirect`, `vndirect-index`, `vndirect-mkw`, `entrade`, `vietcap` and `vps-board` read undocumented internal broker endpoints with no SLA.
 - `vietcombank` reads the bank's own website feed.
 - `cafef` reads a consumer site's own AJAX handler and publishes rows whose value and volume contradict each other; those rows are dropped, not filed.
 - `pnj` reads a storefront's own endpoint.
@@ -349,7 +350,7 @@ None of this changes confidence, levels or size. The reads go to the `[[model_ti
 `reduce` carries a reason. Three come from the plan: `over-target` trims a weight back to target, `weak-signal` exits a name whose composite fell below the hold line (never a fund, which tracks an index rather than a company), and `over-cap` sells a name back to a cap it ran past, so `/suggest` names the same cause `/rebalance` prints. A sale out of a segment you set to 0% reads as `over-target`, since its target is zero. The rest are evidence turning against a name you hold, each selling its own share of the position:
 
 - `structure-broken` - a close below the low of the sessions before it, from the market's own read.
-- `regime-risk-off` - the segment's market state turned defensive.
+- `regime-risk-off` - the segment's market state is defensive and the name's own composite reads bearish.
 - `thesis-weakening`
 - `overheated` - longs paying crowded funding.
 - `stale` - a full holding window at cost.
@@ -429,12 +430,12 @@ A run whose debate never answered (no model key, a role that failed, no budget l
 
 #### A stored suggestion whose levels the price has left comes back marked void
 
-Each market declares the risk-reward its levels must still pay at the current price. `equity-vn` and `crypto` both use 1:1.
+Each market declares the risk-reward its levels must still pay at the current price. Every market uses 1:1 today.
 
-The plan's chase ceiling (the highest price still worth paying) is that same threshold solved for price: (target + R x stop) / (1 + R). The plan and the reuse check read the same value. So if a market changes its floor, the price the plan prints and the price the check enforces move together.
+The plan's chase ceiling (the highest price still worth paying) is that same threshold solved for price: (target + R x stop) / (1 + R). The plan and the reuse check read the same value, and the ceiling never sits above the first take-profit. So if a market changes its floor, the price the plan prints and the price the check enforces move together.
 
-- Above the ceiling, today's answer stands.
-- Below it, or past the stop or target, the row is served with `suggestion.levels-void`. `/suggest <ticker> force` runs a fresh call.
+- At or under the ceiling and above the stop, today's answer stands.
+- Above the ceiling, or at or through the stop, the row is served with `suggestion.levels-void`. `/suggest <ticker> force` runs a fresh call.
 - The stop is ATR-derived, so the rule scales with each market's own volatility rather than a flat percent.
 - A market that declares no floor reads no live quote and keeps its answer for the whole cooldown. One whose quote cannot be read says so with `suggestion.standing-unverified`.
 
@@ -676,7 +677,7 @@ Exit and screener alerts go to the brief's chat. So while that chat stays revoke
 
 **Evaluation** is bounded and shared:
 
-- A tick pages through every active alert, so a stop or target is checked each minute however many are live.
+- A tick pages through the active alerts, up to 40 pages, and picks up where it stopped on the next tick. Below that many, every stop or target is checked each minute.
 - One quote is fetched **per instrument per tick** and reused by every alert watching that name. That is faster and kinder to the source's rate limit. It lives for one tick only.
 - Thresholds compare against the **session's high and low**, not just the last price, so a level touched between two checks still fires. An alert created after its session opened reads only the last price for that session, because the high and low include moves from before it was watching.
 - On a dealer board (VN gold) an alert watches the **buy price**, what the shop pays you: the same side your holding is valued on and its stop and target are watched on, so one holding never reads as crossed in one place and not in another. Only that last price is read, with no session high or low. The list, the confirmation, the notice and the brief name the side ("buy price"), and the distance in `/alert list` is measured from it. An alert you set before this keeps its threshold and is now read on the buy side.
@@ -1160,7 +1161,7 @@ Vietnamese terms are checked at build time. The dangerous mistake is not a trans
 
 The schema starts consolidated and grows by migration. Migrations run in id order, only those not yet applied, and an applied migration never changes.
 
-How long market data is kept is **worked out, not configured**. It is the longest evidence window any registered market declares, converted from sessions to calendar days with that market's own weekend rule, plus a 5% margin.
+How long market data is kept is **worked out, not configured**. It is the longest evidence window any registered market declares, converted from sessions to calendar days with that market's own weekend rule, plus a 5% margin. Scopes no provider will serve again, such as a filing's accounts, are kept for five years instead.
 
 A configured value was wrong by default, and there was no good way to judge it. A cleanup shorter than the longest evidence window would delete rows that the factor pipeline asks for again on its next run.
 
@@ -1214,7 +1215,7 @@ That shortfall cannot be calculated from the configured rate. An order fills as 
 
 The venue's fee is booked as a charge only. A rebate (OKX reports one as a positive fee) books as no fee, since the book holds no negative fee. Binance prints a fill's fee on its trade rows, so a fill with no rows yet has no fee to book: it is left unbooked rather than booked as free, and `/record sync` books it once the rows appear.
 
-When you record a trade at a venue with trading credentials, OpenAlpha looks up what that venue actually filled that day, on that side, in that instrument. If there is **exactly one** fill within 1% of the size you stated, that fill makes the row: its filled quantity net of a fee taken in coins, its average price, and its fee priced in the transaction currency.
+When you record a trade at a venue with trading credentials, OpenAlpha looks up what that venue actually filled that day, on that side, in that instrument. If there is **exactly one** fill within 1% of the size you stated, that fill makes the row: its filled quantity net of a fee taken in coins, its average price, and its fee priced in the transaction currency. If the book already holds that fill (`/trade`, an exit that filled or `/record sync` booked it), the record is refused instead: the same trade would count twice.
 
 In every other case the row stays as you typed it: a venue with no client, a day outside the venue's history window, no match, two fills that could both be it, or a venue that does not answer. A fee you state is never overridden; stating one is how you record a trade the exchange cannot be asked about. The confirmation tells you which of the two happened.
 
@@ -1363,7 +1364,7 @@ A coin held at two custodians is merged into one exposure, so it is quoted once,
 
 A market value converts at today's rate for the market's own currency. A cost basis converts at the rate saved on the row when the trade was recorded, so an old entry keeps what it really cost you. The difference between the two is how much the currency moved on what you hold. The book reports it on its own line instead of mixing it into the price move.
 
-The currency belongs to the market. Crypto settles in **USDT** and gold in **USD**, and each converts at the rate its own market trades against: `USDTVND` for coins, `USDVND` for gold.
+The currency belongs to the market. Crypto settles in **USDT**, US stocks in **USD** and VN assets (stocks and VN gold) in **VND**, and each converts at the rate its own market trades against: `USDTVND` for coins, `USDVND` for US stocks. VN gold needs no rate.
 
 The interbank USD rate is deliberately not used for coins. USDT is not USD, and a crypto holder cannot actually trade at the interbank rate. Measured on 2026-09-08, the two were 0.3% apart, all of it in the direction that made the book look bigger than it was.
 
@@ -1500,7 +1501,7 @@ A priced position is marked either:
 - `live` - its observation is later than the last settled session close on that instrument's own market calendar;
 - `close` - it is that settled close.
 
-Each market answers on its own calendar, so one book can hold both at once: VN equities settled at 15:00 Hanoi while crypto never stopped trading.
+Each market answers on its own calendar, so one book can hold both at once: VN equities closed at 14:45 Hanoi while crypto never stopped trading.
 
 The book as a whole is `live` only when **every** priced position is live; otherwise it is `close`.
 
@@ -1544,9 +1545,9 @@ The health rules produce these findings, each carrying the **subject** it is abo
 | `etf-cap-breach` | a segment's ETFs together are above that segment's ETF ceiling |
 | `segment-drift` | a segment is 5 points or more from its target |
 | `position-cap-breach` | one name is above the per-position ceiling for its segment |
-| `concentration` | one name is 20% or more of NAV (a fund under its segment's ETF ceiling is exempt) |
+| `concentration` | one name is 20% or more of NAV (a fund in a segment that sets an ETF ceiling is exempt; `etf-cap-breach` covers it) |
 | `sector-cap-breach` | a sector is above `maximum-sector-pct-nav` |
-| `reserve-below-target` | cash is below `reserve-pct-nav` |
+| `reserve-below-target` | settled cash is below `reserve-pct-nav` |
 | `excluded-holding` | you still hold something on your exclusion list |
 | `illiquid-position` | a position would take more than 5 sessions to exit |
 
@@ -1568,7 +1569,7 @@ openalpha chat --message "/profile reset"
 
 **Settable fields:**
 
-- `risk-level`, `risk-capacity`, `risk-willingness`, `horizon`, `goal`
+- `risk-level`, `risk-capacity`, `risk-willingness`, `goal`
 - `maximum-sector-pct-nav` - the most of your total assets one sector may take
 - `reserve-pct-nav` - the cash you always keep. The cash target never sits below it: raising the reserve past the cash target lifts the target to it and shrinks the other segments in proportion; hand-set targets stay, and the change is refused if they no longer fit. A cash target you name below the reserve is refused too. Lowering the reserve leaves the cash target where it is; `/profile reset` re-seeds it
 - `regime-scale` - the most of a planned buy that is used each time (0.75 uses 75%); a defensive market can lower it further
@@ -1755,7 +1756,7 @@ Every cash row names its custodian, and a buy is capped by the cash at the venue
 
 ## Orders
 
-**Start on a demo account.** The order path has been checked statically, not yet against a live OKX or Binance account. Work through this page on an OKX demo or Binance testnet book, including the checks in step 9, before you use live keys.
+**Start on a demo account.** The order path has been checked statically, not yet against a live OKX or Binance account. Work through this page on an OKX demo or Binance Demo Trading book, including the checks in step 9, before you use live keys.
 
 `/trade` and the `order_place` tool place spot orders on **OKX** or **Binance**: market and limit, buy and sell, with an optional take-profit/stop-loss on a buy. Every order is capped before you are asked, approved by you before it goes out, and mirrored into the ledger when it fills.
 
@@ -1811,12 +1812,12 @@ You can rename the variables in `credentials` under `[trading.venues.okx]`, and 
 
 ### 3. Confirm it registered
 
-`/trade` exists only when a registered venue has an exchange client. For OKX that means all three credentials resolve. Without them OKX is still a venue you record trades against; it just has nothing to place through. There is no `/help`. Type `/trade` with no arguments and read the reply:
+A venue has an exchange client only when its credentials resolve. For OKX that means all three. Without them OKX is still a venue you record trades against; it just has nothing to place through. `/trade` is always a command. Type it with no arguments and read the reply:
 
-- **the usage line** - registered, you are ready;
-- **unknown command** - credentials did not resolve. The boot log says which: `trading.order_credentials_missing` names the exact variables it looked for.
+- **what is outstanding, or "Nothing staged, no exit placed through OpenAlpha, and nothing the exchange took that your book is missing."** - registered, you are ready. `/trade help` prints the usage line;
+- **"I can't place orders yet: no exchange has an API key."** - credentials did not resolve. The reply names the variables each exchange is missing, and the boot log says the same: `trading.order_credentials_missing` names the exact variables it looked for.
 
-The `order_place` and `order_exits` tools follow the same gate, so an install that never configures an exchange has no order surface at all.
+The `order_place` and `order_exits` tools follow the same gate, so an install that never configures an exchange has no order tools.
 
 **Approval.** `order_place` asks you on every call and offers no remembered decision. It refuses
 outright when the run's approval mode is `bypass`, unless `[trading.orders] allow_unattended` is set.
@@ -2006,7 +2007,7 @@ The caps are read **again** inside that window, and so are the saved profile's p
 
 Each step is a distinct failure this design exists to prevent. The early ones stop you diagnosing a signature bug with money moving.
 
-- [ ] **Missing credential** - unset one variable: the log names it, `/trade` is unknown, the daemon still starts.
+- [ ] **Missing credential** - unset one variable: the log names it, `/trade` answers "I can't place orders yet", the daemon still starts.
 - [ ] **Signing** - reaching a prompt at all proves the timestamp, digest, signed path and body are right. They fail identically, so isolate this first.
 - [ ] **Confirm within five minutes**, same chat, same user - it places, rather than silently doing nothing.
 - [ ] **Base-unit sizing** - a market buy of `0.001 BTC` fills about 0.001 BTC. Read the receipt, not the request.

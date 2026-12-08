@@ -328,6 +328,8 @@ back to `[[models]]`). `macro-extract/verify.ts` keeps a figure only if its quot
 in the quote, a change series' sign matches the words before it (`giảm` is negative; levels such as PMI are never sign-checked),
 its month is the document's, and it lies in the series' range. A kept figure and its quote land in `series_points` and
 `series_provenance` in one transaction with the `macro_documents` row. A press figure never replaces the statistics office's.
+A read whose reply was unreadable or had a figure refused stays unread and is tried again on a later tick, up to three
+reads of that document in all; a report series printed only quarterly would otherwise stay stale until the next quarter.
 
 **`vietcap-statements`, `vndirect` ratios, commodities.** `vietcap-statements` serves a name's full-year and quarterly accounts.
 `vndirect` serves `valuationRatios` (daily P/E and P/B plus five-year averages). `commodityPrices` has two providers that never
@@ -366,6 +368,8 @@ the monthly series no free daily feed has.
 leads that desk by two sessions, while `vndirect` drops whole sessions of it (four of 68 trading days, measured over four
 months). The flows reader asks for it only over the sessions still missing that leg, never the newest: the desk publishes after
 the close, so those are missing at every provider, and asking would sweep the universe daily for data nobody holds yet.
+
+**`vndirect` foreign flows.** A session where every name's foreign buy and sell value are zero is one the endpoint never filled (it was measured answering all zeros for a session that traded trillions), so the market read drops that day and it reads as absent until a later pass fills it; a single name at zero is normal and stays.
 
 **Crypto quotes** lead with the `crypto` default venue (`default_for` under `[trading.venues.<id>]`, `binance` unless set) when it
 is also a provider: a plan priced anywhere else quotes a number the operator cannot get filled at. `okx` does not list every
@@ -853,6 +857,7 @@ never worth holding the universe for; the universe then settles without it, keep
 - **`staleKinds` decides what a refresh refetches**, because only the market knows each kind's cadence (a listing weekly,
   fundamentals every few sessions). A stored attempt must first pass one test: the day it claims must have settled by the time
   it was written, or a pass inside the settle gap pins the kind to a tape still forming.
+  A full VN `fundamentals` pass that lands fewer new snapshots than `FUNDAMENTALS_LANDED_SHARE` of its targets (ratios restate in a weekly batch, so a pass that finds nearly every name already stored ran before it) settles `fresh` and writes no attempt, so the next run asks again.
 - **A failed attempt is judged by status, not by `staleKinds`.** The stamps (`attemptedAt`, `asOf`, `coveredFrom`) of a pass that settled `unavailable`, `partial` or `retained` read as current, since it is the newest pass. `buildStaleCaveats` (`features/market-data/ops/ensure.ts`) therefore reads the status from the same attempt rows the stale check loads (one query, no second table) and states `market-data.refresh-failed` with `{ kind, asOf }` for every kind whose latest attempt settled `unavailable` or `retained` (`FAILED_STATUSES`; `partial` is left out, since a wide board where a few names are never served settles partial on every pass); that kind is left out of the `market-data.evidence-stale` date, so it is reported once. `asOf` is the session the failed attempt stood for, not the day of what is stored, so the caveat says the data is no newer than it. A later attempt that succeeds replaces the row and ends the caveat. A kind that throws, or is refused before any target exists, writes no row and so no caveat.
 - **Kinds run in stages.** `equity-vn` runs `bars`, `fundamentals` and `flows` together, then `macro`, then `accounts`: the
   last two read the cross-section the first three rewrite. A stage settles every kind before the next starts, so a kind that

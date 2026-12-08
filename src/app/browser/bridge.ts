@@ -19,6 +19,7 @@ import { handleChatFrame } from '@/app/server/ws/frames'
 import { toLaneTag } from '@/app/server/ws/runs'
 import { commandHeadOf, RESEARCH_COMMAND } from '@/commands/api'
 import { formatErrForLog } from '@/core/security/credentials'
+import { t } from '@/i18n'
 import { StorageFullError } from '@/persistence/api'
 
 /** A request reaches the same route table the daemon serves; only the host of its URL is made up. */
@@ -384,36 +385,53 @@ function errorReply(id: string, code: 'unavailable' | 'internal'): WorkerReply {
 async function serveFrame(ctx: BridgeContext, frame: ClientFrame): Promise<void> {
   const { root } = ctx.state
 
-  if (root === undefined || frame.type === 'hello') {
+  if (frame.type === 'hello') {
     return
   }
 
   const sink = createSink(ctx)
 
+  // The database is reopening: a line sent now would otherwise vanish and leave the page waiting.
+  if (root === undefined) {
+    if (frame.type === 'chat' || frame.type === 'steer') {
+      refuse(sink, frame, t(ctx.state.locale, 'ui.office.error.unavailable'))
+    }
+
+    return
+  }
+
   if (frame.type === 'chat' || frame.type === 'steer') {
     const refusal = keyRefusalOf(ctx, frame.message, root.app.config)
 
-    // A steer belongs to a turn still running, which the refusal must not end.
-    if (refusal !== undefined && frame.type === 'steer') {
-      sink.send({ type: 'chat', kind: 'steer_dropped', text: refusal, ...toLaneTag(frame.id) })
-
-      return
-    }
-
     if (refusal !== undefined) {
-      sink.send({
-        type: 'chat',
-        kind: 'error',
-        code: 'unavailable',
-        message: refusal,
-        ...toLaneTag(frame.id),
-      })
+      refuse(sink, frame, refusal)
 
       return
     }
   }
 
   await handleChatFrame(frame, sink, root.chat)
+}
+
+/** A steer belongs to a turn still running, which the refusal must not end. */
+function refuse(
+  sink: FrameSink,
+  frame: Extract<ClientFrame, { readonly type: 'chat' | 'steer' }>,
+  text: string
+): void {
+  if (frame.type === 'steer') {
+    sink.send({ type: 'chat', kind: 'steer_dropped', text, ...toLaneTag(frame.id) })
+
+    return
+  }
+
+  sink.send({
+    type: 'chat',
+    kind: 'error',
+    code: 'unavailable',
+    message: text,
+    ...toLaneTag(frame.id),
+  })
 }
 
 // A line that calls the model with no key would fail, and `/research` with no search key would

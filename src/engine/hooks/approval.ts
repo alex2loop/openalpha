@@ -1,7 +1,6 @@
 import type { ToolErrorCode } from '@/core/errors'
 import type { EventBus } from '@/core/events'
 import type { RunId, SessionId } from '@/core/ids'
-import type { ToolCall } from '@/core/tool'
 import type {
   ApprovalAnswer,
   ApprovalDecision,
@@ -11,6 +10,7 @@ import type {
 import type { ApprovalGate, PreparedToolCall, RunView, ToolGateResult } from '@/engine/types/run'
 import { RunHalted, ToolError } from '@/core/errors'
 import { scrubCredentials } from '@/core/security/credentials'
+import { truncate } from '@/core/utils/text'
 import { APPROVAL_ARGS_PREVIEW_CHARS, APPROVAL_DEFAULT_DENIAL } from '@/engine/constants'
 import { approvalContextFor } from '@/engine/hooks/approval-context'
 import { approvalKeyFor, createApprovalManager } from '@/engine/hooks/approval-manager'
@@ -33,6 +33,7 @@ interface ApprovalDecisionDeps {
   readonly approval: ToolApproval
   readonly key: string
   readonly call: PreparedToolCall
+  readonly argsSummary: string
   readonly bus: EventBus
 }
 
@@ -152,9 +153,17 @@ export function createApprovalGate(deps: {
     }
 
     const dedupKey = `${run.identity.runId}:${call.name}:${JSON.stringify(call.input ?? {})}`
+    const preview = argsPreviewOf(call)
 
     return deps.manager.dedupApproval(dedupKey, () =>
-      decideApproval({ run, approval, key, call, bus: deps.bus })
+      decideApproval({
+        run,
+        approval,
+        key,
+        call: preview.call,
+        argsSummary: preview.text,
+        bus: deps.bus,
+      })
     )
   }
 }
@@ -218,8 +227,7 @@ async function decideApproval(deps: ApprovalDecisionDeps): Promise<ToolGateResul
 }
 
 async function awaitDecision(deps: ApprovalDecisionDeps): Promise<DecisionOutcome> {
-  const { approval, call, run } = deps
-  const argsSummary = argsSummaryFor(call)
+  const { approval, argsSummary, call, run } = deps
 
   if (run.state.abort.signal.aborted) {
     return { kind: 'abort' }
@@ -370,8 +378,24 @@ async function awaitEventDecision(deps: EventDecisionDeps): Promise<DecisionOutc
   }
 }
 
-function argsSummaryFor(call: ToolCall): string {
-  return scrubCredentials(JSON.stringify(call.input ?? {})).slice(0, APPROVAL_ARGS_PREVIEW_CHARS)
+interface ArgsPreview {
+  readonly text: string
+  readonly call: PreparedToolCall
+}
+
+// The prompt shows the arguments up to a cap. A call past it is marked cut, which also takes away
+// "remember": an approval must not cover arguments the operator never read.
+function argsPreviewOf(call: PreparedToolCall): ArgsPreview {
+  const scrubbed = scrubCredentials(JSON.stringify(call.input ?? {}))
+
+  if (scrubbed.length <= APPROVAL_ARGS_PREVIEW_CHARS) {
+    return { text: scrubbed, call }
+  }
+
+  return {
+    text: truncate(scrubbed, APPROVAL_ARGS_PREVIEW_CHARS),
+    call: { ...call, presentation: { ...call.presentation, truncated: true } },
+  }
 }
 
 function blockResult(code: ToolErrorCode, message: string): ToolGateResult {

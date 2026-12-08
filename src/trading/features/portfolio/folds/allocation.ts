@@ -2,21 +2,14 @@ import type { AdviceInput } from '@/trading/features/portfolio/folds/advice-inpu
 import type { PortfolioCandidate } from '@/trading/features/portfolio/folds/candidate'
 import type { CapBind, Ceiling, CeilingFor } from '@/trading/features/portfolio/folds/distribution'
 import type { CapTrim } from '@/trading/features/portfolio/folds/policy'
-import type {
-  CapReason,
-  PositionChange,
-  SegmentTarget,
-  ValuedBook,
-} from '@/trading/features/portfolio/types'
+import type { CapReason, ValuedBook } from '@/trading/features/portfolio/types'
 import type { Caveat } from '@/trading/kernel/caveat'
 import type { PortfolioSegment } from '@/trading/kernel/instrument'
-import type { UserProfile } from '@/trading/kernel/operator/profile'
 import { DISTRIBUTION_EPSILON, distribute } from '@/trading/features/portfolio/folds/distribution'
 import {
   capTrims,
   compareCandidates,
   coreOf,
-  driftBand,
   etfCeilingPctNav,
   isWeakHolding,
   turnoverCapPctNav,
@@ -64,68 +57,6 @@ export function currentPositionWeights(
   return weights
 }
 
-/** One row per profile target, drifted or not: allocation answers "where should the portfolio be
- *  and where does today's plan leave it", rebalance answers "what changes today". */
-export function allocationRows(
-  input: AdviceInput,
-  plan: readonly PositionChange[]
-): readonly SegmentTarget[] {
-  const current = currentSegmentWeights(input.valued)
-  const planned = plannedDeltas(plan)
-
-  return segmentEntries(input.profile.segmentTargets)
-    .map(([segment, targetPctNav]) => {
-      const currentPctNav = current.get(segment) ?? 0
-
-      return {
-        kind: 'segment-target' as const,
-        segment,
-        currentPctNav,
-        targetPctNav,
-        afterPlanPctNav: currentPctNav + (planned.get(segment) ?? 0),
-        driftBandPctNav: driftBand(targetPctNav, input.rebalancePolicy),
-        // Cash seeds no cap, so the lookup is what omits it — no branch on the segment id needed.
-        ...capOf(input.profile, segment),
-        ...etfOf(input, segment),
-      }
-    })
-    .sort((left, right) => left.segment.localeCompare(right.segment))
-}
-
-function capOf(profile: UserProfile, segment: PortfolioSegment): { readonly capPctNav?: number } {
-  const cap = profile.caps[segment]?.maximumSegmentPctNav
-
-  return cap === undefined ? {} : { capPctNav: cap }
-}
-
-/** The segment's ETF holding and its ceiling travel together or not at all: a ceiling with no
- *  reading cannot be placed, and a reading under no ceiling bounds nothing. */
-function etfOf(
-  input: AdviceInput,
-  segment: PortfolioSegment
-): { readonly etfPctNav?: number; readonly etfCapPctNav?: number } {
-  const cap = input.profile.caps[segment]?.maximumEtfPctNav
-  const held = input.valued.segmentValues.find((value) => value.segment === segment)?.etfPctNav
-
-  return cap === undefined || held === undefined ? {} : { etfPctNav: held, etfCapPctNav: cap }
-}
-
-/** Cash funds every purchase and receives every sale, so its own move is the negative of what the
- *  rest of the plan spends. */
-function plannedDeltas(plan: readonly PositionChange[]): ReadonlyMap<PortfolioSegment, number> {
-  const deltas = new Map<PortfolioSegment, number>()
-  let spent = 0
-
-  for (const row of plan) {
-    deltas.set(row.segment, (deltas.get(row.segment) ?? 0) + row.changePctNav)
-    spent += row.changePctNav
-  }
-
-  deltas.set(CASH_SEGMENT, -spent)
-
-  return deltas
-}
-
 /** Each investable segment's target is split proportional to positive market score, clamped by
  *  every applicable cap, and the overflow redistributed among uncapped candidates. Held names in
  *  the zone between a positive read and the weak-holding line keep their current weight first,
@@ -140,15 +71,18 @@ export function desiredWeights(input: AdviceInput, nav: number): DesiredWeights 
   const held = new Map(
     [...current].map(([key, weight]) => [key, trims.get(key)?.toPctNav ?? weight])
   )
-  // Sector room is portfolio-wide, so one tracker spans every segment.
+  // Sector room is portfolio-wide, so one tracker spans every segment, and every segment's reserved
+  // holdings are recorded before any segment distributes: a sector another segment holds is then
+  // full whichever segment is weighed first.
   const rooms = createRoomTracker(input)
+  const reservations = segmentEntries(input.profile.segmentTargets)
+    .filter(([segment, target]) => segment !== CASH_SEGMENT && target > 0)
+    .map(([segment, target]) =>
+      reserveSegment({ input, nav, segment, target, held, excluded, rooms, trims })
+    )
 
-  for (const [segment, target] of segmentEntries(input.profile.segmentTargets)) {
-    if (segment === CASH_SEGMENT || target <= 0) {
-      continue
-    }
-
-    const weights = weighSegment({ input, nav, segment, target, held, excluded, rooms, trims })
+  for (const reservation of reservations) {
+    const weights = distributeSegment(reservation)
 
     for (const [key, weight] of weights.byInstrument) {
       byInstrument.set(key, weight)
@@ -175,11 +109,22 @@ interface WeighSegmentInput {
   readonly trims: ReadonlyMap<string, CapTrim>
 }
 
-/** One segment's target split: the core and the held names it must reserve, then the score
- *  distribution over whatever target is left. */
-function weighSegment(request: WeighSegmentInput): Omit<DesiredWeights, 'capTrims' | 'excluded'> {
+interface SegmentReservation {
+  readonly request: WeighSegmentInput
+  readonly named: readonly PortfolioCandidate[]
+  readonly core?: readonly [string, number]
+  /** The reserved holdings' weights, keyed by instrument key. */
+  readonly kept: ReadonlyMap<string, number>
+  /** The target left for the score distribution after every reserved holding took its weight. */
+  readonly openTarget: number
+  readonly caveats: readonly Caveat[]
+}
+
+/** One segment's first half: the core and the held names it must reserve, recorded against the
+ *  shared room. */
+function reserveSegment(request: WeighSegmentInput): SegmentReservation {
   const { input, segment, target, excluded, rooms } = request
-  const byInstrument = new Map<string, number>()
+  const kept = new Map<string, number>()
   const caveats: Caveat[] = []
   const named = input.candidates.filter((candidate) => candidate.segment === segment)
   const caps = input.profile.caps[segment]
@@ -189,32 +134,45 @@ function weighSegment(request: WeighSegmentInput): Omit<DesiredWeights, 'capTrim
     caveats.push({ code: 'portfolio.core-unfilled', detail: { segment } })
   }
 
-  const kept = keptHoldings(named, {
+  let unreserved = target
+
+  for (const [candidate, weight] of keptHoldings(named, {
     held: request.held,
     excluded,
     target,
     ...(core === undefined ? {} : { core }),
-  })
-  const reserved = new Set<string>()
-  let unreserved = target
-
-  for (const [candidate, weight] of kept) {
-    const key = buildInstrumentKey(candidate.instrument)
-
-    byInstrument.set(key, weight)
-    reserved.add(key)
+  })) {
+    kept.set(buildInstrumentKey(candidate.instrument), weight)
     rooms.record(candidate, weight)
     unreserved -= weight
   }
 
-  const openTarget = Math.max(0, unreserved)
+  return {
+    request,
+    named,
+    kept,
+    openTarget: Math.max(0, unreserved),
+    caveats,
+    ...(core === undefined ? {} : { core }),
+  }
+}
+
+/** One segment's second half: the score distribution over whatever target the reserved holdings
+ *  left. */
+function distributeSegment(
+  reservation: SegmentReservation
+): Omit<DesiredWeights, 'capTrims' | 'excluded'> {
+  const { request, named, kept, openTarget, core } = reservation
+  const { input, segment, excluded, rooms } = request
+  const byInstrument = new Map(kept)
+  const caveats = [...reservation.caveats]
 
   // A reserved name is out of the distribution, not merely ahead of it. Until the core, every kept
   // name scored at or below zero and so failed the score filter anyway; a core tracker that scores
   // well would otherwise be assigned a second weight that overwrites its floor.
   const eligible = named
     .filter((candidate) => candidate.marketScore > 0)
-    .filter((candidate) => !reserved.has(buildInstrumentKey(candidate.instrument)))
+    .filter((candidate) => !kept.has(buildInstrumentKey(candidate.instrument)))
     .filter((candidate) => !excluded.has(buildInstrumentKey(candidate.instrument)))
     .sort(compareCandidates)
   const distributed = distribute(eligible, openTarget, {
@@ -283,18 +241,37 @@ function coreFloorOf(context: HoldingContext, key: string): number {
   return context.core?.[0] === key ? context.core[1] : 0
 }
 
+/** What a weak, non-excluded holding gives up regardless of the segment's drift: all of it but the
+ *  core's floor. */
+function exitingWeightOf(context: HoldingContext, candidate: PortfolioCandidate): number {
+  const key = buildInstrumentKey(candidate.instrument)
+
+  if (
+    context.excluded.has(key) ||
+    !isWeakHolding(candidate.marketScore, candidate.instrumentKind)
+  ) {
+    return 0
+  }
+
+  return Math.max(0, heldWeightOf(context, candidate) - coreFloorOf(context, key))
+}
+
 /** A segment held past its target gives the overshoot back from its neutral names, weakest first.
  *  Reserving them whole left the whole trim to the names the score still rates positive, which
  *  sells what the evidence likes to keep what it does not. An excluded name and the core's floor
- *  are never cut. */
+ *  are never cut. A weak name leaves whole whatever the overshoot, so what it holds is not part
+ *  of it. */
 function neutralCuts(
   candidates: readonly PortfolioCandidate[],
   context: HoldingContext
 ): ReadonlyMap<string, number> {
   const cuts = new Map<string, number>()
   let overshoot =
-    candidates.reduce((sum, candidate) => sum + heldWeightOf(context, candidate), 0) -
-    context.target
+    candidates.reduce(
+      (sum, candidate) =>
+        sum + heldWeightOf(context, candidate) - exitingWeightOf(context, candidate),
+      0
+    ) - context.target
   const weakestFirst = candidates.filter(isNeutralRead).sort(compareCandidates).reverse()
 
   for (const candidate of weakestFirst) {

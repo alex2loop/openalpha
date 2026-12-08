@@ -24,8 +24,8 @@ import { buildInstrumentKey } from '@/trading/kernel/instrument'
 import { isWinningReturn, outcomeVerdictOf } from '@/trading/kernel/outcome-verdict'
 import { median } from '@/trading/markets/timeseries'
 
-/** Below this many independent calls a win rate is noise, so it is reported as absent with a
- *  caveat rather than as a number a reader would trust. */
+/** Below this many independent calls the headline rates are still reported, with their range and a
+ *  caveat; the per-band, per-focus and per-model rates are withheld, as noise a reader would trust. */
 export const MINIMUM_TRACK_RECORD_SAMPLE = 20
 
 /** The type signature does the enforcing: `ResolvedActionableSuggestion` excludes holds and

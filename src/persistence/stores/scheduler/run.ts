@@ -52,7 +52,7 @@ interface SchedulerOccurrenceStore {
     readonly startedAtMs: number
     readonly leaseUntilMs: number
   }): Promise<SchedulerOccurrenceClaim>
-  finalize(input: SchedulerOccurrenceFinalization): Promise<boolean>
+  finalize(input: SchedulerOccurrenceFinalization): Promise<'finalized' | 'superseded' | 'conflict'>
   /** Best-effort: a lost lease (wrong token, or the row is no longer 'running') is a silent no-op. */
   renewLease(runId: number, token: string, leaseUntilMs: number): Promise<void>
   recordDeliveryError(runId: number, errorMessage: string): Promise<void>
@@ -253,11 +253,13 @@ interface FinalizeOccurrenceOptions {
   readonly input: SchedulerOccurrenceFinalization
 }
 
-async function finalizeOccurrence(options: FinalizeOccurrenceOptions): Promise<boolean> {
+async function finalizeOccurrence(
+  options: FinalizeOccurrenceOptions
+): Promise<'finalized' | 'superseded' | 'conflict'> {
   const { db, sql, input } = options
 
   try {
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       const runUpdate = finalizeRunParams({
         sql,
         runId: input.runId,
@@ -270,22 +272,20 @@ async function finalizeOccurrence(options: FinalizeOccurrenceOptions): Promise<b
         throw new SchedulerOccurrenceConflictError()
       }
 
-      const jobUpdate = transitionParams(sql, input.jobId, input.transition)
+      // A job whose schedule was edited while the run was in flight no longer waits on this slot,
+      // so the transition matches no row and the edit stands; the run row is still finalized.
+      const jobUpdate = transitionParams(sql, input)
       const jobResult = await tx.execute(jobUpdate.sql, jobUpdate.params)
 
-      if (jobResult.changes !== 1) {
-        throw new SchedulerOccurrenceConflictError()
-      }
+      return jobResult.changes === 0 ? 'superseded' : 'finalized'
     })
   } catch (err: unknown) {
     if (err instanceof SchedulerOccurrenceConflictError) {
-      return false
+      return 'conflict'
     }
 
     throw err
   }
-
-  return true
 }
 
 interface RecordDeliveryErrorOptions {
@@ -337,22 +337,26 @@ function finalizeRunParams(options: FinalizeRunParamsOptions): SqlAndParams {
 
 function transitionParams(
   sql: ReturnType<typeof buildSql>,
-  jobId: JobId,
-  transition: SchedulerJobTransition
+  input: SchedulerOccurrenceFinalization
 ): SqlAndParams {
+  const { jobId, runId, transition } = input
+
   if (transition.kind === 'advance') {
-    return { sql: sql.transitionAdvance, params: [transition.nextRunAt, jobId] }
+    return { sql: sql.transitionAdvance, params: [transition.nextRunAt, jobId, runId] }
   }
 
   if (transition.kind === 'skip') {
-    return { sql: sql.transitionSkip, params: [transition.nextRunAt, jobId] }
+    return { sql: sql.transitionSkip, params: [transition.nextRunAt, jobId, runId] }
   }
 
   if (transition.kind === 'disable') {
-    return { sql: sql.transitionDisable, params: [jobId] }
+    return { sql: sql.transitionDisable, params: [jobId, runId] }
   }
 
-  return { sql: sql.transitionRetry, params: [transition.failures, transition.nextRunAt, jobId] }
+  return {
+    sql: sql.transitionRetry,
+    params: [transition.failures, transition.nextRunAt, jobId, runId],
+  }
 }
 
 function isForeignKeyViolation(err: unknown): boolean {
@@ -423,15 +427,23 @@ function buildOccurrenceSql(d: Dialect) {
   }
 }
 
+// Each transition applies only while the job still waits on the slot the run claimed.
 function buildTransitionSql(d: Dialect) {
+  const stillClaimedSlot = (runParam: number): string =>
+    `AND next_run_at = (SELECT scheduled_for FROM scheduler_runs WHERE id = ${d.param(runParam)})`
+
   return {
     transitionAdvance:
       `UPDATE jobs SET next_run_at = ${d.param(1)}, consecutive_failures = 0 ` +
-      `WHERE id = ${d.param(2)}`,
-    transitionSkip: `UPDATE jobs SET next_run_at = ${d.param(1)} WHERE id = ${d.param(2)}`,
-    transitionDisable: `UPDATE jobs SET enabled = 0, consecutive_failures = 0 WHERE id = ${d.param(1)}`,
+      `WHERE id = ${d.param(2)} ${stillClaimedSlot(3)}`,
+    transitionSkip:
+      `UPDATE jobs SET next_run_at = ${d.param(1)} ` +
+      `WHERE id = ${d.param(2)} ${stillClaimedSlot(3)}`,
+    transitionDisable:
+      `UPDATE jobs SET enabled = 0, consecutive_failures = 0 ` +
+      `WHERE id = ${d.param(1)} ${stillClaimedSlot(2)}`,
     transitionRetry:
       `UPDATE jobs SET consecutive_failures = ${d.param(1)}, next_run_at = ${d.param(2)} ` +
-      `WHERE id = ${d.param(3)}`,
+      `WHERE id = ${d.param(3)} ${stillClaimedSlot(4)}`,
   }
 }

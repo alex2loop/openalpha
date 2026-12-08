@@ -237,7 +237,11 @@ function resolveSnapshot(
     )
   }
 
-  const worldClose = world.value[world.value.length - 1]
+  // The world close before the board's day, as the premium history pairs them: a world bar that
+  // settles inside the board's own Hanoi day would rank today against a history on the other
+  // convention. A board older than every fetched bar has none before it: the newest bar stands
+  // in so the staleness checks below still name the board.
+  const worldClose = world.value.findLast((bar) => bar.at < board.value.asOf) ?? world.value.at(-1)
 
   if (worldClose === undefined) {
     return unavailable('failed', sourceIds(world), caveats)

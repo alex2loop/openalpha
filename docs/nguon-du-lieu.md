@@ -26,7 +26,7 @@ coingecko = "OPENALPHA_COINGECKO_API_KEY"
 
 Bên trái là mã nhà cung cấp. Bên phải là tên biến, không bao giờ là chính bí mật. Ghi tên một nhà cung cấp không nhận khóa là lỗi lúc khởi động. Chỉ câu lệnh hoặc sửa tệp mới đổi được tên biến; trang văn phòng thì không.
 
-Nhà cung cấp thiếu khóa đơn giản là không được dùng. Dữ liệu của nó chuyển sang nhà cung cấp kế tiếp. `bls` là ngoại lệ: không có khóa vẫn chạy được. Lúc khởi động, OpenAlpha ghi một cảnh báo `trading.source.skipped` nêu tên từng nhà cung cấp bị bỏ qua và biến nó cần. Muốn kiểm tra mà không khởi động gì:
+Nhà cung cấp thiếu khóa đơn giản là không được dùng. Dữ liệu của nó chuyển sang nhà cung cấp kế tiếp. `bls` và `coingecko` là ngoại lệ: không có khóa vẫn chạy được. Lúc khởi động, OpenAlpha ghi một cảnh báo `trading.source.skipped` nêu tên từng nhà cung cấp bị bỏ qua và biến nó cần. Muốn kiểm tra mà không khởi động gì:
 
 ```bash
 openalpha doctor sources
@@ -55,6 +55,7 @@ Nhà cung cấp có lần gọi gần nhất bị hỏng, hoặc đang tạm d�
 | Danh sách, vốn hóa, giá trực tiếp, lịch sử ngày, cổ tức | `nasdaq` |
 | Ngày công bố kết quả kinh doanh sắp tới | `nasdaq-earnings` |
 | Báo cáo năm, công bố kết quả kinh doanh, các mục 8-K cảnh báo, giao dịch mua của người nội bộ | `sec-data` (đọc bảng mã và hồ sơ Form 4 từ máy chủ thứ hai của SEC, `sec`) |
+| Tin tức | `google-news`, `rss` |
 | **Cổ phiếu VN** | |
 | Giá trực tiếp | `vndirect`, `vietcap-chart`, `entrade` |
 | Lịch sử theo ngày | `vndirect`, `vndirect-index`, `vietcap-chart`, `entrade`, `vps` |
@@ -174,7 +175,7 @@ Nhà cung cấp tìm rồi mà không thấy gì (một mã bị tạm ngừng, 
 | `không kết nối được` | mọi lỗi HTTP khác |
 | `trả về dữ liệu không đọc được` | phản hồi không phải thứ nhà cung cấp thường gửi |
 
-Danh sách này chỉ là những gì tiến trình này nhớ. Một lần gọi dòng lệnh mới chưa có gì để báo, nên nó nói `chưa gọi nguồn nào kể từ lúc tiến trình này khởi động - hãy chạy một lệnh đọc dữ liệu trong cùng phiên rồi hỏi lại` thay vì tự nhận mọi thứ đều khỏe.
+Danh sách này chỉ là những gì tiến trình này nhớ. Một lần gọi dòng lệnh mới chưa có gì để báo, nên nó nói `Chưa gọi nguồn nào trong phiên này. Hãy chạy một câu lệnh đọc dữ liệu, ví dụ /price FPT, rồi hỏi lại.` thay vì tự nhận mọi thứ đều khỏe.
 
 **Trong thời gian tạm dừng.** Sau nhiều lần hỏng, một nhà cung cấp bị bỏ qua 5 phút (xem [Giới hạn](#giới-hạn)) rồi được thử lại.
 

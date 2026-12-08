@@ -370,7 +370,7 @@ export function verifierPrompt(
       'about this instrument, however closely it reads like it does.',
       'A claim you cannot check is insufficient, never refuted. Judge the claim, not its wording,',
       'and attach the citation that carries the support when there is one.',
-      ...(invalidators.length === 0 ? [] : CONDITION_INSTRUCTIONS),
+      ...CONDITION_INSTRUCTIONS,
     ].join('\n'),
     message: [
       renderClaims(claims),

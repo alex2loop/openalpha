@@ -54,6 +54,10 @@ export interface UsBoard {
   readonly funds: readonly UsFundName[]
   /** Value and quality of the held or watched names off the board, ranked against the board. */
   readonly followedRanks: ReadonlyMap<Ticker, UsFundamentalRanks>
+  /** Every name a current snapshot gives a positive capitalization. An equity off the board that is
+   *  among them ranked below it; one that is not was never measured, and a name with no reading is
+   *  not a small one. */
+  readonly measured: ReadonlySet<Ticker>
 }
 
 interface UsMember {
@@ -71,6 +75,7 @@ interface UsFollowed {
 interface UsCoverage {
   readonly members: readonly UsMember[]
   readonly followed: readonly UsFollowed[]
+  readonly measured: ReadonlySet<Ticker>
 }
 
 export interface UsBoardCache {
@@ -130,14 +135,23 @@ async function loadUsBoard(
     byTicker: new Map(names.map((name) => [name.record.instrument.ticker, name])),
     funds: fundRecords.map((record, index) => ({ record, bars: fundBars[index] ?? [] })),
     accounts,
-    followedRanks: new Map(
-      coverage.followed.flatMap(({ record }) => {
-        const rank = ranks.get(record.instrument.ticker)
-
-        return rank === undefined ? [] : [[record.instrument.ticker, rank]]
-      })
-    ),
+    followedRanks: followedRanksOf(coverage.followed, ranks),
+    measured: coverage.measured,
   }
+}
+
+/** What the board says of the names the operator follows off it: their ranks against the board. */
+function followedRanksOf(
+  followed: readonly UsFollowed[],
+  ranks: ReadonlyMap<Ticker, UsFundamentalRanks>
+): ReadonlyMap<Ticker, UsFundamentalRanks> {
+  return new Map(
+    followed.flatMap(({ record }) => {
+      const rank = ranks.get(record.instrument.ticker)
+
+      return rank === undefined ? [] : [[record.instrument.ticker, rank]]
+    })
+  )
 }
 
 /** An equity's newest filed year by the day asked, against what the market pays for it; a fund, or
@@ -202,6 +216,7 @@ export async function loadUsCoverage(
     }),
     followedTickersIn(deps, US_MARKET_REF, { now: read.now, signal: read.signal }),
   ])
+  const caps = positiveCaps(snapshots)
   const byRecord = new Map(read.records.map((record) => [record.instrument.ticker, record]))
   const members = rankUsMembers(snapshots, byRecord, tickers.held)
   const onBoard = new Set(members.map((member) => member.record.instrument.ticker))
@@ -211,21 +226,29 @@ export async function loadUsCoverage(
     return record?.status === 'active' && !onBoard.has(ticker) ? [record] : []
   })
 
-  return { members, followed: withMarketCaps(followed, snapshots) }
+  return { members, followed: withMarketCaps(followed, caps), measured: new Set(caps.keys()) }
+}
+
+function positiveCaps(
+  snapshots: readonly { instrument: { ticker: Ticker }; marketCap?: number }[]
+): ReadonlyMap<Ticker, number> {
+  return new Map(
+    snapshots.flatMap((snapshot) =>
+      snapshot.marketCap === undefined || snapshot.marketCap <= 0
+        ? []
+        : [[snapshot.instrument.ticker, snapshot.marketCap] as const]
+    )
+  )
 }
 
 function withMarketCaps(
   records: readonly InstrumentRecord[],
-  snapshots: readonly { instrument: { ticker: Ticker }; marketCap?: number }[]
+  caps: ReadonlyMap<Ticker, number>
 ): readonly UsFollowed[] {
-  const caps = new Map(
-    snapshots.map((snapshot) => [snapshot.instrument.ticker, snapshot.marketCap])
-  )
-
   return records.map((record) => {
     const marketCap = caps.get(record.instrument.ticker)
 
-    return marketCap === undefined || marketCap <= 0 ? { record } : { record, marketCap }
+    return marketCap === undefined ? { record } : { record, marketCap }
   })
 }
 

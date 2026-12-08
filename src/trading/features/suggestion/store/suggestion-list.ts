@@ -23,8 +23,8 @@ export interface SuggestionPageOptions extends PageOptions<SuggestionId> {
   readonly instrument?: InstrumentRef
 }
 
-/** A name's newest unresolved row is its standing verdict (`findLatestVerdict`); an older open row
- *  on the same name is superseded, so it is not listed again. */
+/** A name's newest unresolved row stands, decided or not; an older open row on the same name is
+ *  superseded, so it is not listed again. */
 const STANDING_VERDICT_SQL =
   'outcome_status IS NULL AND NOT EXISTS (SELECT 1 FROM suggestions newer ' +
   'WHERE newer.market = suggestions.market AND newer.ticker = suggestions.ticker ' +

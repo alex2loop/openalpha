@@ -14,7 +14,7 @@ import type { PortfolioService } from '@/trading/features/portfolio/types'
 import type { SuggestionService } from '@/trading/features/suggestion/suggestion'
 import type { FactorLogService } from '@/trading/features/suggestion/track-record/factor-log-types'
 import type { ThemeService } from '@/trading/features/themes/types'
-import type { OperationPolicy, TradingConfig } from '@/trading/kernel/config'
+import type { OperationPolicy, OperationsPolicy, TradingConfig } from '@/trading/kernel/config'
 import type {
   RefreshAllMarketDataOptions,
   RefreshMarketDataResult,
@@ -56,7 +56,7 @@ interface TradingDaemonDeps {
   readonly suggestions: SuggestionService
   readonly factorLog: FactorLogService
   readonly navSnapshot: NavSnapshotTick
-  macroExtractTick(policy: OperationPolicy): OperationTick
+  macroExtractTick(policy: OperationsPolicy['macroExtract']): OperationTick
   readonly themes: Pick<ThemeService, 'resolveOutcomes'>
   readonly briefs: BriefService
   readonly markets: MarketRegistry
@@ -132,7 +132,7 @@ function operationTasks(deps: TradingDaemonDeps): readonly DaemonTask[] {
     operationTask(deps, {
       name: 'trading.macro-extract',
       policy: operations.macroExtract,
-      tickFor: (policy) => deps.macroExtractTick(policy),
+      tickFor: () => deps.macroExtractTick(operations.macroExtract),
     }),
     operationTask(deps, {
       name: 'trading.theme-outcomes',

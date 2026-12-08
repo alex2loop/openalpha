@@ -736,7 +736,7 @@ Nothing to configure. Providers that cache on their own (OpenAI, DeepSeek, Gemin
 prompt automatically, and OpenAlpha marks a reuse point for Claude on the direct Anthropic route and on OpenRouter.
 
 - **What gets reused.** In chat, the tool list and instructions - about 15k tokens a turn. In the analyst debate,
-  each role's playbook and fixed rules, identical for every ticker on one market.
+  each role's playbook and fixed rules, identical for every ticker on one market, instrument kind, horizon and direction.
 - **When it pays.** A cache lives about five minutes and is read only by the endpoint that wrote it. A chat turn a
   few minutes later reads it. A morning brief's later tickers read what earlier ones wrote, while names debated at
   the same moment each pay for their own. OpenRouter keeps a debate role on one endpoint for up to ten quiet

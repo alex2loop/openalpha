@@ -88,6 +88,9 @@ export interface ReactionRequest {
 
 export interface ChannelCapabilities {
   readonly inlineButtons: boolean
+  /** The most bytes a button's callback payload may carry. Set where `inlineButtons` is true; a
+   *  button channel that leaves it out is offered no buttons. */
+  readonly callbackDataMaxBytes?: number
   readonly markdown: 'none' | 'markdownv2'
   readonly typing: boolean
   readonly reactions: boolean

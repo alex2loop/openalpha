@@ -150,8 +150,8 @@ không bao giờ được duyệt ngầm. `--mode bypass` luôn phải do chính
 `--continue` tiếp tục cuộc trò chuyện trước của CLI. Nó từ chối một `--agent` khác với agent của cuộc
 trò chuyện đó.
 
-Các cờ giới hạn lượt và chi phí chỉ **thu hẹp** được một phiên chạy, không nới ra. Hạn mức theo ngày
-và tháng vẫn luôn áp dụng.
+`--max-turns` chỉ **hạ** được giới hạn lượt. `--max-cost-usd` thay trần chi phí mỗi phiên chạy cho đúng phiên đó.
+Hạn mức theo ngày và tháng vẫn luôn áp dụng.
 
 ### Câu lệnh gạch chéo
 
@@ -598,14 +598,14 @@ Mọi thao tác với bộ nhớ đều qua các kiểm tra về bí mật, tiê
 sống. Tìm kiếm dùng chỉ mục toàn văn. `memory list --prefix <chữ>` chỉ giữ các khóa bắt đầu bằng chữ đó. `memory store`, `recall`, `search`,
 `list` và `remove` nhận `--agent <id>` để chọn phạm vi agent (mặc định: chat).
 
-`memory search <câu hỏi>` trả về 10 kết quả, thêm `--limit <n>` để đổi số này. `history list` hiện 20 cuộc
-trò chuyện gần nhất, thêm `--limit <n>` để đổi số này.
+`memory search <câu hỏi>` trả về 10 kết quả, thêm `--limit <n>` để đổi số này (tối đa 100). `history list` hiện 20 cuộc
+trò chuyện gần nhất, thêm `--limit <n>` để đổi số này (tối đa 10.000).
 
 `history show` mở đầu bằng dòng nội dung do AI tạo khi cuộc trò chuyện có câu trả lời do mô hình viết. `history clear` xóa mọi cuộc trò chuyện, hoặc mọi cuộc trò chuyện của một agent. Hãy đọc phần trợ giúp và câu hỏi
 xác nhận trước khi chạy.
 
 `cost` nhận `--period day|week|month` (`week` tính từ thứ Hai, như `/transactions week`), hoặc một
-khoảng ngày ISO `--from`/`--to` (gồm cả hai đầu). `--from` và `--to` phải đi cùng nhau và không dùng chung
+khoảng ngày ISO `--from`/`--to` (gồm cả hai đầu, tối đa 366 ngày). `--from` và `--to` phải đi cùng nhau và không dùng chung
 với `--period`. Nó đọc số liệu từng lần gọi đã lưu thay vì ước lượng
 từ nội dung hội thoại, nên khớp với hóa đơn của nhà cung cấp.
 
@@ -684,7 +684,7 @@ lần `db reset`, nằm ở [Lưu trữ](luu-tru.md).
 
 `workspace cleanup` chỉ chạm tới `run/` và `tmp/` bên trong các thư mục làm việc của agent bạn chọn bằng
 `--agent <id>` hoặc `--all` (bắt buộc chọn đúng một). `--older-than`, `--dry-run` và `--yes` dùng như ở
-các câu lệnh khác, và dịch vụ nền phải đã dừng. `--all` không kèm `--older-than` sẽ dọn sạch vùng nháp của mọi agent,
+các câu lệnh khác (tuổi tối thiểu là `1d`, và chặn theo tuổi áp cho cả thư mục nháp lẫn tệp), và dịch vụ nền phải đã dừng. `--all` không kèm `--older-than` sẽ dọn sạch vùng nháp của mọi agent,
 nên câu lệnh luôn bắt bạn gõ `DELETE`, kể cả khi có `--yes`. Câu lệnh này không xóa tệp bền vững ở gốc thư mục làm việc hay log của
 agent. Như mọi khi: thư mục làm việc chỉ là chỗ bắt đầu an toàn, không phải một vùng khóa kín do hệ
 điều hành bảo vệ.
@@ -743,9 +743,9 @@ ghi sổ và `/trade`.
 | `/themes` | `/themes` - tìm các chủ đề đầu tư đang hình thành ở Việt Nam và tiêu ngân sách LLM; `/themes run <id>` - soát lại một chủ đề đang theo dõi, không tìm chủ đề mới và chỉ báo cáo chủ đề đó, với một phần nhỏ chi phí; `/themes show` - đọc báo cáo đã lưu, không gọi mô hình; `/themes approve\|reject\|retire <id>` - chuyển trạng thái một chủ đề. Chỉ operator dùng được |
 | `/rebalance` | `/rebalance`; `/rebalance <mã>...` - tính khoảng cách tới mục tiêu, không cân nhắc bằng chứng và không gọi mô hình. Xem [`/rebalance` tính những gì](#rebalance-tính-những-gì) |
 | `/reflect` | `/reflect`, không nhận tham số - các đề xuất trước đây thực tế chạy ra sao. Chỉ đếm đề xuất đã hết cửa sổ theo dõi; khi đủ mẫu đã đo, một dòng cho biết đề xuất thắng, thua và bị cắt lỗ thường chạy bao xa theo đơn vị rủi ro; một dòng cuối cho biết còn bao nhiêu đề xuất đã chạm mức và đang chờ hết cửa sổ |
-| `/alert` | `/alert` hoặc `/alert list [số dòng]` để xem danh sách; `/alert create <mã> above\|below <ngưỡng>`, hoặc `thị-trường:mã` khi một tên trần mơ hồ (với vàng VN, cảnh báo theo dõi giá mua vào, số tiền tiệm trả khi bạn bán, và ghi rõ điều đó); `/alert disable <id>` (mã ngắn mà danh sách và thông báo in ra; khớp nhiều thì câu trả lời liệt kê mã đầy đủ). Danh sách gồm cả các dòng cảnh báo thoát và sàng lọc do hệ thống đặt, bên cạnh dòng của bạn |
+| `/alert` | `/alert` hoặc `/alert list [số dòng]` để xem danh sách; `/alert create <mã> above\|below <ngưỡng>`, hoặc `thị-trường:mã` khi một tên trần mơ hồ (với vàng VN, cảnh báo theo dõi giá mua vào, số tiền tiệm trả khi bạn bán, và ghi rõ điều đó); `/alert disable <id>` (mã ngắn mà danh sách và thông báo in ra; khớp nhiều thì câu trả lời liệt kê tối đa ba mã đầy đủ). Danh sách gồm cả các dòng cảnh báo thoát và sàng lọc do hệ thống đặt, bên cạnh dòng của bạn |
 | `/brief` | `/brief`; `/brief force`; `/brief enable [HH:mm]`; `/brief disable`. `/brief` hiện bản tin hôm nay và dựng khi chưa lưu bản nào; `force` dựng lại bất chấp bản chụp đã lưu của hôm nay. Khi thị trường chính là Việt Nam hoặc Mỹ, bản tin mở đầu bằng câu chuyện thị trường và phần nhìn lại các câu chuyện trước. Dưới tiêu đề là một dải số liệu chính (chỉ số của thị trường nhà trước: VN-Index và VN30, hoặc Nasdaq Composite; rồi vàng SJC, vàng thế giới, bitcoin, USD/VND). Xem [Bản tin khi chưa có danh sách theo dõi](#bản-tin-khi-chưa-có-danh-sách-theo-dõi) và [Bản tin khi chưa có sổ](#bản-tin-khi-chưa-có-sổ) |
-| `/refresh` | `/refresh [thị-trường] [force]`, thứ tự tùy ý. Không nêu thị trường thì chỉ làm mới các thị trường bạn còn dùng: nhóm đang bật trong hồ sơ, hoặc nơi bạn đang giữ mã, theo dõi mã hay còn gợi ý chờ chấm điểm. Thị trường còn lại được liệt kê là bỏ qua; gõ thẳng tên thì vẫn nạp. `force` tải lại bất kể dữ liệu nào đang mới. Vàng thế giới đọc giá trực tiếp nên không có gì để nạp, và câu lệnh nói rõ điều đó. Một loại dữ liệu trải ra nhiều công cụ sẽ báo đã tới đâu |
+| `/refresh` | `/refresh [thị-trường] [force]`, thứ tự tùy ý. Không nêu thị trường thì chỉ làm mới các thị trường bạn còn dùng: nhóm đang bật trong hồ sơ, hoặc nơi bạn đang giữ mã, theo dõi mã, còn gợi ý chờ chấm điểm hay có bản tin lên lịch dựng trên đó. Thị trường còn lại được liệt kê là bỏ qua; gõ thẳng tên thì vẫn nạp. `force` tải lại bất kể dữ liệu nào đang mới. Vàng thế giới đọc giá trực tiếp nên không có gì để nạp, và câu lệnh nói rõ điều đó. Một loại dữ liệu trải ra nhiều công cụ sẽ báo đã tới đâu |
 | `/sources` | `/sources` - nhà cung cấp nào đã ngừng trả lời, hoặc một dòng duy nhất nếu không có. Trạng thái cầu dao là bộ nhớ của chính tiến trình này, nên một lần gọi CLI mới báo rằng chưa gọi nhà cung cấp nào, chứ không khẳng định mọi thứ khỏe |
 | `/glossary` | `/glossary` liệt kê các thuật ngữ thị trường mà ứng dụng dùng, theo mục; `/glossary <thuật ngữ>` giải thích một thuật ngữ bằng lời đơn giản. Gõ tên, mã thuật ngữ hoặc mã chứng khoán đều được (`/glossary P/E`, `/glossary foreign-room`, `/glossary VNINDEX`), và nếu có vài kết quả khớp thì câu lệnh liệt kê để bạn chọn. Định nghĩa giống hệt những gì trang web hiện dưới chữ gạch chân chấm: chỉ nói thuật ngữ là gì, không nói nên làm gì |
 | `/reconcile` | `/reconcile` - đối chiếu sổ với những gì sàn báo; sàn chưa có khóa API thì được nêu tên kèm các biến còn thiếu |
@@ -870,7 +870,7 @@ bị từ chối như vậy. Không có giá 58,4 đồng, và `1.000` có thể
 Tỷ giá sau `fx` trong sổ tính bằng đồng cũng vậy, và số cổ phiếu tăng thêm khi chia tách hay phân phối
 thì bị từ chối ở mọi thị trường. Lời nhắn chỉ cách viết `1000` cho một nghìn, hoặc `1.5` cho số lẻ.
 
-Giá lệch giá gần nhất của mã từ mười lần trở lên thì chưa được lưu ngay. Câu trả lời đưa ra cả hai con
+Giá lệch giá gần nhất của mã từ mười lần trở lên (`[trading.typed_prices] confirm_multiple`, mặc định 10) thì chưa được lưu ngay. Câu trả lời đưa ra cả hai con
 số và hỏi lại. Bấm nút, hoặc gửi lại đúng dòng đó với `confirm` ở cuối, để lưu như bạn gõ.
 `/update` và `/alert create` cũng hỏi như vậy. Chi tiết ở [Giao dịch](giao-dich.md).
 
@@ -971,16 +971,18 @@ Câu trả lời hôm nay được dùng lại miễn phí (ở thị trường 
 gần nhất) cho tới khi có giá đóng cửa mới hơn phiên nó đã đọc. Nên đề xuất làm lúc phiên đang chạy sẽ
 chạy lại sau khi `/refresh` nạp xong phiên đó.
 
-`force` chạy lại bất chấp cửa sổ đó và cả thời gian nghỉ, ở độ sâu đầy đủ trừ khi bạn gõ một chế độ. Một
-mã mà sổ đang nắm ở đúng mức mục tiêu mặc định chạy `lean`, vì câu hỏi tốn kém ở đó đã có lời đáp.
+`force` chạy lại bất chấp cửa sổ đó và cả thời gian nghỉ, ở độ sâu đầy đủ trừ khi bạn gõ một chế độ, kể cả với
+mã mà sổ đã chốt sẵn. Khi không có `force`, một mã mà sổ hoặc điểm số đã quyết sẵn câu trả lời (đang nắm ở đúng
+mức mục tiêu, đã bán rồi, nhóm đang tắt, điểm tổng hợp nghiêng về giảm hoặc trung tính) mặc định chạy `lean`, vì
+câu hỏi tốn kém ở đó đã có lời đáp.
 
 Khi một `/suggest` cho một mã đang chạy, cùng yêu cầu đó cho mã ấy từ bất kỳ cuộc chat hay từ ứng dụng sẽ nối vào
 lượt đang chạy và dùng kết quả của nó, khỏi tốn thêm một phiên tranh luận; chỉ yêu cầu khởi đầu bị tính phí. Yêu
 cầu chạy sâu hơn không nối vào một lượt nhẹ hơn, và `force` luôn chạy riêng.
 
 `/suggest stops` bao quát mọi vị thế đang nắm mà kế hoạch mới nhất thiếu mức dừng hoặc mục tiêu, cộng mọi
-vị thế thuộc nhóm kỳ hạn ngắn đã qua cửa sổ đo kết cục mà không nhúc nhích. Nó mặc định chạy `lean` và
-báo khi chẳng có gì cần đọc lại.
+vị thế thuộc nhóm kỳ hạn ngắn đã qua cửa sổ đo kết cục mà không nhúc nhích. Nó mặc định chạy `lean` (`/suggest stops force` chạy ở
+độ sâu đầy đủ trừ khi bạn gõ `lean`) và báo khi chẳng có gì cần đọc lại.
 
 ### Đặt lệnh
 

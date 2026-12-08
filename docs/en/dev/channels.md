@@ -92,6 +92,7 @@ A channel declares what it can do, and delivery branches on that, never on the c
 ```ts
 interface ChannelCapabilities {
   readonly inlineButtons: boolean
+  readonly callbackDataMaxBytes?: number
   readonly markdown: 'none' | 'markdownv2'
   readonly typing: boolean
   readonly reactions: boolean
@@ -102,6 +103,9 @@ interface ChannelCapabilities {
 
 Declare these honestly. Claiming `canEdit` when you cannot is how a live progress line turns into forty
 duplicate messages.
+
+A channel with `inlineButtons` must also set `callbackDataMaxBytes` (the most bytes a button's callback
+payload may carry); without it the channel is offered typed lines instead of buttons.
 
 ### Typed choices
 

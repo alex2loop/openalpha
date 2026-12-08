@@ -47,7 +47,10 @@ export async function previewRecord(
   deps: LedgerMutateDeps,
   options: PreviewLedgerOptions
 ): Promise<RecordPreview> {
-  const { draft, fillSource } = await resolveDraft(deps, options.draft, options.signal)
+  const { draft, fillSource } = await resolveDraft(deps, options.draft, {
+    signal: options.signal,
+    ...(options.replacing === undefined ? {} : { replacing: options.replacing }),
+  })
   const transaction = await finalizeTransaction(deps, { draft, signal: options.signal })
 
   const previous =

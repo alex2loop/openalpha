@@ -113,18 +113,21 @@ export function approvalOutcome(locale: Locale, decision: ApprovalLabelDecision)
   return t(locale, APPROVAL_OUTCOME_KEYS[decision])
 }
 
-/** A cut detail leads with the marker, so a surface that trims the tail of a long prompt still
- *  shows that the operator did not see the whole call. */
+/** A cut call leads with the marker, so a surface that trims the tail of a long prompt still
+ *  shows that the operator did not see the whole call. A call with no detail shows the marker
+ *  alone. */
 export function approvalDetail(
   locale: Locale,
   detail: string | undefined,
   truncated: true | undefined
 ): string | undefined {
-  if (detail === undefined || truncated === undefined) {
+  if (truncated === undefined) {
     return detail
   }
 
-  return `${t(locale, 'channel.approvalTruncated')} ${detail}`
+  const marker = t(locale, 'channel.approvalTruncated')
+
+  return detail === undefined ? marker : `${marker} ${detail}`
 }
 
 export function runCompletionMessage(

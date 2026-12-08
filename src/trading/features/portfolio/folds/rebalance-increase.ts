@@ -259,7 +259,8 @@ function clampToReachable(
 }
 
 /** Only segments with a name to add share the pool: one with nothing to buy would hold back a slice
- *  no order could spend, and a name the evidence closed is not one to add. */
+ *  no order could spend, and a name the evidence closed is not one to add. A gap under the plan's
+ *  smallest step is no name to add either: `increaseRows` skips it. */
 function fundedTargets(rows: RowInput): ReadonlyMap<PortfolioSegment, number> {
   const targets = new Map(segmentEntries(rows.input.profile.segmentTargets))
   const funded = new Map<PortfolioSegment, number>()
@@ -271,7 +272,7 @@ function fundedTargets(rows: RowInput): ReadonlyMap<PortfolioSegment, number> {
       candidate &&
       rows.drifting.has(candidate.segment) &&
       !hasStandingReduce(rows, key) &&
-      wanted > (rows.current.get(key) ?? 0)
+      wanted - (rows.current.get(key) ?? 0) >= minimumStep(rows, candidate)
     ) {
       funded.set(candidate.segment, Math.max(targets.get(candidate.segment) ?? 0, 0))
     }

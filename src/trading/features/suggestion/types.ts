@@ -147,7 +147,7 @@ interface SuggestionBase {
   /** A held name's standing stop this run raised: an order resting at an exchange stays there. */
   readonly raisedStopFrom?: number
   /** On a held name framed as a sale or priced no levels, the exits its standing plan names. */
-  readonly standingExit?: { readonly stop: number; readonly takeProfit: number }
+  readonly standingExit?: Pick<ActionableSuggestion, 'stop' | 'takeProfit' | 'takeProfitTranchePct'>
   /** On a held name whose first tranche is unsold, the take-profit its standing plan set. The fresh
    *  `takeProfit` beside it prices a new entry and is the one gates and the scorer read. */
   readonly standingTakeProfit?: number
@@ -364,10 +364,10 @@ export type ActionableStoredSuggestion = Extract<
   { readonly action: 'buy' | 'reduce' }
 >
 
-/** The most recent actionable call on a name, and what it said would break it. Read on a later run
- *  only, so `at` is always an earlier day than the run reading it. */
+/** The latest actionable call on a name, the side it was framed on and what would break it. */
 export interface PriorThesis {
   readonly at: TradingDay
+  readonly direction: SuggestionDirection
   readonly invalidators: readonly string[]
 }
 

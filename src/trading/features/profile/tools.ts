@@ -32,10 +32,10 @@ function createProfileUpdateTool(
   return createTool({
     name: 'profile_update',
     description:
-      'Update the saved investor profile. Takes one `patch` object holding only the fields that change: riskLevel (conservative|balanced|aggressive), horizons (one short|long per segment, e.g. {crypto:"short"}), goal (preserve|income|grow), exclusions, or a NAV limit. Risk is one answer or two, never both: send riskLevel alone, or riskCapacity with riskWillingness when what the operator can afford differs from what they want. Sending riskLevel also re-seeds every NAV limit to that level defaults, so name a limit in the same patch to keep it. Use watchlist_update for the watchlist; this tool cannot touch it. What the operator states about their own risk, horizons or goal is saved here, not merely used for the answer in hand.',
+      'Update the saved investor profile. Takes one `patch` object holding only the fields that change (segmentTargets and caps replace the whole record, so name every segment in them): riskLevel (conservative|balanced|aggressive), horizons (one short|long per segment, e.g. {crypto:"short"}), goal (preserve|income|grow), exclusions, or a NAV limit. Risk is one answer or two, never both: send riskLevel alone, or riskCapacity with riskWillingness when what the operator can afford differs from what they want. Sending riskLevel also re-seeds every NAV limit to that level defaults, so name a limit in the same patch to keep it. Use watchlist_update for the watchlist; this tool cannot touch it. What the operator states about their own risk, horizons or goal is saved here, not merely used for the answer in hand.',
     inputSchema: z.strictObject({
       patch: patch.describe(
-        'Only the profile fields that change; every other field is left alone.'
+        'Only the profile fields that change; every other field is left alone. segmentTargets and caps replace the whole record.'
       ),
     }),
     capability: 'write',

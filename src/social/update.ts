@@ -70,24 +70,28 @@ export async function stageUpdate(
   return pinId === undefined ? undefined : await toUpdate(deps, { ...subject, pinId }, true)
 }
 
-/** A `social update` or `social rollback` during the fetch is never undone by a stale write. */
-async function writePending(
+/** A `social update` or `social rollback` during the fetch is never undone by a stale write.
+ *  Staging, approving and restoring a pin run one at a time per network, so the prune never sees a
+ *  bundle the pointer does not yet name. */
+function writePending(
   deps: InstallDeps,
   network: string,
   staged: { readonly currentId: string; readonly preview: InstallPreview }
 ): Promise<string | undefined> {
-  const pinId = await deps.bundles.write(staged.preview.pin, staged.preview.files)
-  const fresh = await deps.bundles.readPointer(network)
+  return deps.serial.run(network, async () => {
+    const pinId = await deps.bundles.write(staged.preview.pin, staged.preview.files)
+    const fresh = await deps.bundles.readPointer(network)
 
-  if (fresh === undefined || fresh.current !== staged.currentId) {
-    deps.logger.warn('social.update_raced', { network })
-    return undefined
-  }
+    if (fresh === undefined || fresh.current !== staged.currentId) {
+      deps.logger.warn('social.update_raced', { network })
+      return undefined
+    }
 
-  await deps.bundles.writePointer(network, { ...fresh, pending: pinId })
-  await deps.bundles.prune(network)
+    await deps.bundles.writePointer(network, { ...fresh, pending: pinId })
+    await deps.bundles.prune(network)
 
-  return pinId
+    return pinId
+  })
 }
 
 async function readPending(
@@ -144,7 +148,11 @@ interface ApproveInput {
   readonly labels: ReadonlyMap<string, SocialLabel>
 }
 
-export async function approveUpdate(deps: InstallDeps, input: ApproveInput): Promise<void> {
+export function approveUpdate(deps: InstallDeps, input: ApproveInput): Promise<void> {
+  return deps.serial.run(input.network, () => approvePending(deps, input))
+}
+
+async function approvePending(deps: InstallDeps, input: ApproveInput): Promise<void> {
   const { network } = input
   const pointer = await deps.bundles.readPointer(network)
 
@@ -156,10 +164,7 @@ export async function approveUpdate(deps: InstallDeps, input: ApproveInput): Pro
   }
 
   if (pointer.pending !== input.pinId) {
-    throw new ValidationError(`${network} changed its skill again`, {
-      key: 'social.pendingChanged',
-      params: { network, brand: BRAND.name },
-    })
+    throw pendingChanged(network)
   }
 
   const pending = await pinOrRefuse(deps.bundles, network, pointer.pending)
@@ -171,10 +176,23 @@ export async function approveUpdate(deps: InstallDeps, input: ApproveInput): Pro
   }
   const pinId = await deps.bundles.write(approved, files)
   const current = await deps.bundles.readPin(network, pointer.current)
+  const latest = await deps.bundles.readPointer(network)
+
+  // Another process may have moved the pointer while the bundle was written.
+  if (latest?.current !== pointer.current || latest.pending !== pointer.pending) {
+    throw pendingChanged(network)
+  }
 
   await refuseKeysIfHostMoves(deps, network, { from: current, to: approved })
   await deps.bundles.writePointer(network, { current: pinId, previous: pointer.current })
   await deps.bundles.prune(network)
+}
+
+function pendingChanged(network: string): ValidationError {
+  return new ValidationError(`${network} changed its skill again`, {
+    key: 'social.pendingChanged',
+    params: { network, brand: BRAND.name },
+  })
 }
 
 /** A key goes only to the host that issued it: members are refused before the pointer moves to
@@ -196,7 +214,11 @@ async function refuseKeysIfHostMoves(
   }
 }
 
-export async function rollbackPin(deps: InstallDeps, network: string): Promise<void> {
+export function rollbackPin(deps: InstallDeps, network: string): Promise<void> {
+  return deps.serial.run(network, () => restorePreviousPin(deps, network))
+}
+
+async function restorePreviousPin(deps: InstallDeps, network: string): Promise<void> {
   const pointer = await deps.bundles.readPointer(network)
 
   if (pointer === undefined) {
@@ -214,9 +236,14 @@ export async function rollbackPin(deps: InstallDeps, network: string): Promise<v
   const current = await deps.bundles.readPin(network, pointer.current)
 
   await refuseKeysIfHostMoves(deps, network, { from: current, to: previous })
+
+  // The pending update is read again here: a `social update` in another process may have staged one
+  // since the first read.
+  const latest = await deps.bundles.readPointer(network)
+
   await deps.bundles.writePointer(network, {
     current: pointer.previous,
     previous: pointer.current,
-    ...(pointer.pending === undefined ? {} : { pending: pointer.pending }),
+    ...(latest?.pending === undefined ? {} : { pending: latest.pending }),
   })
 }

@@ -1,4 +1,5 @@
 import type { MarketRef, Ticker } from '@/trading/kernel/instrument'
+import { STEP_DIGITS } from '@/trading/kernel/instrument'
 
 /** One asset a venue lists, with the floor under what it will trade in it. */
 export interface VenueInstrument {
@@ -12,9 +13,10 @@ export interface VenueInstrument {
 
 /** Whether a quantity is too small for the venue to trade, which is what separates a holding the
  *  operator can act on from residue a full exit left behind. A venue that publishes no floor hides
- *  nothing: an unknown minimum is not a small one. */
+ *  nothing: an unknown minimum is not a small one. The quantity is settled at the step precision
+ *  first, so a position folded down to the floor by float arithmetic is not read as under it. */
 export function isBelowMinimumSize(quantity: number, minimumSize: number | undefined): boolean {
-  return minimumSize !== undefined && quantity < minimumSize
+  return minimumSize !== undefined && Number(quantity.toFixed(STEP_DIGITS)) < minimumSize
 }
 
 /** What a venue lists, which is public, as opposed to what may be placed on it, which is

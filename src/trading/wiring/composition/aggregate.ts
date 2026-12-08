@@ -6,7 +6,7 @@ import type { createConfiguredRunBudget } from '@/engine/api'
 import type { IntradayReportDeps } from '@/trading/features/market-data/intraday/report'
 import type { HeldWatch } from '@/trading/features/market-data/ops/held-watch'
 import type { RefreshMarketData } from '@/trading/features/market-data/ops/refresh'
-import type { OperationPolicy, TradingConfig } from '@/trading/kernel/config'
+import type { OperationsPolicy, TradingConfig } from '@/trading/kernel/config'
 import type { MarketRef } from '@/trading/kernel/instrument'
 import type {
   RefreshAllMarketDataOptions,
@@ -63,7 +63,7 @@ interface AggregateParts {
   refreshMarketData(
     options: RefreshAllMarketDataOptions
   ): Promise<readonly RefreshMarketDataResult[]>
-  macroExtractTick(policy: OperationPolicy): (signal: AbortSignal) => Promise<void>
+  macroExtractTick(policy: OperationsPolicy['macroExtract']): (signal: AbortSignal) => Promise<void>
   readonly stores: TradingStores
   createSuggestionBudget(): ReturnType<typeof createConfiguredRunBudget>
   readonly defaultLocale: Locale
