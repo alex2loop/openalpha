@@ -9,11 +9,12 @@ import type { Locale } from '@/core/types/locale'
 import type { ApprovalScope } from '@/engine/api'
 import type { MessageKey } from '@/i18n'
 import { replyChoiceGone } from '@/channels/delivery/choice-gone'
-import { formatToolDisplay, truncateByUtf16Units } from '@/channels/delivery/format'
+import { formatToolDisplay } from '@/channels/delivery/format'
 import { operatorContextOf } from '@/channels/operator'
 import { ChannelError } from '@/core/errors'
 import { observe } from '@/core/events'
 import { formatErrForLog } from '@/core/security/credentials'
+import { truncate } from '@/core/utils/text'
 import { sleep } from '@/core/utils/time'
 import { type ApprovalDecision, composeAbort, decisionsFor } from '@/engine/api'
 import {
@@ -384,10 +385,10 @@ function promptBody(locale: Locale, event: ApprovalRequest, maxLen: number): str
   const detail = approvalDetail(locale, event.detail, event.truncated)
 
   if (detail === undefined || room <= 0) {
-    return truncateByUtf16Units(display, maxLen)
+    return truncate(display, maxLen)
   }
 
-  return `${display}\n${truncateByUtf16Units(detail, room)}`
+  return `${display}\n${truncate(detail, room)}`
 }
 
 function resolveApprovalPolicyKey(scope: ApprovalScope): MessageKey {

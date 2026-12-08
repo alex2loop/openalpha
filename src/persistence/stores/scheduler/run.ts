@@ -52,7 +52,7 @@ interface SchedulerOccurrenceStore {
     readonly startedAtMs: number
     readonly leaseUntilMs: number
   }): Promise<SchedulerOccurrenceClaim>
-  finalize(input: SchedulerOccurrenceFinalization): Promise<boolean>
+  finalize(input: SchedulerOccurrenceFinalization): Promise<'finalized' | 'superseded' | 'conflict'>
   /** Best-effort: a lost lease (wrong token, or the row is no longer 'running') is a silent no-op. */
   renewLease(runId: number, token: string, leaseUntilMs: number): Promise<void>
   recordDeliveryError(runId: number, errorMessage: string): Promise<void>
@@ -253,11 +253,13 @@ interface FinalizeOccurrenceOptions {
   readonly input: SchedulerOccurrenceFinalization
 }
 
-async function finalizeOccurrence(options: FinalizeOccurrenceOptions): Promise<boolean> {
+async function finalizeOccurrence(
+  options: FinalizeOccurrenceOptions
+): Promise<'finalized' | 'superseded' | 'conflict'> {
   const { db, sql, input } = options
 
   try {
-    await db.transaction(async (tx) => {
+    return await db.transaction(async (tx) => {
       const runUpdate = finalizeRunParams({
         sql,
         runId: input.runId,
@@ -273,18 +275,17 @@ async function finalizeOccurrence(options: FinalizeOccurrenceOptions): Promise<b
       // A job whose schedule was edited while the run was in flight no longer waits on this slot,
       // so the transition matches no row and the edit stands; the run row is still finalized.
       const jobUpdate = transitionParams(sql, input)
+      const jobResult = await tx.execute(jobUpdate.sql, jobUpdate.params)
 
-      await tx.execute(jobUpdate.sql, jobUpdate.params)
+      return jobResult.changes === 0 ? 'superseded' : 'finalized'
     })
   } catch (err: unknown) {
     if (err instanceof SchedulerOccurrenceConflictError) {
-      return false
+      return 'conflict'
     }
 
     throw err
   }
-
-  return true
 }
 
 interface RecordDeliveryErrorOptions {

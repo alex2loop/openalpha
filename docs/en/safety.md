@@ -59,11 +59,13 @@ brought back without asking. It asks first when it built or changed the link its
 from a page it read, takes one from a social post or an MCP tool, adds its own headers, or has
 already read `[loop] max_unasked_fetches` pages in one run (10 by default). A page can hide
 instructions, and a link the agent puts together or picks off a page is how it would carry your
-holdings, profile or notes out to someone else, so that one is yours to approve. A link counts as one the agent was given only when it matches the exact link that was seen: the match ignores the scheme, the letter case of the host and one trailing slash, and nothing else, so a longer or edited address still asks. Text you forward
-into the chat counts as someone else's, not as a link you sent, and so does a task one agent hands
-another. A command's own prompt does too (a plugin's, or the text of a workflow step): only the line
-you typed counts, so a link you type after the command still does and one the plugin wrote in does
-not.
+holdings, profile or notes out to someone else, so that one is yours to approve. A link counts as
+one the agent was given only when it matches the exact link that was seen: the match ignores the
+scheme, the letter case of the host and one trailing slash, and nothing else, so a longer or edited
+address still asks. Text you forward into the chat counts as someone else's, not as a link you sent,
+and so does a task one agent hands another. A command's own prompt does too (a plugin's, or the text
+of a workflow step): only the line you typed counts, so a link you type after the command still does
+and one the plugin wrote in does not.
 These prompts offer no "remember".
 
 Approval does not replace permissions. The agent must already be allowed the tool, and the call must
@@ -497,7 +499,7 @@ Order failures come from `/trade` and `order_place`. They split by whether your 
 | `order.insufficient` | Not enough balance. | Fund the account or shrink the order. |
 | `order.rejected` | The exchange rejected the order. | Read the detail. |
 | `order.clock_skew` | Your clock is too far from the exchange's. | Fix the system clock. |
-| `order.below_minimum` | Quantity below the exchange minimum. | Raise the size. |
+| `order.below_minimum` | The order is below the exchange minimum, in size or in value. | Raise the size. |
 | `order.exit_below_minimum` | At the stop price the position would be below the exchange's minimum order, so its stop could not be placed. Checked on the size left after fees and rounding: `/trade exit` refuses it, and an entry that filled reports it as the reason its stop was not placed. | Buy a little more, or watch it with a price alert. |
 | `order.unfilled` | Did not fill in time and was canceled. | Place again if you still want it. |
 | `order.book_moved` | Since you looked at this order the book moved and the caps no longer allow it; says what changed. | Review the order and place it again if you still want it. |

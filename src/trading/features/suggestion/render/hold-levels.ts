@@ -20,6 +20,7 @@ import {
   planTakeProfitOf,
 } from '@/trading/features/suggestion/types'
 import { isNearStop } from '@/trading/kernel/operator/alert'
+import { brokerUnitCost } from '@/trading/markets/cost'
 import { exitPriceOf } from '@/trading/markets/stored-quote'
 import {
   formatFixedFraction,
@@ -68,7 +69,7 @@ function heldLevelLines(input: HeldLevelsInput): readonly string[] {
   const standing = input.suggestion.standingExit
   const mark = holdingMarkOf(input.suggestion, input.entry)
   // The cost a broker shows, so the moves read against the figure the operator checks them by.
-  const cost = held.unitCostAfterDividendsNative ?? held.unitCostNative
+  const cost = brokerUnitCost(held)
   const reference = operatorFigures === 'withheld' ? mark : cost
   const withheld = withheldSuffix(operatorFigures)
 
@@ -339,7 +340,7 @@ function bookRiskLines(locale: Locale, input: BookRiskInput): readonly string[] 
   }
 
   const risk = (held.pctNav * (mark - stop)) / mark
-  const cost = held.unitCostAfterDividendsNative ?? held.unitCostNative
+  const cost = brokerUnitCost(held)
   const loss = (held.pctNav * (cost - stop)) / mark
 
   if (risk < FRACTION_QUANTUM) {

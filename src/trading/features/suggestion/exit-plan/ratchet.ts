@@ -27,10 +27,15 @@ interface RatchetedLevels {
 
 function standingExitOf(standing: StandingPlan): Pick<HeldStop, 'standingExit'> {
   const { plan, toBasis } = standing
-  const stop = plan === null ? undefined : planStopOf(plan)
-  const takeProfit = plan === null ? undefined : planTakeProfitOf(plan)
 
-  if (plan === null || stop === undefined || takeProfit === undefined) {
+  if (plan === null) {
+    return {}
+  }
+
+  const stop = planStopOf(plan)
+  const takeProfit = planTakeProfitOf(plan)
+
+  if (stop === undefined || takeProfit === undefined) {
     return {}
   }
 

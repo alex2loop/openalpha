@@ -1,7 +1,7 @@
 import type { Locale } from '@/core/types/locale'
 import type { DealerBoard } from '@/trading/kernel/market/market-data'
 import { isPlainRecord } from '@/core/utils/collections'
-import { OPERATOR_DETAIL_CODES } from '@/trading/kernel/caveat'
+import { OPERATOR_DETAIL_CODES, OPERATOR_DETAIL_KEYS } from '@/trading/kernel/caveat'
 
 /** Enough for any price or ratio a reply quotes; past it a float only carries storage noise. */
 const AGENT_SIGNIFICANT_DIGITS = 6
@@ -86,10 +86,25 @@ function agentValue(_key: string, value: unknown): unknown {
     typeof value.code === 'string' &&
     OPERATOR_DETAIL_CODES.has(value.code)
   ) {
-    const { detail: _detail, ...rest } = value
-
-    return rest
+    return withoutOperatorDetail(value, OPERATOR_DETAIL_KEYS.get(value.code))
   }
 
   return value
+}
+
+/** The caveat without its detail, or without just the fields `keys` names. */
+function withoutOperatorDetail(
+  caveat: Record<string, unknown>,
+  keys: readonly string[] | undefined
+): Record<string, unknown> {
+  const { detail, ...rest } = caveat
+
+  if (keys === undefined || !isPlainRecord(detail)) {
+    return rest
+  }
+
+  return {
+    ...rest,
+    detail: Object.fromEntries(Object.entries(detail).filter(([key]) => !keys.includes(key))),
+  }
 }

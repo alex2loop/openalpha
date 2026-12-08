@@ -1802,7 +1802,7 @@ Một sàn chỉ có client sàn khi thông tin đăng nhập của nó giải �
 - **những gì đang chờ, hoặc "Không có lệnh nào đang chờ xác nhận, OpenAlpha chưa đặt lệnh thoát nào trên sàn, và sổ cũng không thiếu lệnh nào sàn đã khớp."** - đã đăng ký, bạn sẵn sàng. `/trade help` in dòng cách dùng;
 - **"Mình chưa đặt lệnh được vì chưa sàn nào có khóa API."** - thông tin đăng nhập chưa giải được. Câu trả lời nêu các biến mà từng sàn còn thiếu, và log khởi động nói cùng điều đó: `trading.order_credentials_missing` nêu tên chính xác các biến nó đã tìm.
 
-Công cụ `order_place` và `order_exits` theo cùng cổng đó, nên một bản cài chưa từng cấu hình sàn thì không có bề mặt đặt lệnh nào.
+Công cụ `order_place` và `order_exits` theo cùng cổng đó, nên một bản cài chưa từng cấu hình sàn thì không có công cụ đặt lệnh nào.
 
 **Duyệt.** `order_place` hỏi bạn ở mọi lời gọi và không đưa quyết định ghi nhớ. Nó từ chối thẳng khi
 chế độ duyệt của phiên chạy là `bypass`, trừ khi đặt `[trading.orders] allow_unattended`.

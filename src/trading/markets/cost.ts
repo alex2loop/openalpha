@@ -121,6 +121,16 @@ export function costAfterDividends(
     : undefined
 }
 
+interface UnitCosts {
+  readonly unitCostNative: number
+  readonly unitCostAfterDividendsNative?: number
+}
+
+/** The cost per unit a broker shows: after dividends where the units earned any. */
+export function brokerUnitCost(costs: UnitCosts): number {
+  return costs.unitCostAfterDividendsNative ?? costs.unitCostNative
+}
+
 export function estimatedFee(notional: number, rate: number): number {
   return notional * rate
 }

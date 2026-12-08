@@ -63,7 +63,10 @@ import {
   listLatestFlowDays,
   listSessionDays,
 } from '@/trading/features/market-data/store/coverage'
-import { listLatestFundamentals } from '@/trading/features/market-data/store/fundamentals'
+import {
+  listLatestFundamentals,
+  listSharesOutstanding,
+} from '@/trading/features/market-data/store/fundamentals'
 import { findFunding, upsertFunding } from '@/trading/features/market-data/store/funding'
 import {
   findInstrument,
@@ -81,7 +84,6 @@ import {
 import {
   findLatestFundamental,
   listFlows,
-  listSharesOutstanding,
   listTradeSides,
   listTradeSidesDay,
   upsertFlows,

@@ -16,7 +16,7 @@ import { usage } from '@/cli/error-output'
 import { renderLocalized } from '@/cli/help'
 import { CLI_COMMAND_METADATA, CLI_FLAG_DESCRIPTIONS } from '@/cli/metadata'
 import { flagBool, flagString } from '@/cli/parsing/args'
-import { parseDurationFlag } from '@/cli/parsing/duration'
+import { parseOlderThanFlag } from '@/cli/parsing/duration'
 import { fail, hint, style, success } from '@/cli/ui/colors'
 import { formatBytes } from '@/cli/ui/format'
 import { confirm, confirmDefaultYes, declined, defaultPrompt } from '@/cli/ui/prompt'
@@ -98,14 +98,10 @@ const dbCleanupCommand = createCommand({
       return usage(app, t(locale, 'cli.dbCleanupUsage'))
     }
 
-    const parsed = parseDurationFlag(raw, '--older-than')
+    const parsed = parseOlderThanFlag(raw)
 
     if (parsed.kind === 'error') {
       return usage(app, renderLocalized(locale, parsed.error))
-    }
-
-    if (parsed.ms < MS_PER_DAY) {
-      return usage(app, t(locale, 'cli.dbOlderThanMinDay'))
     }
 
     const retentionDays = parsed.ms / MS_PER_DAY

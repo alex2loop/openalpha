@@ -70,9 +70,9 @@ export async function stageUpdate(
   return pinId === undefined ? undefined : await toUpdate(deps, { ...subject, pinId }, true)
 }
 
-/** A `social update` or `social rollback` during the fetch is never undone by a stale write. One
- *  pointer change at a time per network, so the prune never sees a bundle the pointer does not yet
- *  name. */
+/** A `social update` or `social rollback` during the fetch is never undone by a stale write.
+ *  Staging, approving and restoring a pin run one at a time per network, so the prune never sees a
+ *  bundle the pointer does not yet name. */
 function writePending(
   deps: InstallDeps,
   network: string,

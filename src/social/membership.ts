@@ -6,6 +6,7 @@ import type { SocialConfig } from '@/social/config'
 import type { SocialKeyFiles } from '@/social/credentials'
 import type { SocialBundles } from '@/social/pin/bundle'
 import type { NetworkPin, SocialAgent, SocialAgentDirectory } from '@/social/types'
+import { BRAND } from '@/core/brand'
 import { ValidationError } from '@/core/errors'
 import { agentId } from '@/core/ids'
 import { formatErrForLog } from '@/core/security/credentials'
@@ -268,7 +269,7 @@ async function activateMembership(deps: MembershipDeps, input: ActivateInput): P
 
     throw new ValidationError(
       'registered but the membership could not be turned on',
-      { key: 'social.activateFailed', params: { network, agent: id } },
+      { key: 'social.activateFailed', params: { brand: BRAND.name, network, agent: id } },
       err
     )
   }

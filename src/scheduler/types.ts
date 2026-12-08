@@ -193,8 +193,10 @@ interface SchedulerOccurrenceStore {
     readonly startedAtMs: number
     readonly leaseUntilMs: number
   }): Promise<SchedulerOccurrenceClaim>
-  /** Commit the outcome and apply the requested job transition atomically. */
-  finalize(input: SchedulerOccurrenceFinalization): Promise<boolean>
+  /** Commit the outcome and apply the requested job transition atomically. 'superseded': the
+   *  outcome is committed but the job no longer waited on this slot (edited mid-run), so the
+   *  transition changed nothing. 'conflict': the claim was lost and nothing was written. */
+  finalize(input: SchedulerOccurrenceFinalization): Promise<'finalized' | 'superseded' | 'conflict'>
   /** Close a 'running' row by id, no job transition. Recovery uses it when finalization was lost.
    *  False when the row was no longer 'running': another instance closed it first. */
   finish(runId: number, outcome: SchedulerRunOutcome): Promise<boolean>

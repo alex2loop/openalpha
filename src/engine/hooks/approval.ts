@@ -378,12 +378,14 @@ async function awaitEventDecision(deps: EventDecisionDeps): Promise<DecisionOutc
   }
 }
 
-// The prompt shows the arguments up to a cap. A call past it is marked cut, which also takes away
-// "remember": an approval must not cover arguments the operator never read.
-function argsPreviewOf(call: PreparedToolCall): {
+interface ArgsPreview {
   readonly text: string
   readonly call: PreparedToolCall
-} {
+}
+
+// The prompt shows the arguments up to a cap. A call past it is marked cut, which also takes away
+// "remember": an approval must not cover arguments the operator never read.
+function argsPreviewOf(call: PreparedToolCall): ArgsPreview {
   const scrubbed = scrubCredentials(JSON.stringify(call.input ?? {}))
 
   if (scrubbed.length <= APPROVAL_ARGS_PREVIEW_CHARS) {

@@ -169,7 +169,7 @@ async function inspectChild(options: {
       assertWithinDepth(depth, fullRel)
       await options.context.policy.resolveDirectory(fullRel)
 
-      if (isOlderThan(options.context.cutoffAt, info.mtimeMs)) {
+      if (matchesCutoff(options.context.cutoffAt, info.mtimeMs)) {
         options.state.directories.push({ area: options.state.area, rel: subRel, depth })
       }
 
@@ -184,7 +184,7 @@ async function inspectChild(options: {
 
     await options.context.policy.resolveFile(fullRel)
 
-    if (isOlderThan(options.context.cutoffAt, info.mtimeMs)) {
+    if (matchesCutoff(options.context.cutoffAt, info.mtimeMs)) {
       options.state.files.push({
         area: options.state.area,
         rel: subRel,
@@ -207,7 +207,7 @@ function assertWithinDepth(depth: number, fullRel: string): void {
   }
 }
 
-function isOlderThan(cutoffAt: number | undefined, mtimeMs: number): boolean {
+function matchesCutoff(cutoffAt: number | undefined, mtimeMs: number): boolean {
   return cutoffAt === undefined || mtimeMs < cutoffAt
 }
 

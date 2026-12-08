@@ -160,7 +160,7 @@ async function resolveSubject(
 
   return bars.length === 0
     ? undefined
-    : { record, bars, belowBoard: !board.unmeasured.has(ticker), raws, accountsProvenance }
+    : { record, bars, belowBoard: board.measured.has(ticker), raws, accountsProvenance }
 }
 
 /** The settled series through the capability, so a name no refresh has reached is read from the

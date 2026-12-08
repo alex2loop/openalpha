@@ -27,7 +27,7 @@ const MARKET_ROW = z.object({ code: z.string().min(1) }).catchall(z.unknown())
 
 interface GroupedRead {
   readonly byTicker: ReadonlyMap<string, readonly unknown[]>
-  /** Every day the read reported, for any ticker. */
+  /** Every active day the read reported, for any ticker: a day with only all-zero rows is not one. */
   readonly days: ReadonlySet<string>
 }
 
@@ -70,9 +70,9 @@ export interface MarketRead {
    *  failure: a sweep shares one window, so falling back would turn one provider failure into one
    *  request per ticker aimed at a provider that is already unhappy. */
   forTicker(request: MarketReadRequest): Promise<SourceFetchOutcome<readonly unknown[]>>
-  /** Which days the shared read covered at all, from the slot `forTicker` installed for `key`. An
-   *  absent, failed, or expired read is an empty set, so a caller can never infer coverage it did
-   *  not see. Lets a caller tell "reported nothing for this ticker" from "reported nothing". */
+  /** Which active days the shared read covered at all, from the slot `forTicker` installed for
+   *  `key`. An absent, failed, or expired read is an empty set, so a caller can never infer coverage
+   *  it did not see. Lets a caller tell "reported nothing for this ticker" from "reported nothing". */
   coveredDays(key: string): Promise<ReadonlySet<string>>
 }
 
@@ -290,7 +290,7 @@ function groupByTicker(rows: readonly unknown[], dayField: string, isActive: Row
     seen.add(identity)
     entries.push({ code, day, row })
 
-    if (isActive(row)) {
+    if (!activeDays.has(day) && isActive(row)) {
       activeDays.add(day)
     }
   }

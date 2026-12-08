@@ -255,8 +255,8 @@ async function verifyClaims(
     beforeDay: context.input.draft.at,
     signal: context.signal,
   })
-  // A prior buy's invalidator firing is the reason to sell, so it only weighs on a call framed the
-  // same way.
+  // A prior buy's conditions firing argue for selling: lowering a sale on them would read
+  // backwards, so they weigh only on a call framed the same way.
   const invalidators =
     prior === null || prior.direction !== framedDirectionOf(context.input.draft)
       ? []

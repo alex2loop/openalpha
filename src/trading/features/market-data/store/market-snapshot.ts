@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import type { Transaction } from '@/core/types/storage'
-import type { InstrumentRef, MarketRef, Ticker, TradingDay } from '@/trading/kernel/instrument'
+import type { InstrumentRef, MarketRef, TradingDay } from '@/trading/kernel/instrument'
 import type {
   DailyTradeSides,
   FlowSnapshot,
@@ -41,7 +41,7 @@ const TRADE_SIDES_COLS = ['buy_volume', 'sell_volume', 'auction_volume', 'fetche
 // snapshot is always read whole, so none of them is a column. Unknown keys are dropped rather than
 // rejected: this payload is our own daily-refreshed cache, so a row written before a metric was
 // retired must still read back — strict here turns retiring one into a crash on the stored past.
-const metricsSchema = z.object({
+export const metricsSchema = z.object({
   returnOnAssetsPct: z.number().finite().optional(),
   returnOnEquityPct: z.number().finite().optional(),
   grossMarginPct: z.number().finite().optional(),
@@ -105,11 +105,6 @@ export interface TradeSidesDayOptions {
   readonly signal: AbortSignal
 }
 
-interface SharesOutstandingOptions {
-  readonly market: MarketRef
-  readonly signal: AbortSignal
-}
-
 /** Point-in-time snapshots upsert by their natural key and never delete: removing unrelated
  *  history to insert a newer row would destroy the record a stored suggestion cited. One
  *  transaction covers the whole call — the caller passes one snapshot per instrument, so the batch
@@ -129,10 +124,11 @@ export async function upsertFundamentals(
   const columnCount = FUNDAMENTAL_KEYS.length + FUNDAMENTAL_COLS.length
 
   return await deps.db.transaction(async (tx) => {
-    const before = await countFundamentals(tx)
+    let replaced = 0
 
     for (const chunk of toBindChunks(records, columnCount)) {
       assertNotAborted(signal)
+      replaced += await countHeldFundamentals(deps, tx, chunk)
       await tx.execute(
         deps.dialect.upsert('fundamental_snapshots', {
           keys: FUNDAMENTAL_KEYS,
@@ -143,13 +139,33 @@ export async function upsertFundamentals(
       )
     }
 
-    return (await countFundamentals(tx)) - before
+    return records.length - replaced
   })
 }
 
-async function countFundamentals(tx: Transaction): Promise<number> {
+/** How many of the chunk's own keys are already stored: a primary-key lookup per record, so the
+ *  count neither scans the table nor sees another market's writes. */
+async function countHeldFundamentals(
+  deps: StoreDeps,
+  tx: Transaction,
+  chunk: readonly FundamentalSnapshot[]
+): Promise<number> {
+  const p = deps.dialect.param
+  const matches = chunk
+    .map((_, index) => {
+      const at = index * FUNDAMENTAL_KEYS.length
+
+      return `(market = ${p(at + 1)} AND ticker = ${p(at + 2)} AND as_of = ${p(at + 3)} AND source_id = ${p(at + 4)})`
+    })
+    .join(' OR ')
   const rows = await tx.query<{ n: number | string }>(
-    'SELECT COUNT(*) AS n FROM fundamental_snapshots'
+    `SELECT COUNT(*) AS n FROM fundamental_snapshots WHERE ${matches}`,
+    chunk.flatMap((record) => [
+      record.instrument.market,
+      record.instrument.ticker,
+      record.asOf,
+      record.sourceId,
+    ])
   )
 
   return Number(rows[0]?.n ?? 0)
@@ -187,58 +203,6 @@ export async function findLatestFundamental(
   const row = rows[0]
 
   return row ? toFundamental(row) : null
-}
-
-/** The latest known share count per ticker — the denominator foreign-room percentages are
- *  computed against. Names without a stored fundamental are simply absent from the map.
- *
- *  The join can return two rows for one ticker when two sources both wrote the market's latest
- *  `as_of` (the write key includes `source_id`); the winner is picked explicitly below by most
- *  recent `fetched_at` rather than left to whichever row the query happened to return last. */
-export async function listSharesOutstanding(
-  deps: StoreDeps,
-  options: SharesOutstandingOptions
-): Promise<ReadonlyMap<Ticker, number>> {
-  assertNotAborted(options.signal)
-
-  const p = deps.dialect.param
-  const rows = await deps.db.query<{
-    readonly ticker: string
-    readonly payload: string
-    readonly fetched_at: number
-  }>(
-    `SELECT f.ticker, f.payload, f.fetched_at FROM fundamental_snapshots f ` +
-      `JOIN (SELECT ticker, MAX(as_of) AS latest FROM fundamental_snapshots ` +
-      `WHERE market = ${p(1)} GROUP BY ticker) l ` +
-      `ON f.market = ${p(2)} AND f.ticker = l.ticker AND f.as_of = l.latest`,
-    [options.market, options.market]
-  )
-  const winners = new Map<
-    Ticker,
-    { readonly sharesOutstanding: number; readonly fetchedAt: number }
-  >()
-
-  for (const row of rows) {
-    const metrics = parseJson(row.payload, 'fundamental snapshot', (value) =>
-      metricsSchema.parse(value)
-    )
-
-    if (metrics.sharesOutstanding === undefined || metrics.sharesOutstanding <= 0) {
-      continue
-    }
-
-    const ticker = brandTicker(row.ticker)
-    const current = winners.get(ticker)
-
-    if (current === undefined || row.fetched_at > current.fetchedAt) {
-      winners.set(ticker, {
-        sharesOutstanding: metrics.sharesOutstanding,
-        fetchedAt: row.fetched_at,
-      })
-    }
-  }
-
-  return new Map([...winners].map(([ticker, entry]) => [ticker, entry.sharesOutstanding]))
 }
 
 /** One transaction over the whole set, one statement per bind chunk. Grouping by instrument existed

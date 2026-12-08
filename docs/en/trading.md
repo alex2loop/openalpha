@@ -1817,7 +1817,7 @@ A venue has an exchange client only when its credentials resolve. For OKX that m
 - **what is outstanding, or "Nothing staged, no exit placed through OpenAlpha, and nothing the exchange took that your book is missing."** - registered, you are ready. `/trade help` prints the usage line;
 - **"I can't place orders yet: no exchange has an API key."** - credentials did not resolve. The reply names the variables each exchange is missing, and the boot log says the same: `trading.order_credentials_missing` names the exact variables it looked for.
 
-The `order_place` and `order_exits` tools follow the same gate, so an install that never configures an exchange has no order surface at all.
+The `order_place` and `order_exits` tools follow the same gate, so an install that never configures an exchange has no order tools.
 
 **Approval.** `order_place` asks you on every call and offers no remembered decision. It refuses
 outright when the run's approval mode is `bypass`, unless `[trading.orders] allow_unattended` is set.

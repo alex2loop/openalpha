@@ -60,18 +60,18 @@ export async function runUsScreen(
         ...(subject.accountsProvenance ?? []),
       ])
     ),
-    caveats: emptyCaveats({ board: subjects.length, eligible: eligible.length, dataThroughDay }),
+    caveats: emptyCaveats({ subjects: subjects.length, eligible: eligible.length, dataThroughDay }),
   }
 }
 
 /** An empty board is a cold or failed refresh, and so are names without a single bar, not a market
  *  where nothing qualifies. */
 function emptyCaveats(counts: {
-  readonly board: number
+  readonly subjects: number
   readonly eligible: number
   readonly dataThroughDay: TradingDay | undefined
 }): readonly Caveat[] {
-  if (counts.board === 0) {
+  if (counts.subjects === 0) {
     return [UNIVERSE_EMPTY]
   }
 

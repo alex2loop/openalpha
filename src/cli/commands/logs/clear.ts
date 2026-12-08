@@ -9,7 +9,7 @@ import { usage } from '@/cli/error-output'
 import { renderLocalized } from '@/cli/help'
 import { CLI_FLAG_DESCRIPTIONS } from '@/cli/metadata'
 import { flagBool, flagString } from '@/cli/parsing/args'
-import { parseDurationFlag } from '@/cli/parsing/duration'
+import { parseOlderThanFlag } from '@/cli/parsing/duration'
 import { fail, hint, success } from '@/cli/ui/colors'
 import { formatBytes } from '@/cli/ui/format'
 import { confirm, declined, defaultPrompt } from '@/cli/ui/prompt'
@@ -20,7 +20,6 @@ import {
   countAgentLogs,
   countDaemonLogs,
 } from '@/core/logging/retention'
-import { MS_PER_DAY } from '@/core/utils/time'
 import { pluralKey, t } from '@/i18n'
 
 interface CountedMessage {
@@ -276,14 +275,10 @@ function resolveCutoff(olderThan: string | undefined, locale: Locale): CutoffRes
     return { kind: 'value', value: Number.POSITIVE_INFINITY }
   }
 
-  const parsed = parseDurationFlag(olderThan, '--older-than')
+  const parsed = parseOlderThanFlag(olderThan)
 
   if (parsed.kind === 'error') {
     return { kind: 'error', error: renderLocalized(locale, parsed.error) }
-  }
-
-  if (parsed.ms < MS_PER_DAY) {
-    return { kind: 'error', error: t(locale, 'cli.dbOlderThanMinDay') }
   }
 
   return { kind: 'value', value: Date.now() - parsed.ms }

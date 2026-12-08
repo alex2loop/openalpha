@@ -8,7 +8,8 @@ import { DEBATE_MODE_ROLES } from '@/trading/kernel/config'
 import { ETF_KIND } from '@/trading/kernel/instrument'
 
 const PLAYBOOK_HEADING =
-  'PLAYBOOK - the methods you apply to this question. Follow them as written.'
+  'PLAYBOOK - the methods you apply to this question. Follow them as written, except any Output ' +
+  'section: your answer is the shape this call asks for.'
 const PLAYBOOK_SEPARATOR = '\n\n---\n\n'
 
 /** Every skill as prompt body, keyed by name. Total by type, so selecting a name can never miss. */

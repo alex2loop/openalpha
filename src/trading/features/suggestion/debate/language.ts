@@ -41,11 +41,12 @@ export function languageIssues(
     return []
   }
 
+  const quoted = new Set(evidence.split(WORD_BREAK))
   const broken = new Set<string>()
 
   for (const text of textValues(value)) {
     for (const token of text.split(WORD_BREAK)) {
-      if (token.length > 0 && !evidence.includes(token) && isBroken(token)) {
+      if (token.length > 0 && !quoted.has(token) && isBroken(token)) {
         broken.add(token)
       }
     }
