@@ -51,7 +51,7 @@
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "pg": "8.23.1",
     "pino": "10.4.0",
-    "preact": "11.2.0",
+    "preact": "11.3.0",
     "smol-toml": "1.9.1",
     "three": "0.187.0",
     "turndown": "7.2.5",
