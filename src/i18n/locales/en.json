@@ -3249,7 +3249,7 @@
     "flagChatMaxCostUsd": "Cap the spend of one run, in USD",
     "flagWorkspaceAgent": "Clean one validated agent workspace",
     "flagWorkspaceAll": "Clean every agent workspace",
-    "flagWorkspaceOlderThan": "Only remove files older than this duration",
+    "flagWorkspaceOlderThan": "Only remove files and folders older than this, at least 1d, e.g. 7d",
     "flagWorkspaceDryRun": "Report eligible files without removing them",
     "flagWorkspaceYes": "Skip ordinary confirmation prompts",
     "flagScheduleAgent": "Agent id to run (default: the agent whose id is chat)",

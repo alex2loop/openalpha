@@ -3249,7 +3249,7 @@
     "flagChatMaxCostUsd": "Giới hạn chi phí một phiên chạy, tính bằng USD",
     "flagWorkspaceAgent": "Dọn workspace của một agent đã xác thực",
     "flagWorkspaceAll": "Dọn workspace của mọi agent",
-    "flagWorkspaceOlderThan": "Chỉ xóa file cũ hơn khoảng thời gian này",
+    "flagWorkspaceOlderThan": "Chỉ xóa file và thư mục cũ hơn khoảng này, tối thiểu 1d, ví dụ 7d",
     "flagWorkspaceDryRun": "Báo cáo file đủ điều kiện mà không xóa",
     "flagWorkspaceYes": "Bỏ qua các bước xác nhận thông thường",
     "flagScheduleAgent": "ID agent cần chạy (mặc định: agent có id là chat)",
