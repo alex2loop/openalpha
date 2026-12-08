@@ -97,7 +97,7 @@ export async function runRole<T>(
   deps: RoleRunDeps,
   context: RoleRunContext<T>
 ): Promise<RoleRunResult<T>> {
-  const first = await attemptRole(deps, context)
+  const first = await attemptRole(deps, context, context.prompt.message)
   const second = await reattemptRole(deps, context, first)
 
   return toRoleResult(deps, context.role, second ?? first)
@@ -116,7 +116,11 @@ async function reattemptRole<T>(
       issues: first.issues.slice(0, MAXIMUM_LOGGED_ISSUES),
     })
 
-    return attemptRole(deps, { ...context, prompt: repairPrompt(context.prompt, first.issues) })
+    return attemptRole(
+      deps,
+      { ...context, prompt: repairPrompt(context.prompt, first.issues) },
+      context.prompt.message
+    )
   }
 
   if (first.kind === 'halted' && isRetryableHalt(first.result) && !context.signal.aborted) {
@@ -125,7 +129,7 @@ async function reattemptRole<T>(
       cause: haltCause(first.result),
     })
 
-    return attemptRole(deps, context)
+    return attemptRole(deps, context, context.prompt.message)
   }
 
   return undefined
@@ -160,9 +164,12 @@ function toRoleResult<T>(
     : invalidOutputFailure(deps, role, attempt.issues)
 }
 
+/** `evidence` is the first ask's message: a repair message quotes the rejected words back, and a
+ *  word the evidence carries is one the model may repeat. */
 async function attemptRole<T>(
   deps: RoleRunDeps,
-  context: RoleRunContext<T>
+  context: RoleRunContext<T>,
+  evidence: string
 ): Promise<RoleAttempt<T>> {
   const result = await deps.runner.run(
     {
@@ -185,7 +192,7 @@ async function attemptRole<T>(
     return { kind: 'invalid', issues: parsed.issues }
   }
 
-  const language = languageIssues(context.request.locale, parsed.value)
+  const language = languageIssues(context.request.locale, parsed.value, evidence)
 
   if (language.length > 0) {
     return { kind: 'invalid', issues: language }

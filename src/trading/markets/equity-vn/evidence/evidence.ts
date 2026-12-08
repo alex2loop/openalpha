@@ -15,6 +15,7 @@ import { isAdmissibleFlows } from '@/trading/markets/admissibility'
 import { buildPayloadRejectedCaveat, reportedCaveats } from '@/trading/markets/equity-vn/caveats'
 import { NO_DESK_DAYS, readFlows } from '@/trading/markets/equity-vn/evidence/flow-evidence'
 import {
+  FUNDAMENTALS_LANDED_SHARE,
   VN_FLOW_SESSIONS,
   VN_FLOW_TAIL_SESSIONS,
   VN_MARKET_REF,
@@ -73,15 +74,24 @@ export async function refreshFundamentals(scope: EvidenceScope): Promise<Refresh
     outcome.value === undefined ? [] : [outcome.value]
   )
 
-  await scope.deps.marketDataStore.upsertFundamentals(records, scope.request.signal)
+  const landed = await scope.deps.marketDataStore.upsertFundamentals(records, scope.request.signal)
+
   invalidateWhenWritten(scope, records.length)
 
-  return toKindResult({
+  const result = toKindResult({
     kind: 'fundamentals',
     successStatus: 'upserted',
     outcomes,
-    recordCount: records.length,
+    recordCount: landed,
   })
+
+  // `fresh` writes no attempt, so the next run asks again. A repair names its own few targets and
+  // says nothing of the population.
+  return scope.repairTargets === undefined &&
+    result.status === 'upserted' &&
+    landed < result.targetCount * FUNDAMENTALS_LANDED_SHARE
+    ? { ...result, status: 'fresh' }
+    : result
 }
 
 /** One window for the whole pass, widened to the full factor window whenever any name's stored

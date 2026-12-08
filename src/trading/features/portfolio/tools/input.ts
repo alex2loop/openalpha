@@ -39,6 +39,10 @@ const RISK_CAPACITY_DESCRIPTION =
   'What the operator can afford to risk. Send only when capacity and willingness differ, paired with riskWillingness and never with riskLevel.'
 const RISK_WILLINGNESS_DESCRIPTION =
   'What the operator is willing to risk. Send only when capacity and willingness differ, paired with riskCapacity and never with riskLevel.'
+const SEGMENT_TARGETS_DESCRIPTION =
+  'Target NAV share per portfolio segment. Replaces the whole record: name every segment and cash, as fractions summing to exactly 1.'
+const CAPS_DESCRIPTION =
+  'Position and segment NAV ceilings per portfolio segment. Replaces the whole record: name every segment.'
 const RISK_MIX_MESSAGE =
   'riskLevel is derived from riskCapacity and riskWillingness, so the two cannot both be sent. Call again with riskLevel alone, or with the split pair alone.'
 
@@ -368,11 +372,8 @@ export function profilePatchInput(markets: MarketSchema): z.ZodType<ProfilePatch
       segmentTargets: z
         .record(z.string(), fraction)
         .optional()
-        .describe('Target NAV share per portfolio segment, as fractions summing to at most 1.'),
-      caps: z
-        .record(z.string(), capSet)
-        .optional()
-        .describe('Position and segment NAV ceilings per portfolio segment.'),
+        .describe(SEGMENT_TARGETS_DESCRIPTION),
+      caps: z.record(z.string(), capSet).optional().describe(CAPS_DESCRIPTION),
       maximumSectorPctNav: fraction.optional(),
       reservePctNav: fraction.optional(),
       regimeScale: fraction.optional(),

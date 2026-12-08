@@ -47,7 +47,7 @@ const ROLE_PLAYBOOK: Readonly<Record<DebateRole, RolePlaybook>> = Object.freeze(
   'market-analyst': { shared: ['behavioral-finance', 'crowding-and-unwind'], market: 'analysis' },
   'portfolio-manager': { shared: ['portfolio-risk-analysis', 'correlation-analysis'] },
   trader: { shared: ['technical-analysis'], market: 'execution' },
-  'risk-analyst': { shared: ['portfolio-risk-analysis', 'exit-management'] },
+  'risk-analyst': { shared: ['exit-management'] },
   // Checking a claim against supplied evidence is the one role a method would only bias: it reads
   // what it was handed and returns one of three verdicts.
   'claim-verifier': { shared: [] },

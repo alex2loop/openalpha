@@ -30,9 +30,19 @@ function standingExitOf(standing: StandingPlan): Pick<HeldStop, 'standingExit'> 
   const stop = plan === null ? undefined : planStopOf(plan)
   const takeProfit = plan === null ? undefined : planTakeProfitOf(plan)
 
-  return stop === undefined || takeProfit === undefined
-    ? {}
-    : { standingExit: { stop: toBasis(stop), takeProfit: toBasis(takeProfit) } }
+  if (plan === null || stop === undefined || takeProfit === undefined) {
+    return {}
+  }
+
+  return {
+    standingExit: {
+      stop: toBasis(stop),
+      takeProfit: toBasis(takeProfit),
+      ...(plan.takeProfitTranchePct === undefined
+        ? {}
+        : { takeProfitTranchePct: plan.takeProfitTranchePct }),
+    },
+  }
 }
 
 /** The higher of the fresh stop and the one the standing plan named, only upward and only below the

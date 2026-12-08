@@ -48,7 +48,31 @@ export function roundToInstrument(input: RoundInput): RoundedOrder {
           input.limit.side === 'buy' ? 'down' : 'up'
         )
 
+  assertLimitAboveMinimum(input.limits, quantity, limitPrice)
+
   return { quantity, ...(limitPrice === undefined ? {} : { limitPrice }) }
+}
+
+/** `minimumSize` prices the venue's value floor at the last trade, so a limit under it can pass the
+ *  size check and still be refused at the exchange. Settled at the step precision, as the venue
+ *  multiplies decimals. */
+function assertLimitAboveMinimum(
+  limits: InstrumentLimits,
+  quantity: number,
+  limitPrice: number | undefined
+): void {
+  const { minimumLimitNotional } = limits
+
+  if (limitPrice === undefined || minimumLimitNotional === undefined) {
+    return
+  }
+
+  if (Number((quantity * limitPrice).toFixed(STEP_DIGITS)) < minimumLimitNotional) {
+    throw new OrderError(
+      'order.below_minimum',
+      `${limits.symbol} minimum order value is ${minimumLimitNotional}`
+    )
+  }
 }
 
 /** A venue refuses a trigger off its price grid, and a coarser grid than the plan's is common. Each

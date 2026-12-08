@@ -31,6 +31,9 @@ interface GroupedRead {
   readonly days: ReadonlySet<string>
 }
 
+/** Whether a row shows its desk answered. A day where no row does is dropped whole. */
+type RowTest = (row: unknown) => boolean
+
 interface Slot {
   readonly key: string
   expiresAt: number
@@ -80,7 +83,8 @@ export interface MarketRead {
  *  opposite of what happened here. */
 function toGroupedRead(
   outcome: SourceFetchOutcome<readonly unknown[]>,
-  dayField: string
+  dayField: string,
+  isActive: RowTest
 ): SourceFetchOutcome<GroupedRead> {
   if (outcome.kind === 'error') {
     return outcome
@@ -90,10 +94,12 @@ function toGroupedRead(
     return { kind: 'error', code: 'source.market-read-truncated' }
   }
 
-  return { ...outcome, value: groupByTicker(outcome.value, dayField) }
+  return { ...outcome, value: groupByTicker(outcome.value, dayField, isActive) }
 }
 
-export function createMarketRead(dayField: string): MarketRead {
+/** `isActive` lets an endpoint that answers a session it never observed with all-zero rows have that
+ *  day read as absent, so a later pass can fill it; a single zero row among live ones is real. */
+export function createMarketRead(dayField: string, isActive: RowTest = () => true): MarketRead {
   // One slot rather than a cache: a second window doubles both the rows held and the market-wide
   // requests made. A read for a different key replaces it, which within a sweep never happens —
   // every ticker asks for the same window.
@@ -110,7 +116,7 @@ export function createMarketRead(dayField: string): MarketRead {
       }
     }
     const pass: Promise<SourceFetchOutcome<GroupedRead>> = request.load().then(
-      (outcome) => settle(slot, pass, toGroupedRead(outcome, dayField)),
+      (outcome) => settle(slot, pass, toGroupedRead(outcome, dayField, isActive)),
       (err: unknown) => {
         release()
         throw err
@@ -261,9 +267,9 @@ function settle(
 /** A provider that pages by offset can repeat a row across a page boundary. Keeping the repeat fails
  *  the admissibility guard that rejects an instrument for reporting one session twice; a row with
  *  no `(code, day)` belongs to no caller at all. */
-function groupByTicker(rows: readonly unknown[], dayField: string): GroupedRead {
-  const grouped = new Map<string, unknown[]>()
-  const days = new Set<string>()
+function groupByTicker(rows: readonly unknown[], dayField: string, isActive: RowTest): GroupedRead {
+  const entries: { readonly code: string; readonly day: string; readonly row: unknown }[] = []
+  const activeDays = new Set<string>()
   const seen = new Set<string>()
 
   for (const row of rows) {
@@ -282,7 +288,19 @@ function groupByTicker(rows: readonly unknown[], dayField: string): GroupedRead 
     }
 
     seen.add(identity)
-    days.add(day)
+    entries.push({ code, day, row })
+
+    if (isActive(row)) {
+      activeDays.add(day)
+    }
+  }
+
+  const grouped = new Map<string, unknown[]>()
+
+  for (const { code, day, row } of entries) {
+    if (!activeDays.has(day)) {
+      continue
+    }
 
     const bucket = grouped.get(code)
 
@@ -294,5 +312,5 @@ function groupByTicker(rows: readonly unknown[], dayField: string): GroupedRead 
     bucket.push(row)
   }
 
-  return { byTicker: grouped, days }
+  return { byTicker: grouped, days: activeDays }
 }

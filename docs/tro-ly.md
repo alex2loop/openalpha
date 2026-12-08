@@ -734,7 +734,7 @@ Không có gì để cấu hình. Các nhà cung cấp tự cache (OpenAI, DeepS
 của một prompt, và OpenAlpha đánh dấu một điểm dùng lại cho Claude trên kênh Anthropic trực tiếp lẫn trên OpenRouter.
 
 - **Cái gì được dùng lại.** Trong chat là danh sách công cụ và phần hướng dẫn, khoảng 15k token mỗi lượt. Trong cuộc
-  tranh luận là sổ tay và các quy tắc cố định của từng vai, giống hệt nhau cho mọi mã trên cùng một thị trường.
+  tranh luận là sổ tay và các quy tắc cố định của từng vai, giống hệt nhau cho mọi mã trên cùng một thị trường, kỳ hạn và chiều.
 - **Khi nào nó sinh lời.** Một cache sống khoảng năm phút và chỉ được đọc bởi chính endpoint đã ghi nó. Một lượt chat vài
   phút sau đọc được. Các mã sau trong một bản tin sáng đọc được thứ các mã trước đã ghi, còn những mã được tranh luận
   cùng lúc thì mỗi mã tự trả tiền. OpenRouter giữ một vai tranh luận ở một endpoint tới mười phút yên ắng. Khi các

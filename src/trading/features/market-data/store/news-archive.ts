@@ -20,6 +20,14 @@ const NEWS_COLUMNS = [
 ] as const
 const NEWS_ID_HEX_LENGTH = 32
 const NEWS_RETENTION_DAYS = 365
+/** A story read again by another scope belongs to none: the market stamp of a market-wide row goes
+ *  when a different one (or none) names the same URL, so first-fetch order never decides which
+ *  market's reader sees it. A row stamped by a named instrument keeps its market, which its
+ *  per-instrument read matches on. */
+const DISOWN_CONFLICT =
+  'ON CONFLICT (id) DO UPDATE SET market = NULL WHERE news_items.ticker IS NULL ' +
+  'AND news_items.market IS NOT NULL ' +
+  'AND (excluded.market IS NULL OR excluded.market <> news_items.market)'
 /** A name binds its market and its ticker. */
 const INSTRUMENT_BINDS = 2
 
@@ -93,7 +101,7 @@ interface DeleteNewsOptions {
 export const NEWS_RETENTION_MS = NEWS_RETENTION_DAYS * MS_PER_DAY
 
 export interface NewsArchiveStore {
-  /** Idempotent per canonical URL; returns how many rows were new. */
+  /** Idempotent per canonical URL; returns how many rows it wrote, new or disowned. */
   archive(options: ArchiveNewsOptions): Promise<number>
   deleteFetchedBefore(options: DeleteNewsOptions): Promise<number>
   /** Newest first, by publication time, `fromMs` inclusive and `toMs` exclusive. */
@@ -127,13 +135,18 @@ function toNewsValues(options: ArchiveNewsOptions, item: NewsItem): readonly unk
 async function archive(deps: StoreDeps, options: ArchiveNewsOptions): Promise<number> {
   assertNotAborted(options.signal)
 
-  const sourced = options.items.filter((item) => item.sourceIds.length > 0)
+  // One row per URL in a statement: Postgres refuses an update that meets the same key twice.
+  const sourced = [
+    ...new Map(
+      options.items.filter((item) => item.sourceIds.length > 0).map((item) => [item.url, item])
+    ).values(),
+  ]
   let inserted = 0
 
   for (const chunk of toBindChunks(sourced, NEWS_COLUMNS.length)) {
     const insert = deps.dialect.insert('news_items', { cols: NEWS_COLUMNS, rowCount: chunk.length })
     const result = await deps.db.execute(
-      `${insert} ON CONFLICT (id) DO NOTHING`,
+      `${insert} ${DISOWN_CONFLICT}`,
       chunk.flatMap((item) => toNewsValues(options, item))
     )
 

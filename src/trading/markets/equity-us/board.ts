@@ -54,6 +54,9 @@ export interface UsBoard {
   readonly funds: readonly UsFundName[]
   /** Value and quality of the held or watched names off the board, ranked against the board. */
   readonly followedRanks: ReadonlyMap<Ticker, UsFundamentalRanks>
+  /** Held or watched names off the board that no current snapshot gives a capitalization: a name
+   *  with no reading is not a small one. */
+  readonly unmeasured: ReadonlySet<Ticker>
 }
 
 interface UsMember {
@@ -130,12 +133,28 @@ async function loadUsBoard(
     byTicker: new Map(names.map((name) => [name.record.instrument.ticker, name])),
     funds: fundRecords.map((record, index) => ({ record, bars: fundBars[index] ?? [] })),
     accounts,
+    ...followedReads(coverage.followed, ranks),
+  }
+}
+
+/** What the board says of the names the operator follows off it: their ranks against the board, and
+ *  which of them no snapshot measured. */
+function followedReads(
+  followed: readonly UsFollowed[],
+  ranks: ReadonlyMap<Ticker, UsFundamentalRanks>
+): Pick<UsBoard, 'followedRanks' | 'unmeasured'> {
+  return {
     followedRanks: new Map(
-      coverage.followed.flatMap(({ record }) => {
+      followed.flatMap(({ record }) => {
         const rank = ranks.get(record.instrument.ticker)
 
         return rank === undefined ? [] : [[record.instrument.ticker, rank]]
       })
+    ),
+    unmeasured: new Set(
+      followed
+        .filter(({ marketCap }) => marketCap === undefined)
+        .map(({ record }) => record.instrument.ticker)
     ),
   }
 }

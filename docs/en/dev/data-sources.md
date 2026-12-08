@@ -367,6 +367,8 @@ leads that desk by two sessions, while `vndirect` drops whole sessions of it (fo
 months). The flows reader asks for it only over the sessions still missing that leg, never the newest: the desk publishes after
 the close, so those are missing at every provider, and asking would sweep the universe daily for data nobody holds yet.
 
+**`vndirect` foreign flows.** A session where every name's foreign buy and sell value are zero is one the endpoint never filled (it was measured answering all zeros for a session that traded trillions), so the market read drops that day and it reads as absent until a later pass fills it; a single name at zero is normal and stays.
+
 **Crypto quotes** lead with the `crypto` default venue (`default_for` under `[trading.venues.<id>]`, `binance` unless set) when it
 is also a provider: a plan priced anywhere else quotes a number the operator cannot get filled at. `okx` does not list every
 name; one it lacks answers code `51001`, which the adapter maps to a business miss so failover moves on without counting a

@@ -53,6 +53,7 @@ import {
   toClaimVerification,
   toRiskDecision,
 } from '@/trading/features/suggestion/pipeline/schemas'
+import { framedDirectionOf } from '@/trading/features/suggestion/types'
 import { DEBATE_MODE_WAVES } from '@/trading/kernel/config'
 
 /** The debate's share of the parent budget; the rest is headroom for the parent run's own turns. */
@@ -254,7 +255,12 @@ async function verifyClaims(
     beforeDay: context.input.draft.at,
     signal: context.signal,
   })
-  const invalidators = prior === null ? [] : toInvalidators(prior)
+  // A prior buy's invalidator firing is the reason to sell, so it only weighs on a call framed the
+  // same way.
+  const invalidators =
+    prior === null || prior.direction !== framedDirectionOf(context.input.draft)
+      ? []
+      : toInvalidators(prior)
   const verification = await runClaimVerifier(context, {
     evidence: context.evidence,
     material,

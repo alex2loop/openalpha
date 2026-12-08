@@ -11,11 +11,11 @@ import {
 import { realizedVolatility } from '@/trading/markets/timeseries'
 import { medianTurnover } from '@/trading/markets/turnover'
 
-/** What a gate reads: the name's record, its settled series and whether the board holds it. */
+/** What a gate reads: the name's record, its settled series and whether it ranks below the board. */
 interface UsScreenInput {
   readonly record: InstrumentRecord
   readonly bars: readonly BarRecord[]
-  readonly onBoard: boolean
+  readonly belowBoard: boolean
 }
 
 interface ScreenGate {
@@ -64,9 +64,9 @@ function hasMinimumTurnover(input: UsScreenInput): boolean {
 }
 
 /** A fund has no capitalization to rank; an equity is on the board because its capitalization
- *  ranked, so being off it is being small. */
+ *  ranked, so being off it is being small, unless its capitalization was never read. */
 function isBoardMember(input: UsScreenInput): boolean {
-  return input.record.kind !== 'equity' || input.onBoard
+  return input.record.kind !== 'equity' || !input.belowBoard
 }
 
 function isWithinVolatility(input: UsScreenInput): boolean {

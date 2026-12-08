@@ -10,6 +10,18 @@ const PROSE = /^\p{Lu}?\p{Ll}+$/u
  *  `TVL` says it is legitimate, so judging it would reject what the model wrote correctly. */
 const MARKED = /[̀-ͯ]|đ/i
 
+/** Marks Vietnamese never writes: the diaeresis, ring, cedilla, caron, macron and ogonek, and a
+ *  tilde on `n`. A token carrying one is a foreign name (`Müller`, `Zürich`, `Peña`), which has no
+ *  Vietnamese syllable shape to fail. */
+const FOREIGN_MARK = /[̧̨̄̈̊̌]|ñ/
+
 export function isBrokenVietnamese(token: string): boolean {
-  return PROSE.test(token) && MARKED.test(token.normalize('NFD')) && !SYLLABLE.test(foldText(token))
+  const decomposed = token.normalize('NFD')
+
+  return (
+    PROSE.test(token) &&
+    MARKED.test(decomposed) &&
+    !FOREIGN_MARK.test(decomposed) &&
+    !SYLLABLE.test(foldText(token))
+  )
 }

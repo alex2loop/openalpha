@@ -1,8 +1,8 @@
 import type { Logger } from '@/core/logging/logger'
 import type { TradeTxnDraft, TradeTxnDraftInput } from '@/trading/features/ledger/types'
 import type { TradingDay } from '@/trading/kernel/instrument'
-import type { OrderReceipt, OrderSide } from '@/trading/kernel/venue/spot-adapter'
-import type { MarketRegistry, TradingCalendar } from '@/trading/markets/types'
+import type { OrderReceipt, OrderSide, SpotAdapter } from '@/trading/kernel/venue/spot-adapter'
+import type { Market, MarketRegistry, TradingCalendar } from '@/trading/markets/types'
 import type { VenueRegistry } from '@/trading/venues/types'
 import { MS_PER_DAY, parseIsoDay } from '@/core/utils/time'
 import { resolveFillDay } from '@/trading/features/market-data/resolve'
@@ -35,13 +35,20 @@ interface VenueFillInput {
   readonly signal: AbortSignal
 }
 
+/** The row as the exchange filled it, and the exchange's id for that fill, which is what the
+ *  book keys a fill's row under. */
+interface VenueFillMatch {
+  readonly draft: TradeTxnDraft
+  readonly orderId: string
+}
+
 /** The row as the exchange filled it, when the exchange can name exactly one fill answering the
  *  trade the operator described. Undefined everywhere else — a venue with no client, one that
  *  cannot enumerate fills, a rights issue no exchange booked, a day outside the venue's history
  *  window, two fills either could be, or a fee the convention cannot book — because a guessed
  *  figure would store one trade under another's. */
-export async function resolveVenueFill(input: VenueFillInput): Promise<TradeTxnDraft | undefined> {
-  const { draft, book } = input
+export async function resolveVenueFill(input: VenueFillInput): Promise<VenueFillMatch | undefined> {
+  const { draft } = input
   const side = orderSideOf(draft)
   const market = input.markets.find(draft.instrument.market)
   const adapter = input.venues.find(draft.venue)?.adapter
@@ -80,9 +87,28 @@ export async function resolveVenueFill(input: VenueFillInput): Promise<TradeTxnD
     return undefined
   }
 
+  const filledDraft = await toFilledDraft(input, { receipt: only, side, market, adapter })
+
+  return filledDraft === undefined ? undefined : { draft: filledDraft, orderId: only.orderId }
+}
+
+interface ReportedFill {
+  readonly receipt: OrderReceipt
+  readonly side: OrderSide
+  readonly market: Market
+  readonly adapter: SpotAdapter
+}
+
+/** The stated row with the venue's quantity, price, fee and day in place of the operator's. */
+async function toFilledDraft(
+  input: VenueFillInput,
+  fill: ReportedFill
+): Promise<TradeTxnDraft | undefined> {
+  const { draft, book } = input
+  const { receipt, adapter } = fill
   const booked = await toBookedFill({
-    receipt: only,
-    side,
+    receipt,
+    side: fill.side,
     baseAsset: draft.instrument.ticker,
     quoteAsset: adapter.quoteAsset,
     priceOf: (asset, signal) => adapter.fetchAssetPrice(asset, signal),
@@ -96,9 +122,16 @@ export async function resolveVenueFill(input: VenueFillInput): Promise<TradeTxnD
   // The venue's day, like its quantity and price: which session a fill belongs to is a fact of
   // execution the operator cannot hold, since the exchange renders the trade in their zone and the
   // market's own calendar is the one the row is booked against.
-  const at = only.filledAt === undefined ? draft.at : resolveFillDay(market, only.filledAt, book)
+  const at =
+    receipt.filledAt === undefined ? draft.at : resolveFillDay(fill.market, receipt.filledAt, book)
 
-  return { ...draft, at, quantity: booked.quantity, unitPrice: only.averagePrice, fee: booked.fee }
+  return {
+    ...draft,
+    at,
+    quantity: booked.quantity,
+    unitPrice: receipt.averagePrice,
+    fee: booked.fee,
+  }
 }
 
 /** The stated day first, and the neighbours only where it matched nothing. Searching all three at

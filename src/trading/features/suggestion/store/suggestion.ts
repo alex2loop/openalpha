@@ -107,6 +107,13 @@ interface FindPreviousThesisOptions {
   readonly signal: AbortSignal
 }
 
+interface PriorThesisRow {
+  readonly id: string
+  readonly day: string
+  readonly action: string
+  readonly payload: string
+}
+
 interface ReplaceSuggestionOptions {
   readonly previousId: SuggestionId
   readonly suggestion: StoredSuggestion
@@ -118,13 +125,14 @@ export interface SuggestionStore {
   findRecentCompleted(options: FindRecentSuggestionOptions): Promise<StoredSuggestion | null>
   findById(id: SuggestionId, signal: AbortSignal): Promise<StoredSuggestion | null>
   findLatestExitPlan(options: FindLatestExitPlanOptions): Promise<StoredSuggestion | null>
-  /** The newest unresolved row for a name whatever its action, which is the only one that can speak
-   *  for it: a later hold supersedes an earlier reduce, so reading the newest reduce alone would
-   *  keep acting on a verdict the run after it withdrew. */
+  /** The newest unresolved analyst call for a name whatever its action, which is the only one that
+   *  can speak for it: a later declined hold supersedes an earlier reduce, so reading the newest
+   *  reduce alone would keep acting on a verdict the run after it withdrew. A recorded plan or an
+   *  undecided hold is no call and never hides one. */
   findLatestVerdict(options: FindLatestVerdictOptions): Promise<StoredSuggestion | null>
   /** The standing thesis on a name: the newest actionable row before `beforeDay`. `null` when there
-   *  is none, or when the newest one stated no invalidators — an older row is superseded, not a
-   *  fallback. */
+   *  is none, when the newest one stated no invalidators, or when its payload is unreadable - an
+   *  older row is superseded, not a fallback. */
   findPreviousThesis(options: FindPreviousThesisOptions): Promise<PriorThesis | null>
   /** `false` when the economic identity already exists; `findCompleted` returns the row itself. */
   create(suggestion: StoredSuggestion, signal: AbortSignal): Promise<boolean>
@@ -258,16 +266,16 @@ async function findRecentCompleted(
 }
 
 /** `day < beforeDay` is what makes a look-ahead read impossible and also skips the run's own
- *  same-day row on a forced re-run. */
+ *  same-day row on a forced re-run. A non-hold row's action is the side its thesis was framed on. */
 async function findPreviousThesis(
-  deps: StoreDeps,
+  deps: SuggestionStoreDeps,
   options: FindPreviousThesisOptions
 ): Promise<PriorThesis | null> {
   assertNotAborted(options.signal)
 
   const p = deps.dialect.param
-  const rows = await deps.db.query<{ readonly day: string; readonly payload: string }>(
-    `SELECT day, payload FROM suggestions WHERE market = ${p(1)} AND ticker = ${p(2)} ` +
+  const rows = await deps.db.query<PriorThesisRow>(
+    `SELECT id, day, action, payload FROM suggestions WHERE market = ${p(1)} AND ticker = ${p(2)} ` +
       `AND focus_key = ${p(3)} AND day < ${p(4)} AND action <> 'hold' ORDER BY day DESC LIMIT 1`,
     [options.market, options.ticker, options.focusKey, options.beforeDay]
   )
@@ -277,9 +285,19 @@ async function findPreviousThesis(
     return null
   }
 
+  return readableRow(row, toPriorThesis, deps.logger)[0] ?? null
+}
+
+function toPriorThesis(row: PriorThesisRow): PriorThesis | null {
   const invalidators = parseSuggestionPayload(row.payload).invalidators ?? []
 
-  return invalidators.length === 0 ? null : { at: tradingDay(row.day), invalidators }
+  return invalidators.length === 0
+    ? null
+    : {
+        at: tradingDay(row.day),
+        direction: row.action === 'reduce' ? 'reduce' : 'buy',
+        invalidators,
+      }
 }
 
 async function findLatestVerdict(
@@ -291,7 +309,8 @@ async function findLatestVerdict(
   const p = deps.dialect.param
   const rows = await deps.db.query<SuggestionRow>(
     `SELECT * FROM suggestions WHERE market = ${p(1)} AND ticker = ${p(2)} ` +
-      `AND focus_key = ${p(3)} AND outcome_status IS NULL ORDER BY created_at DESC LIMIT 1`,
+      `AND focus_key = ${p(3)} AND outcome_status IS NULL AND is_call = 1 ` +
+      'ORDER BY created_at DESC LIMIT 1',
     [options.market, options.ticker, DEFAULT_FOCUS_KEY]
   )
   const row = rows[0]

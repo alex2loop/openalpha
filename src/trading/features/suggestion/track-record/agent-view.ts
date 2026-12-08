@@ -7,7 +7,11 @@ import type {
   ResolvedActionableSuggestion,
   SuggestionOutcome,
 } from '@/trading/features/suggestion/types'
-import { type AgentReader, priceWriter } from '@/trading/features/suggestion/agent-view'
+import {
+  type AgentReader,
+  agentOutcome,
+  priceWriter,
+} from '@/trading/features/suggestion/agent-view'
 import { fractionToPct } from '@/trading/kernel/surface/agent-json'
 
 /** A scored call as the record lists it: which call, the levels it named and how it ended. */
@@ -58,17 +62,6 @@ function toScoredCall(
     takeProfit: price(suggestion.takeProfit),
     ...(suggestion.probability === undefined ? {} : { probability: suggestion.probability }),
     outcome: agentOutcome(suggestion.outcome),
-  }
-}
-
-/** The record stores returns as fractions; a model reads every `Pct` as percent. */
-function agentOutcome(outcome: SuggestionOutcome): SuggestionOutcome {
-  return {
-    ...outcome,
-    returnPct: fractionToPct(outcome.returnPct),
-    ...(outcome.benchmarkReturnPct === undefined
-      ? {}
-      : { benchmarkReturnPct: fractionToPct(outcome.benchmarkReturnPct) }),
   }
 }
 

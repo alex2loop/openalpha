@@ -14,6 +14,9 @@ import {
 import { type ScoreBand, scoreBand } from '@/trading/markets/factor-scoring'
 import { FRACTION_QUANTUM, formatNumber } from '@/trading/render/number'
 
+const TRAILING_ZEROS_RE = /(\.\d*?)0+$/
+const TRAILING_DOT_RE = /\.$/
+
 /** One marker per block a reader scans for. A concept the agent tools already show wears the same
  *  glyph as its `presentation.emoji`, so one thing never reads as two. Section identity only —
  *  status glyphs (success, error, warn) belong to the surface, which colors them and falls back to
@@ -167,10 +170,15 @@ export function formatQuantity(locale: Locale, value: number): string {
 }
 
 /** A number written into a slash command the reader can send back. Locale-free on purpose: the
- *  slash parser reads JS number syntax, so a grouped or comma-decimal rendering would be refused or
- *  misread. Rounded to the quantity precision so no binary artefact prints. */
+ *  slash parser reads plain decimals, so a grouped, comma-decimal or exponent rendering (`6.2e-7`,
+ *  which `String` writes below 1e-6) would be refused or misread. Rounded to the quantity
+ *  precision so no binary artefact prints. */
 export function formatCommandNumber(value: number): string {
-  return String(Number(value.toFixed(CRYPTO_SUBUNIT_DIGITS)))
+  const fixed = value.toFixed(CRYPTO_SUBUNIT_DIGITS)
+
+  return Number(fixed) === 0
+    ? '0'
+    : fixed.replace(TRAILING_ZEROS_RE, '$1').replace(TRAILING_DOT_RE, '')
 }
 
 /** A figure the reader is checking against a broker slip, printed at the precision it was recorded

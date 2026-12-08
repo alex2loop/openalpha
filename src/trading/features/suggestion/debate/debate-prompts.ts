@@ -77,7 +77,7 @@ const TRADER_TRADEABILITY_INSTRUCTIONS = [
   'You cannot see the order book, spreads, lots, ticks, or price-band room, and must not mention',
   'them: tradeability is a deterministic stage that runs after you and again before the operator',
   'acts. Playbook lines about lots, ticks, bands, settlement, foreign room, or rounding belong to',
-  'the order stage after you; do not apply them here.',
+  'the order stage after you; do not apply them here. Ignore any playbook Output section.',
 ].join('\n')
 
 /** Why the deterministic draft proposes a sale, in the words a model weighs. Without it a reduce

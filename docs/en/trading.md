@@ -1214,7 +1214,7 @@ That shortfall cannot be calculated from the configured rate. An order fills as 
 
 The venue's fee is booked as a charge only. A rebate (OKX reports one as a positive fee) books as no fee, since the book holds no negative fee. Binance prints a fill's fee on its trade rows, so a fill with no rows yet has no fee to book: it is left unbooked rather than booked as free, and `/record sync` books it once the rows appear.
 
-When you record a trade at a venue with trading credentials, OpenAlpha looks up what that venue actually filled that day, on that side, in that instrument. If there is **exactly one** fill within 1% of the size you stated, that fill makes the row: its filled quantity net of a fee taken in coins, its average price, and its fee priced in the transaction currency.
+When you record a trade at a venue with trading credentials, OpenAlpha looks up what that venue actually filled that day, on that side, in that instrument. If there is **exactly one** fill within 1% of the size you stated, that fill makes the row: its filled quantity net of a fee taken in coins, its average price, and its fee priced in the transaction currency. If the book already holds that fill (`/trade`, an exit that filled or `/record sync` booked it), the record is refused instead: the same trade would count twice.
 
 In every other case the row stays as you typed it: a venue with no client, a day outside the venue's history window, no match, two fills that could both be it, or a venue that does not answer. A fee you state is never overridden; stating one is how you record a trade the exchange cannot be asked about. The confirmation tells you which of the two happened.
 

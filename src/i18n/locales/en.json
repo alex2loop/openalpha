@@ -2595,6 +2595,7 @@
     "ledgerVenueMarket": "{venue} does not trade {market}, so a position in it cannot sit there.",
     "ledgerTransferSameVenue": "A transfer needs two different venues, and this one names {venue} on both sides.",
     "ledgerNothingSettled": "Nothing in {ticker} had settled at {venue} by {day}, so there is no position to close.",
+    "ledgerFillBooked": "The {venue} fill of {ticker} on {day} is already in your book, so recording it again would count the trade twice. /transactions shows it.",
     "ledgerLevelKind": "{ticker} is an index or a futures contract, which nobody holds, so no ledger row can name it. Change the ticker; an old row that names it can only be deleted.",
     "ledgerNoCostRate": "No fee rate is set up for {venue}, so the fee cannot be filled in for you. Add it to the command.",
     "ledgerEntryUnknown": "No recorded trade has the id {ref}. /transactions shows the id beside each one.",

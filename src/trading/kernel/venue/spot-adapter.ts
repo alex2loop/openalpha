@@ -18,6 +18,9 @@ export interface InstrumentLimits {
   /** The venue's value floor in quote currency for an order that executes as a market order; absent
    *  where the venue sets none. */
   readonly minimumNotional?: number
+  /** The venue's value floor for a resting limit order, priced at the limit rather than at the last
+   *  trade; absent where the venue sets none. */
+  readonly minimumLimitNotional?: number
 }
 
 /** One asset the venue says it holds, named as the venue names it. Absent from a venue's list means

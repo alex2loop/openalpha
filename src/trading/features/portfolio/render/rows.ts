@@ -5,13 +5,14 @@ import type {
   InstrumentKind,
   MarketRef,
   PortfolioSegment,
+  TradingDay,
 } from '@/trading/kernel/instrument'
 import type { StopCover, StopDistance } from '@/trading/kernel/operator/alert'
 import type { RiskCapSet } from '@/trading/kernel/operator/profile'
 import type { RenderContext } from '@/trading/render/format'
 import type { QuoteConvention, QuotedIn } from '@/trading/render/money'
 import { formatDay, pluralKey, t } from '@/i18n'
-import { openLots } from '@/trading/features/portfolio/folds/holdings'
+import { toCurrentCycles } from '@/trading/features/portfolio/folds/holdings'
 import { renderUnplannedLine, riskFacts } from '@/trading/features/portfolio/render/attention'
 import { buildInstrumentKey } from '@/trading/kernel/instrument'
 import { isBelowMinimumSize } from '@/trading/kernel/venue/catalog'
@@ -66,6 +67,11 @@ export interface BookDisplay {
   readonly segmentWeights: ReadonlyMap<PortfolioSegment, number>
 }
 
+/** What a row reads beyond the book's display: the day each holding opened. */
+interface PositionDisplay extends BookDisplay {
+  readonly openedOn: ReadonlyMap<string, TradingDay>
+}
+
 export function renderPositionSection(
   locale: Locale,
   book: ValuedBook,
@@ -82,13 +88,14 @@ export function renderPositionSection(
   }
 
   const blocks = toMarketBlocks(holdings, (valued) => valued.position.instrument.market)
+  const shown = { ...display, openedOn: openedDaysOf(book, display) }
 
   return [
     renderSectionTitle(SECTION_ICONS.positions, t(locale, 'trading.render.portfolio.positions')),
     ...renderMarketBlocks(locale, blocks, {
       icons: display.marketIcons,
       renderRows: (positions) =>
-        positions.flatMap((valued) => renderPosition(locale, valued, display)),
+        positions.flatMap((valued) => renderPosition(locale, valued, shown)),
     }),
     ...renderUnplannedLine(locale, stopDistancesOf(holdings, display)),
     ...renderResidueLine(locale, residue),
@@ -136,7 +143,7 @@ function isUntradeable(valued: ValuedPosition, display: BookDisplay): boolean {
 function renderPosition(
   locale: Locale,
   valued: ValuedPosition,
-  display: BookDisplay
+  display: PositionDisplay
 ): readonly string[] {
   const { instrument, quantity, currency } = valued.position
   const convention = display.quoteConventions?.get(instrument.market)
@@ -236,7 +243,7 @@ type PricedPosition = Extract<ValuedPosition, { readonly kind: 'priced' }>
 function positionFactLines(
   locale: Locale,
   valued: PricedPosition,
-  display: BookDisplay & { readonly quote: Partial<QuotedIn>; readonly cost: HoldingCost }
+  display: PositionDisplay & { readonly quote: Partial<QuotedIn>; readonly cost: HoldingCost }
 ): readonly string[] {
   const key = buildInstrumentKey(valued.position.instrument)
   // Measured from the cost the row states, so a holding that paid dividends reads as a broker's.
@@ -250,7 +257,7 @@ function positionFactLines(
           pnl: formatSignedMoney(locale, pnlBase, display.currency),
           pct: returnFraction(locale, pnlBase, investedBase),
         }),
-        heldSinceFact(locale, valued),
+        heldSinceFact(locale, display.openedOn.get(key)),
       ],
       display.context,
       2
@@ -339,14 +346,31 @@ function renderPriceLines(
   )
 }
 
-/** The day the oldest lot still carrying quantity was acquired. A session count would need the
- *  quoting market's calendar, which no renderer may reach; the date answers the same question. */
-function heldSinceFact(locale: Locale, valued: ValuedPosition): string {
-  const oldest = openLots(valued.position.lots)[0]?.acquiredAt
-
-  return oldest === undefined
+/** The day the holding as it stands opened. A session count would need the quoting market's
+ *  calendar, which no renderer may reach; the date answers the same question. */
+function heldSinceFact(locale: Locale, openedOn: TradingDay | undefined): string {
+  return openedOn === undefined
     ? ''
-    : t(locale, 'trading.render.portfolio.heldSince', { day: formatDay(locale, oldest) })
+    : t(locale, 'trading.render.portfolio.heldSince', { day: formatDay(locale, openedOn) })
+}
+
+/** Per instrument, the oldest buy of any venue's current cycle: a sliver a full exit left behind
+ *  does not carry its old opening day into the next holding. The valued positions merge venues and
+ *  keep every lot, so the cycle is read off the book's own positions. */
+function openedDaysOf(book: ValuedBook, display: BookDisplay): ReadonlyMap<string, TradingDay> {
+  const opened = new Map<string, TradingDay>()
+
+  for (const position of toCurrentCycles(book.book.positions, display.minimumSizes ?? new Map())) {
+    const key = buildInstrumentKey(position.instrument)
+    const day = position.buys[0]?.acquiredAt
+    const earliest = opened.get(key)
+
+    if (day !== undefined && (earliest === undefined || day < earliest)) {
+      opened.set(key, day)
+    }
+  }
+
+  return opened
 }
 
 /** Named only when there is one: the operator cannot sell an unsettled parcel today, and that is

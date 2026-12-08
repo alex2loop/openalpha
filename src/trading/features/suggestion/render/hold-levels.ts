@@ -93,7 +93,9 @@ function heldLevelLines(input: HeldLevelsInput): readonly string[] {
   const suffix = armsExit(input.suggestion) ? '' : 'Fund'
   // Bought above today's chart, the first exit can sit under cost: a sale there trims a loss.
   const takeProfitKey =
-    levels.target < reference ? 'holdLevelsTakeProfitBelowCost' : 'holdLevelsTakeProfit'
+    operatorFigures !== 'withheld' && levels.target < cost
+      ? 'holdLevelsTakeProfitBelowCost'
+      : 'holdLevelsTakeProfit'
 
   return [
     `${INDENT[1]}${t(locale, `trading.render.suggestion.holdLevelsIntroHeld${suffix}${withheld}`)}`,
@@ -337,7 +339,8 @@ function bookRiskLines(locale: Locale, input: BookRiskInput): readonly string[] 
   }
 
   const risk = (held.pctNav * (mark - stop)) / mark
-  const loss = (held.pctNav * (held.unitCostNative - stop)) / mark
+  const cost = held.unitCostAfterDividendsNative ?? held.unitCostNative
+  const loss = (held.pctNav * (cost - stop)) / mark
 
   if (risk < FRACTION_QUANTUM) {
     return []

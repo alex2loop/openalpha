@@ -107,8 +107,8 @@ export interface IntradayReport {
   readonly icon: string
   readonly phase: SessionPhase
   readonly firedAt: number
-  /** Every index the market publishes, in the order its overview returns them. A list, not a
-   *  guessed primary: nothing in `MarketDataOverview` marks one row as the market's headline. */
+  /** Every index the market publishes, sorted by turnover, largest first. A list, not a guessed
+   *  primary: nothing in `MarketDataOverview` marks one row as the market's headline. */
   readonly indexes: readonly IntradayRow[]
   readonly positions: readonly IntradayRow[]
   readonly positionsOverflow: number

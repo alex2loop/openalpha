@@ -202,7 +202,7 @@ async function rebalance(
 
   return withSegmentCandidates(deps, plan, {
     ...request,
-    considered: instruments,
+    considered: [...instruments, ...profile.exclusions],
     weighed: candidates,
   })
 }

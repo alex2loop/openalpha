@@ -79,8 +79,18 @@ export function materialClaims(
 }
 
 /** A claim only holds the action it argues for. An unverifiable reason for caution is not a reason
- *  to trade, so a bearish claim cannot block a buy — it lowers conviction like any other. */
+ *  to trade, so a bearish claim cannot block a buy — it lowers conviction like any other. The
+ *  researchers argue a side whatever stance their case reads, so their claims are judged by the role
+ *  that minted them; only the analyst's, which argue no side, are judged by the case's stance. */
 export function canHold(claim: DebateClaim, action: SuggestionAction): boolean {
+  if (isClaimBy('bull-researcher', claim)) {
+    return action === 'buy'
+  }
+
+  if (isClaimBy('bear-researcher', claim)) {
+    return action === 'reduce'
+  }
+
   return action === 'reduce' ? claim.stance !== 'bullish' : claim.stance !== 'bearish'
 }
 

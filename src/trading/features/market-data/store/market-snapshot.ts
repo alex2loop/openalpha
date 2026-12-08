@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { Transaction } from '@/core/types/storage'
 import type { InstrumentRef, MarketRef, Ticker, TradingDay } from '@/trading/kernel/instrument'
 import type {
   DailyTradeSides,
@@ -112,21 +113,24 @@ interface SharesOutstandingOptions {
 /** Point-in-time snapshots upsert by their natural key and never delete: removing unrelated
  *  history to insert a newer row would destroy the record a stored suggestion cited. One
  *  transaction covers the whole call — the caller passes one snapshot per instrument, so the batch
- *  is already bounded by however many names the universe holds. */
+ *  is already bounded by however many names the universe holds. Resolves with the snapshots that
+ *  were new: a refetch of a held one replaces its row and is not counted. */
 export async function upsertFundamentals(
   deps: StoreDeps,
   records: readonly FundamentalSnapshot[],
   signal: AbortSignal
-): Promise<void> {
+): Promise<number> {
   assertNotAborted(signal)
 
   if (records.length === 0) {
-    return
+    return 0
   }
 
   const columnCount = FUNDAMENTAL_KEYS.length + FUNDAMENTAL_COLS.length
 
-  await deps.db.transaction(async (tx) => {
+  return await deps.db.transaction(async (tx) => {
+    const before = await countFundamentals(tx)
+
     for (const chunk of toBindChunks(records, columnCount)) {
       assertNotAborted(signal)
       await tx.execute(
@@ -138,7 +142,17 @@ export async function upsertFundamentals(
         chunk.flatMap(toFundamentalValues)
       )
     }
+
+    return (await countFundamentals(tx)) - before
   })
+}
+
+async function countFundamentals(tx: Transaction): Promise<number> {
+  const rows = await tx.query<{ n: number | string }>(
+    'SELECT COUNT(*) AS n FROM fundamental_snapshots'
+  )
+
+  return Number(rows[0]?.n ?? 0)
 }
 
 function toFundamentalValues(record: FundamentalSnapshot): readonly unknown[] {

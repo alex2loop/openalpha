@@ -2595,6 +2595,7 @@
     "ledgerVenueMarket": "{venue} không giao dịch {market}, nên vị thế này không thể để ở đó.",
     "ledgerTransferSameVenue": "Lệnh chuyển cần hai sàn khác nhau, còn giao dịch này ghi {venue} ở cả hai vế.",
     "ledgerNothingSettled": "Đến ngày {day} chưa có {ticker} nào về tại {venue}, nên không có vị thế nào để đóng.",
+    "ledgerFillBooked": "Giao dịch {ticker} khớp tại {venue} ngày {day} đã có trong sổ, ghi lại sẽ tính trùng một giao dịch hai lần. Xem /transactions để thấy dòng đó.",
     "ledgerLevelKind": "{ticker} là chỉ số hoặc hợp đồng tương lai, không ai nắm giữ, nên không dòng sổ nào ghi được mã này. Hãy đổi mã; dòng cũ ghi mã này chỉ có thể xóa.",
     "ledgerNoCostRate": "Chưa cài biểu phí cho {venue} nên phí không tự điền được. Hãy ghi phí vào câu lệnh.",
     "ledgerEntryUnknown": "Không có giao dịch nào mang mã {ref}. Chạy /transactions để xem mã đứng cạnh từng dòng.",

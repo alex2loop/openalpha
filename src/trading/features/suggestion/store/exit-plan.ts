@@ -97,7 +97,7 @@ function standingPlanOf(sale: StoredSuggestion | undefined): StoredSuggestion | 
     return undefined
   }
 
-  const { stop, takeProfit } = sale.standingExit
+  const { stop, takeProfit, takeProfitTranchePct } = sale.standingExit
   const { trailingStop: _trailed, standingTakeProfit: _banked, outcome: _scored, ...base } = sale
 
   return {
@@ -108,6 +108,7 @@ function standingPlanOf(sale: StoredSuggestion | undefined): StoredSuggestion | 
     stop,
     takeProfit,
     target: takeProfit,
+    ...(takeProfitTranchePct === undefined ? {} : { takeProfitTranchePct }),
   }
 }
 

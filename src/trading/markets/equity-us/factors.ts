@@ -43,7 +43,8 @@ import {
 export interface UsSubject {
   readonly record: InstrumentRecord
   readonly bars: readonly BarRecord[]
-  readonly onBoard: boolean
+  /** Off the board with a measured capitalization: the name is small, not merely unread. */
+  readonly belowBoard: boolean
   readonly raws?: UsRaws
   /** Where value and quality were read, which is not where the prices were. */
   readonly accountsProvenance?: readonly SourceProvenance[]
@@ -137,7 +138,7 @@ async function resolveSubject(
   const member = board.byTicker.get(request.instrument.ticker)
 
   if (member !== undefined) {
-    return { ...member, onBoard: true }
+    return { ...member, belowBoard: false }
   }
 
   const record = await context.deps.marketDataStore.findInstrument({
@@ -157,7 +158,9 @@ async function resolveSubject(
     ? usAccountsProvenance(newestReport(board.accounts.get(ticker), board.asOf))
     : []
 
-  return bars.length === 0 ? undefined : { record, bars, onBoard: false, raws, accountsProvenance }
+  return bars.length === 0
+    ? undefined
+    : { record, bars, belowBoard: !board.unmeasured.has(ticker), raws, accountsProvenance }
 }
 
 /** The settled series through the capability, so a name no refresh has reached is read from the

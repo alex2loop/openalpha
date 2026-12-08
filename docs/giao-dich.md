@@ -1223,7 +1223,7 @@ Phần hụt đó không tính được từ tỷ lệ đã cấu hình. Một l
 
 Phí sàn chỉ được ghi khi đó là một khoản bị thu. Khoản hoàn phí (OKX báo là phí dương) được ghi là không có phí, vì sổ không có phí âm. Binance in phí của một lần khớp trên các dòng giao dịch của nó, nên lần khớp chưa có dòng nào thì chưa có phí để ghi: nó được để chưa ghi thay vì ghi là miễn phí, và `/record sync` ghi nó khi các dòng xuất hiện.
 
-Khi bạn ghi một giao dịch ở sàn có khóa giao dịch, OpenAlpha tra xem sàn đó thật sự đã khớp gì trong ngày, cùng chiều, trên cùng mã. Nếu có **đúng một** lần khớp lệch không quá 1% so với cỡ bạn nêu, lần khớp đó tạo ra dòng: khối lượng khớp đã trừ phí tính bằng coin, giá bình quân, và phí quy ra tiền tệ giao dịch.
+Khi bạn ghi một giao dịch ở sàn có khóa giao dịch, OpenAlpha tra xem sàn đó thật sự đã khớp gì trong ngày, cùng chiều, trên cùng mã. Nếu có **đúng một** lần khớp lệch không quá 1% so với cỡ bạn nêu, lần khớp đó tạo ra dòng: khối lượng khớp đã trừ phí tính bằng coin, giá bình quân, và phí quy ra tiền tệ giao dịch. Nếu sổ đã có lần khớp đó (`/trade`, một lệnh thoát đã khớp hoặc `/record sync` đã ghi), việc ghi bị từ chối: cùng một giao dịch sẽ bị tính hai lần.
 
 Mọi trường hợp khác thì dòng giữ đúng như bạn gõ: sàn không có client, ngày nằm ngoài cửa sổ lịch sử của sàn, không khớp lần nào, có hai lần khớp mà lần nào cũng có thể đúng, hoặc sàn không trả lời. Phí bạn nêu không bao giờ bị ghi đè; nêu phí là cách ghi một giao dịch mà không hỏi được sàn. Dòng xác nhận nói rõ trường hợp nào đã xảy ra.
 

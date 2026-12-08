@@ -288,7 +288,7 @@ function toOptionalBase(
       probability: payload.probability,
       pullback: payload.pullback,
       raisedStopFrom: payload.raisedStopFrom,
-      standingExit: payload.standingExit,
+      standingExit: payload.standingExit && definedOnly(payload.standingExit),
       standingTakeProfit: payload.standingTakeProfit,
       takeProfitTranchePct: payload.takeProfitTranchePct,
     }),

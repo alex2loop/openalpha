@@ -10,6 +10,7 @@ import type {
   ActionableStoredSuggestion,
   PriceBandNote,
   StoredSuggestion,
+  SuggestionOutcome,
   SuggestionQuote,
   SuggestionRunResult,
 } from '@/trading/features/suggestion/types'
@@ -47,6 +48,7 @@ type RewrittenField =
   | 'standingTakeProfit'
   | 'priceBand'
   | 'headlinesRead'
+  | 'outcome'
 
 type HoldStoredSuggestion = Extract<StoredSuggestion, { readonly action: 'hold' }>
 
@@ -98,6 +100,7 @@ interface AgentFields {
   readonly standingExit?: { readonly stop: string; readonly takeProfit: string }
   readonly heldTakeProfit?: AgentHeldTakeProfit
   readonly held?: HeldWeight
+  readonly outcome?: SuggestionOutcome
   /** A model never sees LLM spend, so the read's cost stays behind. */
   readonly headlinesRead?: Omit<HeadlinesRead, 'costUsd'>
 }
@@ -196,6 +199,7 @@ function toAgentSuggestion(call: StoredSuggestion, reader: AgentReader): AgentSu
     standingExit: _standingExit,
     standingTakeProfit: _standingTakeProfit,
     headlinesRead: _headlinesRead,
+    outcome: _outcome,
     ...rest
   } = suggestion
   const price = priceWriter(suggestion.instrument, reader)
@@ -229,6 +233,7 @@ function toAgentHold(
     standingExit: _standingExit,
     standingTakeProfit: _standingTakeProfit,
     headlinesRead: _headlinesRead,
+    outcome: _outcome,
     ...rest
   } = suggestion
 
@@ -289,6 +294,18 @@ function agentFields(suggestion: StoredSuggestion, reader: AgentReader): AgentFi
     ...standingExitField(suggestion.standingExit, price),
     ...heldWeightOf(suggestion.held),
     ...headlinesReadOf(suggestion.headlinesRead),
+    ...(suggestion.outcome === undefined ? {} : { outcome: agentOutcome(suggestion.outcome) }),
+  }
+}
+
+/** The record stores returns as fractions; a model reads every `Pct` as percent. */
+export function agentOutcome(outcome: SuggestionOutcome): SuggestionOutcome {
+  return {
+    ...outcome,
+    returnPct: fractionToPct(outcome.returnPct),
+    ...(outcome.benchmarkReturnPct === undefined
+      ? {}
+      : { benchmarkReturnPct: fractionToPct(outcome.benchmarkReturnPct) }),
   }
 }
 
