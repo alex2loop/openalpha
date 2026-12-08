@@ -59,7 +59,7 @@ brought back without asking. It asks first when it built or changed the link its
 from a page it read, takes one from a social post or an MCP tool, adds its own headers, or has
 already read `[loop] max_unasked_fetches` pages in one run (10 by default). A page can hide
 instructions, and a link the agent puts together or picks off a page is how it would carry your
-holdings, profile or notes out to someone else, so that one is yours to approve. Text you forward
+holdings, profile or notes out to someone else, so that one is yours to approve. A link counts as one the agent was given only when it matches the exact link that was seen: the match ignores the scheme, the letter case of the host and one trailing slash, and nothing else, so a longer or edited address still asks. Text you forward
 into the chat counts as someone else's, not as a link you sent, and so does a task one agent hands
 another. A command's own prompt does too (a plugin's, or the text of a workflow step): only the line
 you typed counts, so a link you type after the command still does and one the plugin wrote in does
@@ -135,8 +135,9 @@ in one run get one prompt, not three.
 arguments). With `--verbose` it also prints a credential-scrubbed argument preview. `o`/`once` or
 `y`/`yes` allows once, `r`/`remember` remembers where the scope allows it, anything else denies.
 Prompts from parallel child runs take turns. An MCP tool's nested arguments print as compact JSON.
-A call too long to show whole opens with `[Arguments cut short - you can only approve this once]`
-and offers no remember.
+Arguments over 2,000 characters are cut with `...`. On every surface (CLI, web approval card, channels
+and MCP) the prompt then opens with `[Arguments cut short - you can only approve this once]` and offers
+no remember, whatever the tool.
 
 **Channels.** An inline-button prompt goes only to the channel that owns the run. A tap counts only
 when all of these are true: the request is still pending, the tap came from the chat that was asked,

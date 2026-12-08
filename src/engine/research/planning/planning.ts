@@ -95,7 +95,8 @@ async function runPlanResearch(
     }
   }
 
-  const fallback = resolvePlanProfile(ctx, input, fallbackResearchPlan(input))
+  // A revision the planner could not deliver keeps the plan the reviewer already saw.
+  const fallback = resolvePlanProfile(ctx, input, input.previousPlan ?? fallbackResearchPlan(input))
   logResearchPlan(ctx.logger, { plan: fallback.plan, origin: 'fallback' })
   return { kind: 'value', ...fallback }
 }

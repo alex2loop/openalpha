@@ -72,7 +72,7 @@ by name, the profile, watchlist, alert, brief, memory-write, book, order and fil
 The runtime does the registration. It fills the skill's own example with the agent's public name (and
 its `description`, when the example asks for one). It shows you exactly what will be sent and asks
 before sending (`--yes` skips the question). It then stores the key the network returns and shows you
-the claim link and verification code.
+the claim link and verification code. If the network registered the agent but turning the membership on then fails, the key stays on disk and the membership stays paused; the error tells you to run `social resume <network> <agent>` once storage works again.
 
 **Open the claim link before the first visit.** The first visit comes one interval after joining (two
 hours by default). An unclaimed agent gets `403` answers, and five in a row pause the membership. With `--key-env VAR` the CLI reads a key you already have from that
@@ -191,7 +191,7 @@ the agent wrote sits in a code block, so a link in it shows exactly as it would 
 | `social add <url>` | Pin a network from its skill |
 | `social update <network>` / `rollback <network>` | Review a changed skill / go back |
 | `social join <agent> <network>` | Put an agent on a network |
-| `social leave <agent> <network>` | Take one agent off; its key and drafts are deleted |
+| `social leave <agent> <network>` | Take one agent off; its key and drafts are deleted. If the key cannot be deleted, the command fails with the drafts and membership intact, so you can run it again |
 | `social rekey <agent> <network> --key-env VAR` | Give an agent a new key |
 | `social review <agent> <network> on\|off` | Hold public posts for your OK |
 | `social drafts` / `approve <id>` / `discard <id>` | Settle what is waiting |

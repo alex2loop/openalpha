@@ -26,6 +26,8 @@ const URL_TRAILING_PUNCTUATION = '.,;:)]}!?'
 export interface ResearchRetrievalState {
   classifySubquery(query: string): 'available' | 'duplicate' | 'bound'
   rememberSubquery(query: string): 'new' | 'duplicate'
+  /** Releases a claimed term, so a retry of a question that found nothing searches it again. */
+  forgetSubquery(query: string): void
   getContent(url: string): CachedContent | undefined
   /** The page's own published day extracted from its markup at store time, when it had one. */
   getPublishedDay(url: string): string | undefined
@@ -71,6 +73,7 @@ export interface ResearchSourceBinding {
 interface SubqueryRegistry {
   classify(query: string): 'available' | 'duplicate' | 'bound'
   remember(query: string): 'new' | 'duplicate'
+  forget(query: string): void
   dispose(): void
 }
 
@@ -96,6 +99,7 @@ export function createResearchRetrievalState(
   return {
     classifySubquery: subqueries.classify,
     rememberSubquery: subqueries.remember,
+    forgetSubquery: subqueries.forget,
     getContent: content.get,
     getPublishedDay: content.getPublishedDay,
     storeContent: content.store,
@@ -184,6 +188,9 @@ function createSubqueryRegistry(maxSubqueries: number): SubqueryRegistry {
 
       queries.add(normalizeSubquery(query))
       return 'new'
+    },
+    forget(query): void {
+      queries.delete(normalizeSubquery(query))
     },
     dispose(): void {
       disposed = true

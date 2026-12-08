@@ -6,17 +6,20 @@ import { hostOf, localeOf, parseOptionalBranded } from '@/app/server/routes/para
 import { marketRef, region } from '@/trading/api'
 
 /** `market` is required, as on `/v1/screen`: the default market is the one that owns the operator's
- *  region, and a sector table is one market's. */
-async function handleSectors(req: Request, ctx: ApiRouteContext): Promise<Response> {
-  const market = parseOptionalBranded(new URL(req.url).searchParams.get('market'), marketRef)
+ *  region, and a sector table is one market's. An edition that makes no call answers `readingsOnly`:
+ *  the returns, with no composite and no strongest-first order. */
+export function createSectorsHandler(readingsOnly: boolean): ApiRouteSpec['handler'] {
+  return async (req, ctx) => {
+    const market = parseOptionalBranded(new URL(req.url).searchParams.get('market'), marketRef)
 
-  if (market === undefined || market === null) {
-    return apiError('invalid_body')
+    if (market === undefined || market === null) {
+      return apiError('invalid_body')
+    }
+
+    const view = await hostOf(ctx).getSectors({ market, signal: req.signal })
+
+    return json(toSectorsWire(market, view, { locale: localeOf(ctx), readingsOnly }))
   }
-
-  const view = await hostOf(ctx).getSectors({ market, signal: req.signal })
-
-  return json(toSectorsWire(market, view, localeOf(ctx)))
 }
 
 /** `/market` for a region, the home region when absent; a region no market owns is `invalid_body`. */
@@ -41,7 +44,7 @@ async function handleSources(_req: Request, ctx: ApiRouteContext): Promise<Respo
 }
 
 export const MARKET_EXTRA_ROUTES = [
-  { method: 'GET', path: '/v1/sectors', auth: true, handler: handleSectors },
+  { method: 'GET', path: '/v1/sectors', auth: true, handler: createSectorsHandler(false) },
   { method: 'GET', path: '/v1/sources', auth: true, handler: handleSources },
   { method: 'GET', path: '/v1/market', auth: true, handler: handleMarketSession },
 ] as const satisfies readonly ApiRouteSpec[]

@@ -10,6 +10,9 @@ import {
   TRADING_GROUP,
   WATCHLIST_GROUP,
 } from '@/app/server/http/routes'
+import { createSectorsHandler } from '@/app/server/routes/market-extra'
+
+const SECTORS_PATH = '/v1/sectors'
 
 /** A path and what is under it; with a `method`, only that method is withheld and the path's reads
  *  stay served (`PATCH /v1/brief` schedules a daemon send, `GET /v1/brief` is the web's). */
@@ -55,9 +58,15 @@ export const BROWSER_ROUTE_GROUPS: readonly ApiRouteGroup[] = Object.freeze(
     BROWSER_CONFIG_GROUP,
   ].map((group) => ({
     name: group.name,
-    routes: group.routes.filter((route) => !isWithheld(route)),
+    routes: group.routes.filter((route) => !isWithheld(route)).map(toBrowserRoute),
   }))
 )
+
+/** The sector table the web serves states each sector's returns and no composite or order, as the
+ *  edition's macro read states readings and no score. */
+function toBrowserRoute(route: ApiRouteSpec): ApiRouteSpec {
+  return route.path === SECTORS_PATH ? { ...route, handler: createSectorsHandler(true) } : route
+}
 
 function isWithheld(route: ApiRouteSpec): boolean {
   return WITHHELD_ROUTES.some(

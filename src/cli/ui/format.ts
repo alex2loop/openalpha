@@ -15,6 +15,7 @@ import { formatInstant } from '@/trading/api'
 const BYTE_UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const
 const BYTES_PER_UNIT = 1024
 const DECIMALS = 1
+const DECIMAL_SCALE = 10 ** DECIMALS
 const PERCENT = 100
 const DISPLAY_SEGMENTS = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 const SESSION_ID_PREVIEW_LEN = 8
@@ -61,7 +62,11 @@ export function formatBytes(locale: Locale, bytes: number): string {
   let value = bytes
   let unit = 0
 
-  while (value >= BYTES_PER_UNIT && unit < BYTE_UNITS.length - 1) {
+  // The unit is chosen on the rounded figure, so 1023.96 KB reads "1.0 MB", never "1,024.0 KB".
+  while (
+    Math.round(value * DECIMAL_SCALE) / DECIMAL_SCALE >= BYTES_PER_UNIT &&
+    unit < BYTE_UNITS.length - 1
+  ) {
     value /= BYTES_PER_UNIT
     unit += 1
   }

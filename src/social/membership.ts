@@ -177,13 +177,23 @@ export async function joinNetwork(
     return refuse('social.alreadyMember', { agent: agent.id, network })
   }
 
+  let outcome: JoinOutcome
+
   try {
-    return await activateMembership(deps, { pin, agent, publicName, apiKey: input.apiKey }, signal)
+    outcome = await registerAndSaveKey(
+      deps,
+      { pin, agent, publicName, apiKey: input.apiKey },
+      signal
+    )
   } catch (err: unknown) {
     // The network side of a registration cannot be undone; everything local is removed.
     await undoJoin(deps, agent.id, network)
     throw err
   }
+
+  await activateMembership(deps, { agentId: agent.id, network, registered: outcome.registered })
+
+  return outcome
 }
 
 /** Key first, then the row, so the slot stays claimed until the key is gone. A cleanup failure is
@@ -197,7 +207,7 @@ async function undoJoin(deps: MembershipDeps, id: AgentId, network: string): Pro
   }
 }
 
-async function activateMembership(
+async function registerAndSaveKey(
   deps: MembershipDeps,
   input: RegisterInput & { readonly apiKey: string | undefined },
   signal: AbortSignal
@@ -230,12 +240,37 @@ async function activateMembership(
     )
   }
 
-  await deps.store.setMembershipState(agent.id, pin.name, { state: 'active', at: deps.now() })
-
   return {
     claims,
     keyPath: deps.keys.pathOf(pin.name, agent.id),
     registered: registration !== undefined,
+  }
+}
+
+interface ActivateInput {
+  readonly agentId: AgentId
+  readonly network: string
+  readonly registered: boolean
+}
+
+// A failure after a registration keeps the paused row and the key: the network already knows the
+// agent, so removing the only local copy of its key would strand the account.
+async function activateMembership(deps: MembershipDeps, input: ActivateInput): Promise<void> {
+  const { agentId: id, network, registered } = input
+
+  try {
+    await deps.store.setMembershipState(id, network, { state: 'active', at: deps.now() })
+  } catch (err: unknown) {
+    if (!registered) {
+      await undoJoin(deps, id, network)
+      throw err
+    }
+
+    throw new ValidationError(
+      'registered but the membership could not be turned on',
+      { key: 'social.activateFailed', params: { network, agent: id } },
+      err
+    )
   }
 }
 
@@ -250,17 +285,9 @@ export async function leaveNetwork(
   }
 
   // The key goes before the row: a `join` landing in between stops at the row that is still there,
-  // so it never has its fresh key removed.
-  try {
-    await deps.keys.remove(input.network, id)
-  } catch (err: unknown) {
-    deps.logger.warn('social.key_remove_failed', {
-      agent: id,
-      network: input.network,
-      err: formatErrForLog(err),
-    })
-  }
-
+  // so it never has its fresh key removed. A key that cannot be removed fails the leave with the
+  // drafts and the row intact, so it can be retried.
+  await deps.keys.remove(input.network, id)
   await deps.store.removeDrafts(id, input.network)
   await deps.store.removeMembership(id, input.network)
 }

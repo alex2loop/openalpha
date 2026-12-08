@@ -336,12 +336,17 @@ export function toAlertWire(alert: Alert): AlertWire {
 export function toSectorsWire(
   market: string,
   view: TradingSectorsView,
-  locale: Locale
+  options: { readonly locale: Locale; readonly readingsOnly: boolean }
 ): SectorsResponse {
+  const { locale, readingsOnly } = options
+  const sectors = readingsOnly
+    ? view.sectors.toSorted((left, right) => left.label.localeCompare(right.label, locale))
+    : view.sectors
+
   return {
     market,
     asOf: view.asOf,
-    sectors: view.sectors.map((entry) => ({
+    sectors: sectors.map((entry) => ({
       sector: entry.sector,
       label: entry.label,
       memberCount: entry.memberCount,
@@ -350,7 +355,7 @@ export function toSectorsWire(
         ? {}
         : { excessReturnShort: entry.excessReturnShort }),
       ...(entry.excessReturnLong === undefined ? {} : { excessReturnLong: entry.excessReturnLong }),
-      ...(entry.score === undefined ? {} : { score: entry.score }),
+      ...(readingsOnly || entry.score === undefined ? {} : { score: entry.score }),
     })),
     caveats: toCaveatWires(view.caveats, locale),
   }

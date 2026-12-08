@@ -27,6 +27,7 @@ const RESEARCH_QUESTION_SLOT_PREFIX = 'question:'
 const BLOCK_BREAK_LENGTH = 2
 const HIGH_SURROGATE_MIN = 0xd800
 const HIGH_SURROGATE_MAX = 0xdbff
+const TRUNCATION_MARK = '...'
 
 type LiveRunStatus = 'running' | 'success' | 'failure'
 
@@ -236,6 +237,20 @@ export function cutByUtf16Units(text: string, pos: number, maxLen: number): numb
   const splitsPair = code >= HIGH_SURROGATE_MIN && code <= HIGH_SURROGATE_MAX
 
   return splitsPair && end - 1 > pos ? end - 1 : end
+}
+
+// Like `truncate`, but never leaves half of an astral character at the cut: the chat API refuses a
+// lone surrogate.
+export function truncateByUtf16Units(text: string, maxLen: number): string {
+  if (text.length <= maxLen) {
+    return text
+  }
+
+  if (maxLen <= TRUNCATION_MARK.length) {
+    return text.slice(0, cutByUtf16Units(text, 0, maxLen))
+  }
+
+  return `${text.slice(0, cutByUtf16Units(text, 0, maxLen - TRUNCATION_MARK.length))}${TRUNCATION_MARK}`
 }
 
 export function formatRunResultBody(result: RunResult, locale: Locale): string {

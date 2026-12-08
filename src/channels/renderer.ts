@@ -39,13 +39,13 @@ function stripMarkdown(text: string): string {
 
 /** What a channel without markdown shows for an outbound message: the surface's own output loses
  *  only the markers the surface wrote, any other text is stripped of whatever markdown it carries. */
-export function plainTextOf(out: ChannelOutbound): string {
+export function plainTextOf(out: Pick<ChannelOutbound, 'text' | 'surfaceText'>): string {
   return out.surfaceText === true ? toPlainText(out.text) : stripMarkdown(out.text)
 }
 
 export const plainRenderer: ChannelRenderer = {
-  // Nothing to encode without markup. The adapter strips markdown at send, which covers every
-  // outbound path, including the proactive and slash sends that never pass through `chunk`.
+  // Nothing to encode without markup. Each adapter strips markdown with `plainTextOf` at send, which
+  // covers every outbound path, including the proactive and slash sends that never pass through `chunk`.
   escape: (text) => text,
   // Nothing to normalize: a plain channel shows the pipes as-is, which is the best it can do.
   normalizeTables: (text) => text,

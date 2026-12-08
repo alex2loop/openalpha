@@ -18,6 +18,7 @@ import { fail, hint, style, success } from '@/cli/ui/colors'
 import { formatBytes } from '@/cli/ui/format'
 import { confirm, declined, defaultPrompt } from '@/cli/ui/prompt'
 import { agentId as brandAgentId } from '@/core/ids'
+import { MS_PER_DAY } from '@/core/utils/time'
 import { isValidAgentId, RESERVED_AGENT_IDS, WORKSPACES_DIR_NAME } from '@/engine/api'
 import { applyWorkspaceScratchCleanup, planWorkspaceScratchCleanup } from '@/engine/node-api'
 import { pluralKey, t } from '@/i18n'
@@ -171,6 +172,11 @@ function parseOlderThan(
 
   if (parsed.kind === 'error') {
     usage(app, renderLocalized(locale, parsed.error))
+    return false
+  }
+
+  if (parsed.ms < MS_PER_DAY) {
+    usage(app, t(locale, 'cli.dbOlderThanMinDay'))
     return false
   }
 

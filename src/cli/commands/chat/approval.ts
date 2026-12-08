@@ -117,7 +117,11 @@ function askOperator(
         return
       }
 
-      deps.app.err(style.error(`approval prompt failed: ${formatErrForLog(err).message}`))
+      deps.app.err(
+        style.error(
+          t(deps.locale, 'channel.approvalPromptFailed', { message: formatErrForLog(err).message })
+        )
+      )
       failClosed(deps, event.requestId)
     })
     .finally(() => scope.dispose())

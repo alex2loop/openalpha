@@ -17,6 +17,7 @@ const ENTITY_DELIMITERS = '*_~`'
 /** A run of quoted lines as it appears after conversion, opened or not. */
 const CHUNK_QUOTE_RUN_RE = /(?:^(?:\*\*)?>[^\n]*(?:\n|$))+/gm
 const QUOTE_MARKER_LENGTH = 1
+const QUOTE_LINE_RE = /^(?:\*\*)?>/
 // What balanceQuotes can add to one chunk: an opener on its first run (replacing the `>`) and a
 // closer on its last.
 const QUOTE_BALANCE_GROWTH = EXPANDABLE_OPEN.length - QUOTE_MARKER_LENGTH + EXPANDABLE_CLOSE.length
@@ -250,11 +251,22 @@ function appendTextChunks(state: ChunkerState, text: string): void {
       throw new ConfigError('telegram renderer cannot split text at the configured maxLen')
     }
 
-    state.chunks.push(buf.slice(0, cut))
-    buf = buf.slice(cut)
+    const head = buf.slice(0, cut)
+    const rest = buf.slice(cut)
+
+    state.chunks.push(head)
+    buf = `${quoteContinuation(head, rest)}${rest}`
   }
 
   state.current = buf
+}
+
+// A cut inside one quoted line leaves its tail without the marker, so the tail would read as plain
+// text and keep the line's closer unmatched.
+function quoteContinuation(head: string, rest: string): string {
+  const line = head.slice(head.lastIndexOf('\n') + 1)
+
+  return QUOTE_LINE_RE.test(line) && !rest.startsWith('\n') ? '>' : ''
 }
 
 function safeTextCut(text: string, maxLen: number): number {

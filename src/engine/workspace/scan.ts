@@ -166,12 +166,13 @@ async function inspectChild(options: {
     if (info.isDirectory()) {
       const depth = options.current.depth + 1
 
-      if (depth > MAX_CLEANUP_DEPTH) {
-        throw new ToolError('depth_limit', `workspace cleanup exceeds depth limit: ${fullRel}`)
+      assertWithinDepth(depth, fullRel)
+      await options.context.policy.resolveDirectory(fullRel)
+
+      if (isOlderThan(options.context.cutoffAt, info.mtimeMs)) {
+        options.state.directories.push({ area: options.state.area, rel: subRel, depth })
       }
 
-      await options.context.policy.resolveDirectory(fullRel)
-      options.state.directories.push({ area: options.state.area, rel: subRel, depth })
       options.state.pending.push({ fullRel, subRel, depth })
 
       return
@@ -183,7 +184,7 @@ async function inspectChild(options: {
 
     await options.context.policy.resolveFile(fullRel)
 
-    if (options.context.cutoffAt === undefined || info.mtimeMs < options.context.cutoffAt) {
+    if (isOlderThan(options.context.cutoffAt, info.mtimeMs)) {
       options.state.files.push({
         area: options.state.area,
         rel: subRel,
@@ -198,6 +199,16 @@ async function inspectChild(options: {
 
     options.state.failures += 1
   }
+}
+
+function assertWithinDepth(depth: number, fullRel: string): void {
+  if (depth > MAX_CLEANUP_DEPTH) {
+    throw new ToolError('depth_limit', `workspace cleanup exceeds depth limit: ${fullRel}`)
+  }
+}
+
+function isOlderThan(cutoffAt: number | undefined, mtimeMs: number): boolean {
+  return cutoffAt === undefined || mtimeMs < cutoffAt
 }
 
 async function readNamesBounded(dirPath: string, remaining: number): Promise<readonly string[]> {

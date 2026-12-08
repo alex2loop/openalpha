@@ -61,7 +61,7 @@ Nó hỏi bạn trước khi tự ghép hay sửa link, mở link nằm trong tr
 mạng xã hội hay công cụ MCP, tự thêm header, hoặc đã đọc quá `[loop] max_unasked_fetches` trang
 trong một phiên chạy (mặc định 10). Một trang web có thể giấu lệnh bên trong, và link do agent tự
 ghép hay tự chọn chính là đường nó có thể mang danh mục, hồ sơ hay ghi chú của bạn ra ngoài, nên
-link đó phải để bạn duyệt. Đoạn bạn chuyển tiếp vào chat, hay việc một agent giao cho agent khác,
+link đó phải để bạn duyệt. Một link chỉ tính là đã được đưa cho agent khi khớp đúng link đã thấy: phép so khớp chỉ bỏ qua scheme, chữ hoa chữ thường của host và một dấu gạch chéo cuối, nên địa chỉ dài hơn hay bị sửa vẫn phải hỏi. Đoạn bạn chuyển tiếp vào chat, hay việc một agent giao cho agent khác,
 đều được coi là lời của người khác, không tính là link bạn gửi. Lời nhắc có sẵn của một câu lệnh
 cũng vậy (của plugin, hay nội dung một bước workflow): chỉ dòng bạn gõ mới tính, nên link bạn gõ sau
 câu lệnh vẫn tính còn link plugin viết sẵn thì không.
@@ -137,8 +137,9 @@ hệt nhau đang chờ trong một phiên chạy chỉ hiện một ô hỏi, kh
 `--verbose` thì in cả bản xem trước tham số đã lọc thông tin đăng nhập. `o`/`once` hoặc `y`/`yes` là
 cho một lần, `r`/`remember` là ghi nhớ nếu phạm vi cho phép, mọi thứ khác là từ chối. Ô hỏi từ các
 phiên chạy con song song lần lượt hiện từng cái. Đối số lồng nhau của công cụ MCP được in dạng JSON
-gọn. Lời gọi quá dài để hiện đủ sẽ mở đầu bằng `[Tham số bị cắt bớt - chỉ có thể duyệt một lần]` và
-không có nút ghi nhớ.
+gọn. Tham số dài quá 2.000 ký tự bị cắt và thêm `...`. Khi đó ô hỏi ở mọi bề mặt (CLI, thẻ duyệt trên web,
+kênh và MCP) mở đầu bằng `[Tham số bị cắt bớt - chỉ có thể duyệt một lần]` và không có nút ghi nhớ, với
+bất kỳ công cụ nào.
 
 **Kênh.** Ô hỏi dạng nút bấm chỉ đi tới đúng kênh sở hữu phiên chạy. Một lần bấm chỉ được nhận khi
 mọi điều sau đều đúng: yêu cầu vẫn đang chờ, lần bấm đến từ đúng chat đã được hỏi, quyết định đó thật

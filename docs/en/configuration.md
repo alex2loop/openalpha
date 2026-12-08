@@ -313,7 +313,7 @@ Layout under `data_dir`:
   logs/agents/<agentId>/agent.log.N per-agent run log, kept
   backups/                          `db backup` files, plus pre-migration/ and pre-rollback/ snapshots
     daily/                          the daemon's daily copies, newest `[retention] daily_backups` kept
-  plugins/                          installed plugins
+  plugins/                          only if `[plugins] dirs` points here
   workspaces/<agentId>/             private scratch folder per agent
     run/                            HOME of child processes; cleared only by a confirmed `workspace cleanup`
     tmp/                            temp dir of child processes; cleared by `workspace cleanup`, and once

@@ -14,6 +14,7 @@ import {
   COMPACT_SUMMARY_TOOL_RESULTS_TOTAL_MAX_BYTES,
   DUPLICATE_TOOL_RESULT_PREFIX,
 } from '@/engine/constants'
+import { duplicatePointerTarget } from '@/engine/hooks/trim-results'
 import { estimateTokens, messageCharCount } from '@/engine/loop/limits'
 import { compactionRoomTokens } from '@/engine/loop/run-compaction'
 import { isTodoRestoredNotice } from '@/engine/loop/todo'
@@ -26,16 +27,18 @@ interface CompactorDeps {
 
 // Stub tool-result bodies outside the recent-group window. Messages stay in place (an orphaned
 // assistant tool_call with no tool reply is a malformed transcript), only content shrinks: a result
-// already shorter than the stub keeps its body.
+// already shorter than the stub keeps its body, and so does one a recent duplicate stand-in still
+// points at, since the stand-in is the only other place that text lives.
 function elideStaleToolResults(
   msgs: readonly LLMMessage[],
   keepRecentGroups: number
 ): readonly LLMMessage[] {
   const { mid, recent } = sliceByGroups(msgs, keepRecentGroups)
+  const pointedAt = new Set(recent.map(duplicatePointerTarget))
   let changed = false
 
   const elided = mid.map((msg) => {
-    if (msg.role !== 'tool') {
+    if (msg.role !== 'tool' || (msg.toolCallId !== undefined && pointedAt.has(msg.toolCallId))) {
       return msg
     }
 

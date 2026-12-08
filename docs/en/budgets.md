@@ -164,7 +164,7 @@ current day and month are rebuilt from the ledger before any work is admitted.
 An attempt that never reached the provider is written at zero cost. That covers a refused connection, a host name that
 did not resolve, or a login that could not be read. Nothing was sent, so nothing was billed.
 
-If a write still fails after three retries, the spend is appended to `unrecorded-spend.jsonl` in your data directory.
+If a write still fails after three tries, the spend is appended to `unrecorded-spend.jsonl` in your data directory.
 At startup, that file is folded back into the day and month totals until the month ends. So a restart cannot hand
 money back to your caps.
 
@@ -172,7 +172,7 @@ If the append also fails, or the file is unreadable or damaged at startup, no fu
 daily or monthly cap is set (`ledger_unavailable`). With no cap set, it is only a gap in reporting.
 
 Retention can delete old sessions and messages. It detaches attempt rows instead of deleting them, so cost history
-survives.
+survives for up to 400 days.
 
 ---
 

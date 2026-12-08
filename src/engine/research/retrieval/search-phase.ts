@@ -19,7 +19,9 @@ export const MAX_GATHERED_SOURCES = 8
 // present a thin answer as a complete one.
 const MIN_RECALLED_SOURCES = 2
 
-interface InitialSearches {
+export interface InitialSearches {
+  /** The terms this gather claimed in the run's duplicate ledger. */
+  readonly claimed: readonly string[]
   readonly results: readonly ResearchSearchResult[]
   readonly attempt?: ResearchProviderAttempt
   readonly need: GatherNeed
@@ -34,7 +36,7 @@ export async function runInitialSearches(ctx: GatherContext): Promise<InitialSea
   const queries = claimQueries(ctx)
 
   if (queries.length === 0 || ctx.invocation.signal.aborted) {
-    return { results: [], need: { kind: 'coverage_gap', claimIds: [] } }
+    return { claimed: queries, results: [], need: { kind: 'coverage_gap', claimIds: [] } }
   }
 
   const perQueryResults = Math.max(1, Math.ceil(MAX_GATHERED_SOURCES / queries.length))
@@ -46,7 +48,7 @@ export async function runInitialSearches(ctx: GatherContext): Promise<InitialSea
     )
   )
 
-  return collectSearches(ctx, settledActivities(settled))
+  return collectSearches(ctx, queries, settledActivities(settled))
 }
 
 // The ledger is check-then-act, so every term is claimed synchronously before any search starts;
@@ -103,6 +105,7 @@ function settledActivities(
 
 function collectSearches(
   ctx: GatherContext,
+  claimed: readonly string[],
   activities: readonly SearchActivityResult[]
 ): InitialSearches {
   const pooled: ResearchSearchResult[] = []
@@ -139,6 +142,7 @@ function collectSearches(
       : { kind: 'coverage_gap', claimIds: [] }
 
   return {
+    claimed,
     results: selectBestResults(ctx, pooled),
     ...(attempt === undefined ? {} : { attempt }),
     need,

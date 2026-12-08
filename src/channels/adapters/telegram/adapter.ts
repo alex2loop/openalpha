@@ -28,7 +28,7 @@ import {
 import { TELEGRAM_CHANNEL_ID } from './config'
 import { publishCommandMenu } from './menu'
 import { runPollLoop } from './poll'
-import { TELEGRAM_MAX_LEN } from './protocol'
+import { TELEGRAM_CALLBACK_DATA_MAX_BYTES, TELEGRAM_MAX_LEN } from './protocol'
 import { telegramMarkdownV2Renderer } from './renderer'
 
 const UNAUTHORIZED_STATUS = 401
@@ -39,6 +39,7 @@ const TELEGRAM_POLL_RESTART_MAX_MS = 60_000
 
 const TELEGRAM_CAPABILITIES: ChannelCapabilities = {
   inlineButtons: true,
+  callbackDataMaxBytes: TELEGRAM_CALLBACK_DATA_MAX_BYTES,
   markdown: 'markdownv2',
   typing: true,
   reactions: true,

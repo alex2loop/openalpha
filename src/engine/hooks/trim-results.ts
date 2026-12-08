@@ -8,6 +8,7 @@ import { DUPLICATE_TOOL_RESULT_PREFIX } from '@/engine/constants'
 const TOOL_TRIM_RATIO = 0.075
 const DEDUP_MIN_BYTES = 200
 const TOOL_ARGS_TRIM_BYTES = 500
+const DUPLICATE_POINTER_ID_PREFIX = 'toolcall_'
 
 // beforeLLM: keep the prompt from bloating on tool output. Runs once the turn's tool results are in
 // the history, so the newest ones are trimmed before the next request. Three passes, cheapest first,
@@ -94,7 +95,10 @@ function dedupByContentHash(msgs: readonly LLMMessage[]): TrimPass {
     if (previous !== undefined) {
       changed = true
 
-      return { ...msg, content: `${DUPLICATE_TOOL_RESULT_PREFIX}toolcall_${previous}]` }
+      return {
+        ...msg,
+        content: `${DUPLICATE_TOOL_RESULT_PREFIX}${DUPLICATE_POINTER_ID_PREFIX}${previous}]`,
+      }
     }
 
     seen.set(hash, msg.toolCallId ?? 'unknown')
@@ -103,6 +107,19 @@ function dedupByContentHash(msgs: readonly LLMMessage[]): TrimPass {
   })
 
   return { msgs: out, changed }
+}
+
+/** The tool call a duplicate stand-in points at, or undefined for any other message. */
+export function duplicatePointerTarget(msg: LLMMessage): string | undefined {
+  if (msg.role !== 'tool' || typeof msg.content !== 'string') {
+    return undefined
+  }
+
+  const head = `${DUPLICATE_TOOL_RESULT_PREFIX}${DUPLICATE_POINTER_ID_PREFIX}`
+
+  return msg.content.startsWith(head) && msg.content.endsWith(']')
+    ? msg.content.slice(head.length, -1)
+    : undefined
 }
 
 function truncateOversizeArgs(msgs: readonly LLMMessage[]): TrimPass {

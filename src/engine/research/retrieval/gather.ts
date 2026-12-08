@@ -6,6 +6,7 @@ import type {
   ResearchProviderAttempt,
   ResearchSearchResult,
 } from './retrieval'
+import type { InitialSearches } from './search-phase'
 import type { GatherContext, GatherGap, GatherInput, GatherResult } from './types'
 import {
   mergeSources,
@@ -69,6 +70,23 @@ export async function gatherSources(input: GatherInput): Promise<GatherResult> {
   }
 
   const initial = await runInitialSearches(ctx)
+  const gathered = await gatherFromSearches(ctx, initial)
+
+  // A term that led to no source is released: a retry of the question searches it again instead of
+  // meeting its own claim as a duplicate.
+  if (gathered.sources.length === 0) {
+    for (const query of initial.claimed) {
+      ctx.state.forgetSubquery(query)
+    }
+  }
+
+  return gathered
+}
+
+async function gatherFromSearches(
+  ctx: GatherContext,
+  initial: InitialSearches
+): Promise<GatherResult> {
   if (initial.attempt === undefined || initial.results.length === 0) {
     return (await readNamedUrl(ctx, initial.attempt)) ?? runFallback(ctx, initial.need)
   }

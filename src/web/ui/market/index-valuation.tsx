@@ -5,7 +5,7 @@ import type { GlossaryTermId } from '@/i18n'
 import { ROUTES } from '@/web/api/routes'
 import { useBlock } from '@/web/state/block'
 import { useRereadAfterRefresh } from '@/web/state/refresh'
-import { formatFixed, formatFixedFraction } from '@/web/text/figures'
+import { formatFixed, formatFixedFraction, formatPercent } from '@/web/text/figures'
 import { tr } from '@/web/text/tr'
 import { Term } from '@/web/ui/glossary/term'
 import { PieIcon } from '@/web/ui/kit/icons'
@@ -13,7 +13,6 @@ import { BlockFrame } from '@/web/ui/today/block-frame'
 
 const MULTIPLE_DIGITS = 1
 const BOOK_DIGITS = 2
-const PERCENT_DIGITS = 1
 /** Within this share of its five-year average a multiple reads as in line, not cheap or dear. */
 const IN_LINE_FRACTION = 0.03
 const PERCENT = 100
@@ -75,7 +74,7 @@ function Ratios({ valuation, index }: { readonly valuation: Valuation; readonly 
         <Ratio
           term="roe"
           label={tr('ui.office.market.valuation.roe')}
-          value={`${formatFixed(valuation.roePct, PERCENT_DIGITS)}%`}
+          value={formatPercent(valuation.roePct)}
         >
           {tr('ui.office.market.valuation.roeHint')}
         </Ratio>
@@ -83,7 +82,7 @@ function Ratios({ valuation, index }: { readonly valuation: Valuation; readonly 
           <Ratio
             term="dividend-yield"
             label={tr('ui.office.market.valuation.dividendYield')}
-            value={`${formatFixed(dividendYieldPct, PERCENT_DIGITS + 1)}%`}
+            value={formatPercent(dividendYieldPct)}
           />
         )}
       </div>

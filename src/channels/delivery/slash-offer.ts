@@ -1,7 +1,6 @@
 import type { InboundHandlerDeps } from '@/channels/delivery/types'
 import type { OutboundButton } from '@/channels/types'
 import type { Affordance } from '@/core/types/command'
-import { TELEGRAM_CALLBACK_DATA_MAX_BYTES } from '@/channels/adapters/telegram/protocol'
 import { COMMAND_CALLBACK_ACTION } from '@/channels/delivery/callbacks'
 import { t } from '@/i18n'
 
@@ -12,13 +11,14 @@ export function offeredNext(
   deps: InboundHandlerDeps,
   affordances: readonly Affordance[]
 ): { readonly buttons: readonly OutboundButton[]; readonly lines: readonly string[] } {
+  const { inlineButtons, callbackDataMaxBytes } = deps.adapter.capabilities
   const buttons: OutboundButton[] = []
   const lines: string[] = []
 
   for (const affordance of affordances) {
     const callbackId = `${COMMAND_CALLBACK_ACTION}${affordance.command}`
 
-    if (deps.adapter.capabilities.inlineButtons && fitsCallbackData(callbackId)) {
+    if (inlineButtons && fitsCallbackData(callbackId, callbackDataMaxBytes)) {
       buttons.push({ label: labelOf(affordance), callbackId })
       continue
     }
@@ -38,8 +38,8 @@ function labelOf(affordance: Affordance): string {
   return affordance.icon === undefined ? affordance.label : `${affordance.icon} ${affordance.label}`
 }
 
-function fitsCallbackData(callbackId: string): boolean {
-  return new TextEncoder().encode(callbackId).length <= TELEGRAM_CALLBACK_DATA_MAX_BYTES
+function fitsCallbackData(callbackId: string, maxBytes: number | undefined): boolean {
+  return maxBytes !== undefined && new TextEncoder().encode(callbackId).length <= maxBytes
 }
 
 export function joinLines(body: string, lines: readonly string[]): string {
