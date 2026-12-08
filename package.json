@@ -63,7 +63,7 @@
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
-    "@biomejs/biome": "2.6.9",
+    "@biomejs/biome": "2.6.10",
     "@types/node": "26.6.11",
     "@types/pg": "8.23.1",
     "@types/three": "0.187.0",
