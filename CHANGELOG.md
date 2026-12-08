@@ -7,6 +7,37 @@ Each release opens with a short English summary; from 1.0.6 on, one `> ` line in
 it. OpenAlpha shows both in its update notice. A release you should install soon carries
 ` [IMPORTANT]` after its date.
 
+## [1.8.19] - 2026-12-08 [IMPORTANT]
+
+An approval card whose arguments are too long to show now says it was cut and can only be approved once, a day when no foreign trade reached the Vietnamese feed no longer counts as foreign investors trading nothing, a rebalance no longer trims a neutral name to make room a weak name's exit already freed, and a macro report the extraction misread is read again. One database change; the upgrade runs it for you.
+> Thẻ duyệt lệnh có tham số quá dài giờ ghi rõ là đã bị cắt bớt và chỉ được duyệt một lần, ngày nguồn khối ngoại Việt Nam không có giao dịch nào không còn bị tính là nhà đầu tư nước ngoài không mua bán gì, cân bằng danh mục không còn cắt mã trung tính để lấy chỗ mà lệnh thoát của mã yếu đã nhường, và báo cáo vĩ mô đọc lỗi được đọc lại. Có một thay đổi cơ sở dữ liệu; bản nâng cấp tự chạy cho bạn.
+
+### Changed
+
+- An approval whose arguments are cut for display shows that they were cut, and "remember" is refused for it: it is approved once.
+- A link counts as already read only when it is the same address, ignoring the scheme, the host's case and one trailing slash.
+- A macro report whose figure failed the check is read again, up to three reads.
+- A bull researcher's claim can only hold a buy, a bear researcher's only a reduce.
+- What the model is told about a size below the exchange minimum names the gap, never the minimum, so it no longer hints at the size of your book.
+- `--older-than` on `workspace cleanup`, `db cleanup` and `logs clear` takes at least one day (`1d`, `24h`).
+- Telegram with `markdown = false` sends plain text with the marks removed.
+- `/record` refuses a venue fill that is already in the book.
+
+### Fixed
+
+- A Vietnamese session where no ticker had any foreign buy or sell was stored as every ticker trading zero.
+- A refresh that landed few new company fundamentals could report a negative count.
+- A rebalance cut a neutral name in a segment over its target by weight a weak name's full exit had already freed, and shared sector room depended on segment order.
+- A newer hold that lacked data hid a standing sell call.
+- Quarterly investment from the statistics office was refused on every read when the page wrote an accent as a separate mark.
+- World gold's overview read weekend crypto-gold bars as trading days.
+- Retrying research never searched again a term whose first search found nothing.
+- A job edited while it ran could be switched off by that run's failure, with an auto-disabled notice.
+- The Vietnamese language check flagged foreign names such as Müller or Zürich.
+- A long quote split across Telegram messages lost its quote marks after the first part.
+- Cutting text could split an emoji in two.
+- The web office could hang on a message sent before its chat was open.
+
 ## [1.8.18] - 2026-12-01 [IMPORTANT]
 
 A resting exit that fills on the same day as an earlier sale of the same size is now booked instead of being marked done with nothing recorded, `/memory` is the operator's alone, a direct OpenAI-compatible provider gets the answer shape enforced, and a service started at login with a custom `[paths] data_dir` finds your keys again. No database change.
@@ -1406,6 +1437,7 @@ honest record. It never places an order you did not approve.
 - Orders on OKX and Binance through `/trade`, always approved.
 - CLI, Telegram, Zalo, HTTP API and MCP; the model never sees your money.
 
+[1.8.19]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.19
 [1.8.18]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.18
 [1.8.15]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.15
 [1.8.14]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.14

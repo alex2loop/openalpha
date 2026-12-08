@@ -324,9 +324,10 @@ text); a blocked pattern drops that report, which then reads as not yet posted.
 
 **`trading.macro-extract`** is a daemon job (`wiring/tasks.ts`); markets get no model. Each tick it reads up to its batch of unread
 `nso` reports, plus Vietnam PMI and public-investment headlines from `news_items`, through `[[model_tiers.extraction]]` (falling
-back to `[[models]]`). `macro-extract/verify.ts` keeps a figure only if its quote is verbatim in the source, its number appears
-in the quote, a change series' sign matches the words before it (`giảm` is negative; levels such as PMI are never sign-checked),
-its month is the document's, and it lies in the series' range. A kept figure and its quote land in `series_points` and
+back to `[[models]]`). `macro-extract/verify.ts` keeps a figure only if its quote is verbatim in the source (both compared in
+Unicode NFC, since the office's pages mix decomposed accents), its number appears in the quote, a change series' sign matches
+the words before it (`giảm` is negative; levels such as PMI are never sign-checked), its month is the document's, and it lies in
+the series' range. A kept figure and its quote land in `series_points` and
 `series_provenance` in one transaction with the `macro_documents` row. A press figure never replaces the statistics office's.
 A read whose reply was unreadable or had a figure refused stays unread and is tried again on a later tick, up to three
 reads of that document in all; a report series printed only quarterly would otherwise stay stale until the next quarter.
