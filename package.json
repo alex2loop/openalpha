@@ -46,8 +46,8 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
-    "@noble/hashes": "2.4.0",
-    "@preact/signals": "2.11.4",
+    "@noble/hashes": "2.5.0",
+    "@preact/signals": "2.12.0",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "pg": "8.23.1",
     "pino": "10.4.0",
@@ -64,7 +64,7 @@
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
     "@biomejs/biome": "2.6.10",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/three": "0.187.0",
     "@types/turndown": "5.0.6",
