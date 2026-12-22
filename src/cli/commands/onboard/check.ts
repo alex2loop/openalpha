@@ -5,7 +5,7 @@ import { authCommand } from '@/cli/commands/auth'
 import { probeProviders } from '@/cli/commands/doctor/online-probes'
 import { getEnv } from '@/cli/env'
 import { writeEnvFileValue } from '@/cli/env-file'
-import { fail, hint, info, success } from '@/cli/ui/colors'
+import { fail, hint, info, success, warn } from '@/cli/ui/colors'
 import { confirmDefaultYes } from '@/cli/ui/prompt'
 import { BRAND } from '@/core/brand'
 import { probeConfig } from '@/core/config/load'
@@ -139,10 +139,10 @@ async function testModel(ctx: AskContext, configPath: string): Promise<void> {
     locale: ctx.locale,
   })
 
-  for (const probe of probes) {
-    const line = `${probe.name}: ${probe.detail}`
+  for (const { name, status, detail } of probes) {
+    const mark = { ok: success, info, warn, fail }[status]
 
-    ctx.app.out(probe.status === 'fail' ? fail(line) : success(line))
+    ctx.app.out(mark(`${name}: ${detail}`))
   }
 
   if (probes.some((probe) => probe.status === 'fail')) {

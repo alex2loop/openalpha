@@ -438,8 +438,8 @@ riêng; các mã còn lại báo chung là lỗi nhà cung cấp, chi tiết n�
 |---|---|---|
 | `transient` | Lỗi tạm thời của nhà cung cấp. | Thử lại. Chuỗi mô hình đã tự thử lại và thử dự phòng rồi. |
 | `rate` | Nhà cung cấp trả 429. | Đợi, hoặc thêm mô hình dự phòng. Mục đó nghỉ theo `Retry-After` của nhà cung cấp, hoặc 1 phút. |
-| `auth` | Xác thực thất bại. | Sửa khóa. Nhà cung cấp bị bỏ qua 15 phút. |
-| `billing` | Lỗi thanh toán. | Nạp tiền cho tài khoản. Nhà cung cấp bị bỏ qua 15 phút. |
+| `auth` | Nhà cung cấp từ chối khóa: hết hạn, bị thu hồi hoặc sai. | Sửa khóa. Nhà cung cấp bị bỏ qua 15 phút. |
+| `billing` | Tài khoản hoặc khóa đã hết tiền hoặc hết hạn mức. | Nạp tiền cho tài khoản, hoặc nâng hạn mức của khóa. Nhà cung cấp bị bỏ qua 15 phút. |
 | `timeout` | Yêu cầu quá thời gian chờ. | Thử lại. |
 | `not_found` | Không tìm thấy mô hình hoặc địa chỉ dịch vụ. | Sửa mã mô hình. Mục đó tắt đến khi khởi động lại. |
 | `context_overflow` | Vượt giới hạn ngữ cảnh. | `/new`, hoặc rút gọn yêu cầu. |

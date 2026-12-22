@@ -37,6 +37,7 @@ const QUOTA_PATTERNS: readonly RegExp[] = [
   /quota_exceeded/i,
   /usage_limit_reached/i,
   /usage limit[\s\S]{0,40}reached/i,
+  /key limit exceeded/i,
   BILLING_BLOCK_RE,
 ]
 
@@ -230,6 +231,11 @@ function classifyStatusByBody(
 
   if (status === 403 && hasMatchingPattern(body, MODERATION_PATTERNS)) {
     return toProviderError('fatal', body, { fallbackAllowed: true })
+  }
+
+  // OpenRouter answers 403, not 402, for a key that spent its own limit.
+  if (status === 403 && hasMatchingPattern(body, QUOTA_PATTERNS)) {
+    return toProviderError('billing', body, options)
   }
 
   return undefined

@@ -58,6 +58,7 @@ const DEFAULT_MAX_SPAWN_DURATION_MS = 600_000
 const DEFAULT_MAX_SPAWN_TURNS = 12
 const DEFAULT_MAX_UNASKED_FETCHES = 10
 const DEFAULT_API_PORT = 8765
+const DEFAULT_KEY_EXPIRY_DAYS = 7
 
 export interface ResolvedBudget {
   readonly maxDailyUsd: number
@@ -119,6 +120,8 @@ export interface ResolvedApi {
 export interface ResolvedNotices {
   /** Notice kinds sent to a chat as well as the bell; `app` owns the kind names and checks them. */
   readonly chat: readonly string[]
+  /** How many days before a model key expires the operator is warned; 0 never warns. */
+  readonly keyExpiryDays: number
 }
 
 type MutableSchedule = { -readonly [K in keyof ResolvedSchedule]: ResolvedSchedule[K] }
@@ -279,7 +282,10 @@ function toPublicOrigin(raw: string): string | undefined {
 }
 
 export function resolveNotices(raw: RawNotices | undefined): ResolvedNotices {
-  return { chat: raw?.chat ?? [] }
+  return {
+    chat: raw?.chat ?? [],
+    keyExpiryDays: raw?.key_expiry_days ?? DEFAULT_KEY_EXPIRY_DAYS,
+  }
 }
 
 // Cron, one-shot jobs, and the prompt's date block all read this one value, and every time the

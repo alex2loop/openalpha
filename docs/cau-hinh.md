@@ -383,6 +383,7 @@ chung.
 | Khóa | Kiểu | Mặc định | Ghi chú |
 |---|---|---|---|
 | `chat` | mảng chuỗi | `[]` | Các loại thông báo được gửi tới chat của bạn ngoài chuông. Loại hợp lệ: `call-scored`, `held-news`, `index-drop`; tên khác sẽ làm dịch vụ nền dừng lúc khởi động và nêu các loại hợp lệ. |
+| `key_expiry_days` | số nguyên | `7` | Số ngày trước khi khóa OpenRouter hết hạn mà dịch vụ nền bắt đầu nhắc bạn. `0` là không nhắc về ngày hết hạn. Xem [Khóa OpenRouter của bạn](ngan-sach.md#khóa-openrouter-của-bạn). |
 
 Có ba loại tin chỉ vào chuông trong ứng dụng và không tới chat nào, trừ khi bạn liệt kê chúng ở đây: một đề xuất bạn nhận đã có kết quả, tin về mã bạn đang giữ, và chỉ số của khu vực giảm mạnh trong phiên.
 

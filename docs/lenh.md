@@ -366,7 +366,7 @@ trên bản mới.
 **Chẩn đoán.** `doctor` luôn chỉ đọc. Chạy offline thì nó chỉ kiểm phần nhìn được ở máy. `--online` thêm
 các phép thử thật tới PostgreSQL, nhà cung cấp, token kênh, tìm kiếm web và khóa sàn. Phép thử nhà cung
 cấp gửi cho mô hình đầu tiên của mỗi nhà cung cấp một tin ngắn. Nó nói rõ khi máy chủ chạy trên máy bạn
-chưa bật.
+chưa bật. Mỗi [khóa OpenRouter](ngan-sach.md#khóa-openrouter-của-bạn) có một dòng ghi hạn mức và ngày hết hạn.
 
 Nhãn mỗi dòng theo `[locale] language` của bạn. Dòng đánh dấu `i` là trạng thái chưa cần làm gì, không
 phải cảnh báo. Ví dụ: cơ sở dữ liệu, thư mục log hay thư mục dữ liệu mà phiên chạy đầu sẽ tạo; dịch vụ
@@ -607,7 +607,8 @@ xác nhận trước khi chạy.
 `cost` nhận `--period day|week|month` (`week` tính từ thứ Hai, như `/transactions week`), hoặc một
 khoảng ngày ISO `--from`/`--to` (gồm cả hai đầu, tối đa 366 ngày). `--from` và `--to` phải đi cùng nhau và không dùng chung
 với `--period`. Nó đọc số liệu từng lần gọi đã lưu thay vì ước lượng
-từ nội dung hội thoại, nên khớp với hóa đơn của nhà cung cấp.
+từ nội dung hội thoại, nên khớp với hóa đơn của nhà cung cấp. Cuối bản in là hạn mức và ngày
+hết hạn của từng [khóa OpenRouter](ngan-sach.md#khóa-openrouter-của-bạn) mà mô hình của bạn dùng.
 
 `--breakdown` tách đúng khoảng đó theo agent và mô hình, đắt nhất trước: số lời gọi, số lần hỏng, thời
 gian trả lời điển hình, token đến từ cache, và token tiêu cho suy nghĩ.

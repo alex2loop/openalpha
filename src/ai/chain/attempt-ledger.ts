@@ -11,7 +11,7 @@ import type {
 } from '@/core/llm'
 import type { OnStreamEvent, TokenUsage } from '@/core/stream-events'
 import { streamWithIdleTimeout } from '@/ai/chain/stream-watchdog'
-import { loadOpenRouterCapabilities, loadOpenRouterStructuredOutputs } from '@/ai/openrouter-feed'
+import { loadOpenRouterCapabilities, loadOpenRouterStructuredOutputs } from '@/ai/openrouter/feed'
 import { resolveSourceReasoning, widenedMaxTokens } from '@/ai/reasoning/resolve'
 import { attemptUsageOf, LLMError } from '@/core/errors'
 import { formatErrForLog } from '@/core/security/credentials'

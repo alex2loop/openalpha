@@ -371,7 +371,8 @@ the new release itself.
 **Doctor.** `doctor` is always read-only. Offline, it checks only what it can see locally. `--online`
 adds live probes of PostgreSQL, providers, channel tokens, web search and exchange keys. The provider
 probe sends the first model of each provider one short message. It tells you plainly when a server on
-your machine is not running.
+your machine is not running. Each [OpenRouter key](budgets.md#your-openrouter-key) gets a row with its
+limit and expiry.
 
 Rows are labeled in your `[locale] language`. A row marked `i` is a state that needs no action yet,
 never a warning. Examples: a database, log folder or data folder that the first run creates; a daemon
@@ -621,7 +622,8 @@ prompt before you run it.
 `cost` takes `--period day|week|month` (`week` starts on Monday, like `/transactions week`) or an
 inclusive `--from`/`--to` ISO-day range of at most 366 days. `--from` and `--to` go together, and neither combines with
 `--period`. It reads the stored per-call records instead of estimating
-from transcripts, so it agrees with your provider's invoice.
+from transcripts, so it agrees with your provider's invoice. It ends with the limit and expiry of each
+[OpenRouter key](budgets.md#your-openrouter-key) your models use.
 
 `--breakdown` lists the same window per assistant and model, most expensive first: calls, failures,
 typical answer time, tokens from cache, and tokens spent thinking.

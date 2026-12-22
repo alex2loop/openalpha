@@ -162,7 +162,7 @@ model = "typesafe/jev-1.14"           # pin a version, never an alias
 [budget]
 max_daily_usd = 2           # 0 = uncapped
 # max_monthly_usd = 0       # 0 = uncapped
-# soft_warn_ratio = 0.8     # warn once when an enabled cap passes this fraction
+# soft_warn_ratio = 0.8     # warn once when an enabled cap passes this fraction; an OpenRouter key's own limit too
 # max_per_run_usd = 0       # 0 = uncapped
 # Each agent can also have its own `max_daily_usd` in its agent.toml.
 
@@ -223,9 +223,14 @@ language = "en"                   # en | vi; every reply, brief and alert uses i
 # chat as well. Held-name news covers only names the daemon has already read: a
 # /suggest or a chat about the name archived its headlines, and nothing fetches
 # news for your holdings on a schedule.
+#
+# The daemon also asks OpenRouter about each OpenRouter key your models use, and tells
+# your chat and the bell at most once a day when a key is refused, is about to expire, or
+# has used [budget] soft_warn_ratio of a limit that never resets.
 
 # [notices]
 # chat = []                       # any of: call-scored, held-news, index-drop
+# key_expiry_days = 7             # warn this many days before an OpenRouter key expires; 0 = never
 
 
 # ---- Logging ----------------------------------------------------------------

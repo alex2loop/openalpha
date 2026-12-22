@@ -203,7 +203,8 @@ export interface WireEvent {
   }
   /** 'notice': which kind of notice it is (the notice's own name, for example `held-news`), so a page
    *  can place it. Absent on a notice that has no kind of its own. 'daemon_notice': `restart-done` or
-   *  `restart-failed` for the restart a page asked for, absent on the others. */
+   *  `restart-failed` for the restart a page asked for, `key-warning` for a model key that needs the
+   *  operator, absent on the others. */
   readonly noticeKind?: string
   /** 'notice' of kind `held-news`: the holding the headline is about. */
   readonly instrument?: { readonly market: string; readonly ticker: string }

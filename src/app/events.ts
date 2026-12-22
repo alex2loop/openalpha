@@ -3,18 +3,21 @@ import type { AgentId } from '@/core/ids'
 import type { Locale } from '@/core/types/locale'
 import type { CallScoredPayload, OrderFill, RoleOutput } from '@/trading/api'
 
+export type DaemonNoticeKind = 'restart-done' | 'restart-failed' | 'key-warning'
+
 declare module '@/core/events' {
   interface BusEventMap {
     /** A fill the book now holds, from `/trade` or a resting exit. */
     order_filled: OrderFill
     /** One alert pass finished: it read one cursor page, not the whole book. Epoch ms. */
     alerts_checked: { readonly at: number }
-    /** A sentence the app files to the bell for itself (a restart finished, an agent deleted). It is
-     *  never sent to a chat. `kind` lets a page tell the ones it waits for from the rest. Epoch ms. */
+    /** A sentence the app files to the bell for itself (a restart finished, an agent deleted). One put
+     *  on the bus is never sent to a chat. `kind` lets a page tell the ones it waits for from the
+     *  rest. Epoch ms. */
     daemon_notice: {
       readonly text: string
       readonly at: number
-      readonly kind?: 'restart-done' | 'restart-failed'
+      readonly kind?: DaemonNoticeKind
     }
     /** A restart request reached its end: the helper took over (`completed`), it was refused or the
      *  daemon began stopping first (`aborted`), or it failed (`error`). `requestedAt` is epoch ms. */

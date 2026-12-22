@@ -282,6 +282,7 @@ first attempt, 500 ms backoff, 60 s transient cooldown, 900 s credential cooldow
 - When every entry is cooling, a call waits out the shortest remaining cooldown once, capped at 1 minute. Past that
   it fails as `rate`, unless the first entry's provider is cooling on a refused key or bill: waiting will not fix
   that, so the call fails with the original `auth` or `billing` refusal.
+- OpenRouter answers 403 for a key that spent its own limit; the body makes it `billing`, not `auth`.
 - Provider error bodies are normalized to the shared codes before any policy runs, including a failure that lands
   after the response started (reported as a stream frame, not an HTTP status). Each transport translates the
   frame to the status it would have carried, so a mid-stream overload is classified as it would have been at the gate
@@ -330,10 +331,17 @@ pricing set on the model, then catalog pricing, then a conservative fallback. Ev
 fallbacks, compaction - is written to `llm_attempts`, which is what makes the ledger exact.
 
 A run waits up to 5 seconds for OpenRouter's price feed before its first turn
-([ai/openrouter-feed.ts](../../../src/ai/openrouter-feed.ts)). The feed is fetched when something that can
+([ai/openrouter/feed.ts](../../../src/ai/openrouter/feed.ts)). The feed is fetched when something that can
 call a model first builds the chain (`llmChains`, bound in `ai/services.ts`) or a run first awaits
 `pricing.ready()`, not when pricing is constructed, so a command that never calls a model does not wait on
 it. The unknown-model warning (`pricing.unknown_model`) therefore runs after the first fetch, not at boot.
+
+[ai/openrouter/key.ts](../../../src/ai/openrouter/key.ts) reads `GET /api/v1/key` for each distinct key the chain and
+its tiers send to OpenRouter's own host. Only a 401 reads as refused; any other failure throws, so an outage never
+blames the key. [cli/openrouter-key.ts](../../../src/cli/openrouter-key.ts) words the result once for
+`doctor --online`, `cost` and the daemon's `keys.watch` pass
+([app/key-watch.ts](../../../src/app/key-watch.ts)), which sends a `key-warning` notice to the default chat, or to the
+bell alone, and reads the bell first so a restart does not repeat it.
 
 The rate limiter ([engine/rate-limiter.ts](../../../src/engine/rate-limiter.ts)) is a one-minute global bucket plus a
 bounded fairness bucket per agent/user pair. A fairness bucket gets half the global burst, rounded down, minimum one

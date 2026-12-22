@@ -1,3 +1,4 @@
+import type { DaemonNoticeKind } from '@/app/events'
 import type {
   AcknowledgedRouter,
   AcknowledgedSendOptions,
@@ -15,10 +16,12 @@ import { formatErrForLog } from '@/core/security/credentials'
 const SURFACE_CHAT_ID = 'app'
 
 /** What a surface is handed: the text a chat would get, and the typed notice behind it where the
- *  sender was trading. A scheduled job's result carries text only. */
+ *  sender was trading, or the kind of the daemon's own notice. A scheduled job's result carries text
+ *  only. */
 interface SurfaceMessage {
   readonly text: string
   readonly notice?: TradingNotice
+  readonly daemonNotice?: DaemonNoticeKind
 }
 
 /** A surface the daemon pushes to without a chat channel: an app, through the api server.

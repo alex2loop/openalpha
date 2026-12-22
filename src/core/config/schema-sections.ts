@@ -191,6 +191,7 @@ export const UpdateSchema = z.strictObject({
 export const NoticesSchema = z.strictObject({
   // Notice kinds the operator also wants in their chat. Core holds no kind names: `app` checks them.
   chat: z.array(z.string().min(1)).optional(),
+  key_expiry_days: z.number().int().nonnegative().optional(),
 })
 
 export const ApiSchema = z.strictObject({

@@ -384,6 +384,7 @@ logs now, configured agents included, run `openalpha logs clear`. It does not to
 | Key | Type | Default | Notes |
 |---|---|---|---|
 | `chat` | array of strings | `[]` | Notice kinds sent to your chat as well as the bell. Valid kinds: `call-scored`, `held-news`, `index-drop`; any other name stops the daemon at start with the list of valid ones. |
+| `key_expiry_days` | int | `7` | Days before an OpenRouter key expires that the daemon starts to warn you. `0` never warns about the date. See [Your OpenRouter key](budgets.md#your-openrouter-key). |
 
 Three readings go to the bell in the app and to no chat, unless you list them here: a call you were given has been scored, news on a name you hold, and the region's index falling hard in a session.
 

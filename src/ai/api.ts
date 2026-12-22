@@ -38,6 +38,12 @@ export {
 } from '@/ai/client'
 export { withClientModelJob } from '@/ai/client-model/job-context'
 export { cacheRatesOf, OPENROUTER_PROVIDER } from '@/ai/cost/pricing'
-export { listPricingHosts, loadOpenRouterToolSupport } from '@/ai/openrouter-feed'
+export { listPricingHosts, loadOpenRouterToolSupport } from '@/ai/openrouter/feed'
+export {
+  listOpenRouterKeys,
+  type OpenRouterKeyLimit,
+  type OpenRouterKeyStatus,
+  readOpenRouterKeyStatus,
+} from '@/ai/openrouter/key'
 export { reasoningBudgetOf } from '@/ai/reasoning/core'
 export { createAiProvider } from '@/ai/services'

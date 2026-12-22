@@ -4,10 +4,17 @@ import type { CredentialSource, ProviderEntry, StoredTokens } from '@/ai/api'
 import type { ResolvedConfig, ResolvedModel } from '@/core/config/resolve'
 import type { LLMErrorCode } from '@/core/llm'
 import type { Locale } from '@/core/types/locale'
-import { createClient, findProviderById, missingKeyErrors, withoutBorrowedKey } from '@/ai/api'
+import {
+  createClient,
+  findProviderById,
+  missingKeyErrors,
+  OPENROUTER_PROVIDER,
+  withoutBorrowedKey,
+} from '@/ai/api'
 import { createCredentialSources, createTokenFile } from '@/ai/node-api'
 import { resolveSecret, TELEGRAM_API_BASE, ZALO_API_BASE } from '@/channels/node-api'
 import { providerFailureSpecOf, terminalErrorMessage } from '@/cli/error-output'
+import { describeKeys } from '@/cli/openrouter-key'
 import { BRAND } from '@/core/brand'
 import { setEnvCommand } from '@/core/config/operator-errors'
 import { toMissingSearchKeyError } from '@/core/config/resolve'
@@ -93,13 +100,17 @@ export async function probeProviders(
   const keyed = config.models
     .map(withoutBorrowedKey)
     .filter((model) => model.missingEnv === undefined || !unset.has(model.missingEnv))
-  const keyProbes = await Promise.all(
-    firstModelPerProvider(keyed).map((model) =>
-      probeProviderKey({ config, model, credentials, locale })
-    )
-  )
+  const [modelProbes, keyFindings] = await Promise.all([
+    Promise.all(
+      firstModelPerProvider(keyed).map((model) =>
+        probeProviderKey({ config, model, credentials, locale })
+      )
+    ),
+    describeKeys(config, AbortSignal.timeout(ONLINE_TIMEOUT_MS)),
+  ])
+  const keyProbes = keyFindings.map((finding) => ({ name: OPENROUTER_PROVIDER, ...finding }))
 
-  return [...keyProbes, ...loginProbes]
+  return [...modelProbes, ...keyProbes, ...loginProbes]
 }
 
 // Reading the token file is a local FS check, not a network call, so it runs whether or not
