@@ -7,6 +7,25 @@ Each release opens with a short English summary; from 1.0.6 on, one `> ` line in
 it. OpenAlpha shows both in its update notice. A release you should install soon carries
 ` [IMPORTANT]` after its date.
 
+## [1.8.20] - 2026-12-22
+
+OpenAlpha now warns you before an OpenRouter key expires or runs out of its own limit, `cost` and `doctor --online` show what each key has spent and when it expires, and a `/suggest` that stops on the model provider says whether the key was refused or the credit ran out. No database change.
+> OpenAlpha giờ nhắc bạn trước khi khóa OpenRouter hết hạn hoặc dùng gần hết hạn mức riêng, `cost` và `doctor --online` cho biết mỗi khóa đã dùng bao nhiêu và hết hạn khi nào, còn `/suggest` dừng vì nhà cung cấp mô hình thì nói rõ là khóa bị từ chối hay đã hết tiền, hết hạn mức. Không có thay đổi cơ sở dữ liệu.
+
+### Added
+
+- The service asks OpenRouter about each OpenRouter key your models use when it starts and every six hours. It tells your chat and the bell, at most about once a day, when the key is refused, expires within seven days, or has used `[budget] soft_warn_ratio` of a limit that never resets. Asking makes no model call.
+- `openalpha cost` and `openalpha doctor --online` show each OpenRouter key's spend, limit and expiry date.
+
+### Changed
+
+- When the model provider stops a `/suggest`, the answer says which it was: a key or sign-in that was refused, or an account or key that ran out of credit or limit. One message used to cover both.
+
+### Fixed
+
+- An OpenRouter key that had used up its own limit was reported as a rejected key.
+- `openalpha onboard` marked a warning from the model check with a success tick.
+
 ## [1.8.19] - 2026-12-08 [IMPORTANT]
 
 An approval card whose arguments are too long to show now says it was cut and can only be approved once, a day when no foreign trade reached the Vietnamese feed no longer counts as foreign investors trading nothing, a rebalance no longer trims a neutral name to make room a weak name's exit already freed, and a macro report the extraction misread is read again. One database change; the upgrade runs it for you.
@@ -1437,6 +1456,7 @@ honest record. It never places an order you did not approve.
 - Orders on OKX and Binance through `/trade`, always approved.
 - CLI, Telegram, Zalo, HTTP API and MCP; the model never sees your money.
 
+[1.8.20]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.20
 [1.8.19]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.19
 [1.8.18]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.18
 [1.8.15]: https://github.com/alex2loop/openalpha/releases/tag/v1.8.15
