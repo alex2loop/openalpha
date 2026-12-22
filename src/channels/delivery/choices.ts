@@ -19,8 +19,7 @@ interface ChoiceEntry {
 
 /** An `expired` code is kept so it is still told apart from text that was never a code. */
 type ChoiceLookup =
-  | { readonly kind: 'live'; readonly callbackId: string }
-  | { readonly kind: 'expired' }
+  { readonly kind: 'live'; readonly callbackId: string } | { readonly kind: 'expired' }
 
 interface ChoiceOffer {
   readonly chatId: string

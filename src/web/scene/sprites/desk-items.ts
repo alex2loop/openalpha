@@ -12,14 +12,7 @@ import { tr } from '@/web/text/tr'
 export const DESK_ATLAS = Object.freeze({ w: 512, h: 256 })
 
 type FaceCell =
-  | 'candles'
-  | 'line'
-  | 'tabs-1'
-  | 'tabs-2'
-  | 'checklist'
-  | 'calendar'
-  | 'photo'
-  | 'phone'
+  'candles' | 'line' | 'tabs-1' | 'tabs-2' | 'checklist' | 'calendar' | 'photo' | 'phone'
 
 // A monitor's bezel, also the edge a tab strip leaves round a monitor it covers.
 const BEZEL_PX = 5

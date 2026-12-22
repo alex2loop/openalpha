@@ -10,6 +10,7 @@ import type {
 import type { Logger } from '@/core/logging/logger'
 import { resolveChannelDeps } from '@/app/channel-deps'
 import { startChannelWatch } from '@/app/channel-watch'
+import { startKeyWatch } from '@/app/key-watch'
 import { startRetention } from '@/app/retention'
 import { ApiPortInUseError } from '@/app/server/http/api-port-error'
 import { ApiTokenError } from '@/app/server/http/auth'
@@ -99,7 +100,7 @@ function startDaemonTasks(
   options: StartDaemonSubsystemsOptions,
   onTaskPass: TaskPassListener
 ): void {
-  const { app, startupSignal, startup, logger, tasks, state, teardown } = options
+  const { app, delivery, startupSignal, startup, logger, tasks, state, teardown } = options
   const taskStatus = app.resolve('taskStatus')
   const tradingTasks = app.resolve('tradingServices').daemonTasks
 
@@ -124,7 +125,7 @@ function startDaemonTasks(
     trackDaemonTask({ tasks, state, startup, name: task.name, task: task.start(startupSignal) })
   }
 
-  startMaintenance(app, teardown.disposers, { logger, onTaskPass })
+  startMaintenance(app, teardown.disposers, { delivery, logger, onTaskPass })
 
   attachPluginTasks({ app, signal: startupSignal, startup, tasks, state })
 
@@ -162,6 +163,7 @@ function taskNames(app: App, tradingTasks: readonly DaemonTask[]): readonly stri
     'retention',
     'update',
     'social',
+    'keys.watch',
     'channels.watch',
     ...(hasScheduledWorkflow ? ['workflows'] : []),
     ...pluginTasks.map((task) => task.name),
@@ -173,13 +175,18 @@ function taskNames(app: App, tradingTasks: readonly DaemonTask[]): readonly stri
 function startMaintenance(
   app: App,
   disposers: Disposer[],
-  deps: { readonly logger: Logger; readonly onTaskPass: TaskPassListener }
+  deps: {
+    readonly delivery: DeliveryHub
+    readonly logger: Logger
+    readonly onTaskPass: TaskPassListener
+  }
 ): void {
-  const { logger, onTaskPass } = deps
+  const { delivery, logger, onTaskPass } = deps
 
   disposers.push(startRetention(app, logger, onTaskPass))
   disposers.push(startUpdateWatch(app, { logger, upgrade: app.resolve('selfUpgrade'), onTaskPass }))
   disposers.push(startSocialUpkeep(app, logger, onTaskPass))
+  disposers.push(startKeyWatch(app, { delivery, logger, onTaskPass }))
 }
 
 // Only intake ends with the shutdown signal: a channel keeps delivering through the run drain and

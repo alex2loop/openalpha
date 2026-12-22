@@ -218,10 +218,7 @@ function managerRow(view: DebateView, debate: StoredDebateFull): string {
 }
 
 type RiskRowKey =
-  | 'debateRisk'
-  | 'debateRiskConviction'
-  | 'debateRiskNote'
-  | 'debateRiskConvictionNote'
+  'debateRisk' | 'debateRiskConviction' | 'debateRiskNote' | 'debateRiskConvictionNote'
 
 /** The risk role reports a conviction only when it lowered one and a note only when it wrote one,
  *  so the line it fills differs. The note matters most on a block: a bare "block" decides the run

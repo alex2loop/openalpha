@@ -219,8 +219,7 @@ function reportOffline(spec: LoopSpec): void {
 }
 
 type TickOutcome =
-  | { readonly stop: true }
-  | { readonly stop: false; readonly error?: OperatorMessage }
+  { readonly stop: true } | { readonly stop: false; readonly error?: OperatorMessage }
 
 /** `stop` means shutdown. A boundary failure is logged and retried on the next interval; an invariant
  *  failure escapes to the quarantine around the loop rather than spinning forever getting the same

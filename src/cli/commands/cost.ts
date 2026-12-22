@@ -4,8 +4,9 @@ import type { CostRange, SpendBreakdownRow } from '@/core/types/usage'
 import { type Command, createCommand } from '@/cli/command'
 import { usage } from '@/cli/error-output'
 import { CLI_COMMAND_METADATA } from '@/cli/metadata'
+import { describeKeys } from '@/cli/openrouter-key'
 import { flagBool } from '@/cli/parsing/args'
-import { style } from '@/cli/ui/colors'
+import { style, warn } from '@/cli/ui/colors'
 import { formatSpendOfCap } from '@/cli/ui/format'
 import { formatSpendUsd, formatTokenCount, sentTokensOf } from '@/core/utils/cost'
 import { formatDuration } from '@/core/utils/duration'
@@ -75,9 +76,21 @@ export const costCommand: Command = createCommand({
       printBreakdown(app, { rows, period })
     }
 
+    await printKeys(app)
+
     return 0
   },
 })
+
+async function printKeys(app: CliApp): Promise<void> {
+  for (const { status, detail } of await describeKeys(app.config, app.signal)) {
+    app.out(
+      status === 'ok'
+        ? t(app.config.locale.language, 'cli.costKeyLine', { line: detail })
+        : warn(detail)
+    )
+  }
+}
 
 function resolveRange(
   args: Readonly<Record<string, unknown>>,

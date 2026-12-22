@@ -30,14 +30,7 @@ export type SavedPreference = NonNullable<WireEvent['preference']>
 
 /** `cut` is a turn the page lost with its connection; `stopped` one the operator or a run stopped. */
 export type TurnStatus =
-  | 'sending'
-  | 'queued'
-  | 'running'
-  | 'done'
-  | 'error'
-  | 'dropped'
-  | 'stopped'
-  | 'cut'
+  'sending' | 'queued' | 'running' | 'done' | 'error' | 'dropped' | 'stopped' | 'cut'
 
 /** A steer sent into the running answer: `text` is what was typed, or the daemon's sentence when
  *  no running turn read it. */

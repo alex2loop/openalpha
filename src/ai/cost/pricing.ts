@@ -5,7 +5,7 @@ import type { Logger } from '@/core/logging/logger'
 import { findProviderById, providerById } from '@/ai/catalog'
 import { modelsdevPriceOf } from '@/ai/cost/modelsdev-prices'
 import { openRouterPriceOf } from '@/ai/cost/openrouter-prices'
-import { isOpenRouterFeedDue, loadOpenRouterPrices } from '@/ai/openrouter-feed'
+import { isOpenRouterFeedDue, loadOpenRouterPrices } from '@/ai/openrouter/feed'
 import { ConfigError } from '@/core/errors'
 import { formatErrForLog } from '@/core/security/credentials'
 import { isLoopbackUrl } from '@/core/utils/url'
@@ -21,12 +21,7 @@ const FREE_PRICE: ModelPrice = Object.freeze({ inPerM: 0, outPerM: 0 })
 export const FALLBACK_PRICE: ModelPrice = Object.freeze({ inPerM: 15, outPerM: 75 })
 
 export type PriceSource =
-  | 'override'
-  | 'subscription'
-  | 'openrouter'
-  | 'models.dev'
-  | 'local'
-  | 'fallback'
+  'override' | 'subscription' | 'openrouter' | 'models.dev' | 'local' | 'fallback'
 
 export interface ModelPriceResolution {
   readonly price: ModelPrice

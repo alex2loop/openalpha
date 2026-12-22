@@ -280,6 +280,7 @@ Mặc định ([core/config/resolvers/runtime.ts](../../src/core/config/resolver
 - Khi mọi mục đều đang nghỉ, một lời gọi chờ hết khoảng nghỉ ngắn nhất đúng một lần, chặn trên ở 1 phút. Quá mức đó thì
   báo `rate`, trừ khi nhà cung cấp của mục đầu tiên đang nghỉ vì khóa hoặc thanh toán bị từ chối: chờ không sửa được
   chuyện đó, nên lời gọi báo lại đúng lỗi `auth` hoặc `billing` ban đầu.
+- OpenRouter trả 403 cho khóa đã dùng hết hạn mức riêng; nội dung lỗi khiến nó thành `billing`, không phải `auth`.
 - Thân lỗi của từng nhà cung cấp được chuẩn hóa về bộ mã chung trước khi chính sách nào chạy, kể cả lỗi rơi xuống **sau**
   khi phản hồi đã bắt đầu (báo dưới dạng một khung trong luồng chứ không phải mã HTTP). Mỗi kênh truyền dịch khung đó về đúng
   mã trạng thái nó đáng lẽ mang, nên một lần quá tải giữa luồng được phân loại đúng như ở cổng vào thay vì kết thúc bằng
@@ -327,10 +328,17 @@ trong danh mục, rồi một mức dự phòng thận trọng. Mọi lần th�
 ghi vào `llm_attempts`, và đó là thứ khiến sổ chi phí chính xác.
 
 Một phiên chạy chờ tối đa 5 giây cho bảng giá của OpenRouter trước lượt đầu tiên
-([ai/openrouter-feed.ts](../../src/ai/openrouter-feed.ts)). Bảng giá được tải khi thứ có thể gọi mô hình lần đầu
+([ai/openrouter/feed.ts](../../src/ai/openrouter/feed.ts)). Bảng giá được tải khi thứ có thể gọi mô hình lần đầu
 dựng chuỗi (`llmChains`, gắn trong `ai/services.ts`) hoặc một phiên chạy lần đầu chờ `pricing.ready()`, chứ không
 phải lúc dựng bảng giá, nên lệnh không gọi mô hình thì không phải chờ nó. Vì vậy cảnh báo mô hình lạ
 (`pricing.unknown_model`) chạy sau lần tải đầu, không phải lúc boot.
+
+[ai/openrouter/key.ts](../../src/ai/openrouter/key.ts) đọc `GET /api/v1/key` cho từng khóa khác nhau mà chuỗi mô hình và
+các nhóm của nó gửi tới đúng máy chủ của OpenRouter. Chỉ mã 401 được đọc là khóa bị từ chối; mọi lỗi khác được ném ra,
+nên một lần mất mạng không bao giờ đổ lỗi cho khóa. [cli/openrouter-key.ts](../../src/cli/openrouter-key.ts) đặt câu chữ
+cho kết quả một lần, dùng chung cho `doctor --online`, `cost` và lượt `keys.watch` của dịch vụ nền
+([app/key-watch.ts](../../src/app/key-watch.ts)). Lượt này gửi thông báo `key-warning` tới chat mặc định, hoặc chỉ vào
+chuông khi không có chat, và đọc chuông trước để một lần khởi động lại không nhắc lặp.
 
 Bộ giới hạn tần suất ([engine/rate-limiter.ts](../../src/engine/rate-limiter.ts)) là một gáo toàn cục theo phút cộng một gáo
 công bằng có giới hạn cho mỗi cặp agent/người dùng. Gáo công bằng nhận một nửa mức bùng nổ toàn cục, làm tròn xuống, tối

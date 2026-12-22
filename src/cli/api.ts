@@ -80,6 +80,7 @@ export {
 } from '@/cli/error-output'
 export { preflightCommand, resolveCliCommands, resolveCommandPath, runCli } from '@/cli/main'
 export { type KeyEnvGroup, keyEnvGroups } from '@/cli/missing-keys'
+export { readKeyFindings } from '@/cli/openrouter-key'
 export { formatArgIssue } from '@/cli/parsing/arg-issue'
 export { parseGlobalFlags } from '@/cli/parsing/global-flags'
 export { preBootApp } from '@/cli/preboot'

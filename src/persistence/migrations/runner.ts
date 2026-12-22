@@ -50,8 +50,7 @@ export type MigrationRollbackResolution =
   | { readonly kind: 'gap'; readonly id: string }
 
 export type MigrationRollbackResult =
-  | { readonly kind: 'rolled_back'; readonly id: string }
-  | { readonly kind: 'history_changed' }
+  { readonly kind: 'rolled_back'; readonly id: string } | { readonly kind: 'history_changed' }
 
 export interface RollbackMigrationOptions {
   readonly expectedId: string

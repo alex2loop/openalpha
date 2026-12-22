@@ -11,10 +11,7 @@ const REASONING_BUDGETS = {
 export type ReasoningReplayProtocol = 'none' | 'anthropic' | 'gemini' | ReasoningTextProtocol
 
 type ReasoningDowngradeReason =
-  | 'insufficient_output_budget'
-  | 'off_unsupported'
-  | 'unsupported_effort'
-  | 'unsupported_model'
+  'insufficient_output_budget' | 'off_unsupported' | 'unsupported_effort' | 'unsupported_model'
 
 export interface ReasoningResolution {
   readonly effectiveMode: ReasoningMode

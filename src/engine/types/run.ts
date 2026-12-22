@@ -392,12 +392,7 @@ export interface Compactor {
 }
 
 export type RunLifecycle =
-  | 'running'
-  | 'done'
-  | 'aborted'
-  | 'failed'
-  | 'timed_out'
-  | 'budget_exhausted'
+  'running' | 'done' | 'aborted' | 'failed' | 'timed_out' | 'budget_exhausted'
 
 export interface RunHandle {
   readonly identity: RunIdentity

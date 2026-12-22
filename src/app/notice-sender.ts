@@ -177,9 +177,7 @@ function renderOperationalNotice(locale: Locale, payload: OperationalPayload): s
 }
 
 type DeliveryReportKey =
-  | 'trading.deliveryMissed'
-  | 'trading.deliveryDisabled'
-  | 'trading.deliverySkipped'
+  'trading.deliveryMissed' | 'trading.deliveryDisabled' | 'trading.deliverySkipped'
 
 function renderDeliveryReport(locale: Locale, key: DeliveryReportKey, subject: NoticeKind): string {
   return t(locale, key, { subject: t(locale, `trading.notice.${subject}`) })

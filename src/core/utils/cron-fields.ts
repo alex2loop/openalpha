@@ -33,10 +33,7 @@ const MONTH_DAYS: Readonly<Record<number, number>> = {
 }
 
 export type CronField =
-  | null
-  | number
-  | { readonly lo: number; readonly hi: number }
-  | readonly number[]
+  null | number | { readonly lo: number; readonly hi: number } | readonly number[]
 
 type CronBounds = (typeof CRON_FIELD_BOUNDS)[number]
 

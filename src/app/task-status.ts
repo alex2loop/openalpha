@@ -30,6 +30,7 @@ const LABEL_KEYS: ReadonlyMap<string, MessageKey> = new Map([
   ['retention', 'ui.task.retention'],
   ['update', 'ui.task.update'],
   ['social', 'ui.task.social'],
+  ['keys.watch', 'ui.task.keys.watch'],
   ['channels.watch', 'ui.task.channels.watch'],
   ['browser.history', 'ui.office.edition.history.task'],
   ['workflows', 'ui.task.workflows'],

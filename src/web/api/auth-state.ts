@@ -1,13 +1,7 @@
 import { signal } from '@preact/signals'
 
 export type AuthState =
-  | 'ok'
-  | 'signed-out'
-  | 'code-refused'
-  | 'locked'
-  | 'sign-in-failed'
-  | 'cookie-blocked'
-  | 'ended'
+  'ok' | 'signed-out' | 'code-refused' | 'locked' | 'sign-in-failed' | 'cookie-blocked' | 'ended'
 
 // Page-lifetime facts behind `noteRefused`: a code was just traded, a load has succeeded, and this
 // browser is signing itself out.

@@ -31,8 +31,7 @@ const MIGRATION_STATE_WIDTH = 7
 const PRE_ROLLBACK_SUBDIR = 'pre-rollback'
 
 type RollbackStep =
-  | MigrationRollbackResolution
-  | { readonly kind: 'at_target'; readonly id: string }
+  MigrationRollbackResolution | { readonly kind: 'at_target'; readonly id: string }
 
 const dbMigrateUpCommand = createCommand({
   name: 'up',

@@ -27,16 +27,7 @@ const POSE_POOL = 'pose'
 
 /** Where the arms are; `down` hangs them, swinging with the gait. */
 export type Arms =
-  | 'down'
-  | 'type'
-  | 'hand'
-  | 'cheer'
-  | 'relax'
-  | 'cross'
-  | 'nap'
-  | 'shrug'
-  | 'scratch'
-  | 'sip'
+  'down' | 'type' | 'hand' | 'cheer' | 'relax' | 'cross' | 'nap' | 'shrug' | 'scratch' | 'sip'
 
 /** Something in the right hand besides a phone or a sheet. */
 export type HeldKind = 'cup' | 'bag' | 'box' | 'item' | 'mop'

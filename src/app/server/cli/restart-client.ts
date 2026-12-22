@@ -98,8 +98,7 @@ export async function restartDaemonWith(
 }
 
 type RestartAnswer =
-  | { readonly kind: 'accepted' }
-  | { readonly kind: 'refused'; readonly message?: string }
+  { readonly kind: 'accepted' } | { readonly kind: 'refused'; readonly message?: string }
 
 /** The daemon's answer, or undefined when it cannot be asked: nothing listens, or it does not take
  *  this token, so a restart from here is the way to bring them together. */

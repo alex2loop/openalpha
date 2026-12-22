@@ -10,7 +10,7 @@ import { formatErrForLog } from '@/core/security/credentials'
 import { MS_PER_HOUR } from '@/core/utils/time'
 import { hostOfUrl } from '@/core/utils/url'
 
-const FEED_HOSTS: readonly string[] = Object.freeze(['https://openrouter.ai'])
+export const OPENROUTER_HOSTS: readonly string[] = Object.freeze(['https://openrouter.ai'])
 const FEED_PATH = '/api/v1/models'
 /** Without it the feed lists text models only, and a decisions model such as `typesafe/jev-1.14`
  *  falls to the fallback price. */
@@ -94,13 +94,13 @@ function loadRawRows(logger: Logger): Promise<readonly unknown[]> {
 
 /** The hosts the price and capability feed is read from. */
 export function listPricingHosts(): readonly string[] {
-  return FEED_HOSTS.flatMap((url) => hostOfUrl(url) ?? [])
+  return OPENROUTER_HOSTS.flatMap((url) => hostOfUrl(url) ?? [])
 }
 
 async function fetchRawRows(logger: Logger): Promise<readonly unknown[]> {
   try {
     const text = await keylessGetWithSignal({
-      hosts: FEED_HOSTS,
+      hosts: OPENROUTER_HOSTS,
       path: FEED_PATH,
       query: { output_modalities: FEED_OUTPUT_MODALITIES },
       maxBytes: FEED_MAXIMUM_BYTES,

@@ -63,8 +63,7 @@ interface CompleteHeartbeatTaskInput {
 }
 
 export type CompleteHeartbeatTaskOutcome =
-  | { readonly kind: 'completed'; readonly inserted: number }
-  | { readonly kind: 'lease_lost' }
+  { readonly kind: 'completed'; readonly inserted: number } | { readonly kind: 'lease_lost' }
 
 interface ClaimHeartbeatTaskInput {
   readonly agentId: AgentId

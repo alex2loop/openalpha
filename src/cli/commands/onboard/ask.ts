@@ -18,8 +18,7 @@ export interface AskContext {
 
 /** An accepted answer, or the line that says why it was refused. */
 export type Parsed<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly error: string }
+  { readonly ok: true; readonly value: T } | { readonly ok: false; readonly error: string }
 
 interface Choice<T> extends SelectOption {
   readonly value: T

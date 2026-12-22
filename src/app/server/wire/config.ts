@@ -70,5 +70,4 @@ export type SetupResult =
 /** POST /v1/providers/test — one tiny call through the primary model. `code` is the provider's
  *  error class when the call fails (`auth` = key refused, `billing` = no credit). */
 export type ProviderTestResult =
-  | { readonly ok: true; readonly model: string }
-  | { readonly ok: false; readonly code: string }
+  { readonly ok: true; readonly model: string } | { readonly ok: false; readonly code: string }

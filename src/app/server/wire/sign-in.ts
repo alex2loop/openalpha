@@ -26,8 +26,7 @@ export interface PairingDecisionBody {
 }
 
 export type PairingDecisionResult =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly reason: 'expired' | 'not_found' }
+  { readonly ok: true } | { readonly ok: false; readonly reason: 'expired' | 'not_found' }
 
 /** A ChatGPT sign-in in progress. `browser` opens `url` on the daemon's own machine (this Mac
  *  only: the redirect lands on its loopback port); `device` shows `userCode` to enter at

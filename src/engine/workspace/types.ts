@@ -12,8 +12,7 @@ export const RUN_CACHE_AREAS = Object.freeze([
 export type WorkspaceFixedArea = 'run' | 'tmp' | (typeof RUN_CACHE_AREAS)[number]
 
 export type WorkspaceCleanupScope =
-  | { readonly kind: 'agent'; readonly agentId: AgentId }
-  | { readonly kind: 'all' }
+  { readonly kind: 'agent'; readonly agentId: AgentId } | { readonly kind: 'all' }
 
 export interface WorkspaceFileIdentity {
   readonly dev: number

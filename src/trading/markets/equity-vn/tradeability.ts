@@ -170,8 +170,7 @@ function lastCloseBefore(
 }
 
 type DirectionBlock =
-  | { readonly kind: 'allowed' }
-  | { readonly kind: 'blocked'; readonly caveat: Caveat }
+  { readonly kind: 'allowed' } | { readonly kind: 'blocked'; readonly caveat: Caveat }
 
 /** A long entry is blocked at the ceiling and a reduction at the floor: at the band edge there is
  *  no counterparty on the side the action needs, so a suggestion to act there is a suggestion the

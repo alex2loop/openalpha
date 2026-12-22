@@ -435,8 +435,8 @@ sentence and fix; the rest read as a general provider error, with the detail in 
 |---|---|---|
 | `transient` | Temporary provider error. | Retry. The chain already retried and tried fallbacks. |
 | `rate` | The provider answered 429. | Wait, or add a fallback model. That entry cools for the provider's `Retry-After`, or 1 minute. |
-| `auth` | Authentication failed. | Fix the key. The provider is skipped for 15 minutes. |
-| `billing` | Billing error. | Top up the account. The provider is skipped for 15 minutes. |
+| `auth` | The provider rejected the key: expired, revoked or wrong. | Fix the key. The provider is skipped for 15 minutes. |
+| `billing` | The account or the key is out of credit or over its limit. | Top up the account, or raise the key's limit. The provider is skipped for 15 minutes. |
 | `timeout` | Request timed out. | Retry. |
 | `not_found` | Model or endpoint not found. | Fix the model id. The entry stays off until restart. |
 | `context_overflow` | Context limit exceeded. | `/new`, or shorten the prompt. |

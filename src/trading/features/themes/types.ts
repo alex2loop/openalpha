@@ -381,8 +381,7 @@ export interface ThemeReport {
 }
 
 export type ThemeLookupFailure =
-  | { readonly kind: 'not-found' }
-  | { readonly kind: 'not-allowed'; readonly status: ThemeStatus }
+  { readonly kind: 'not-found' } | { readonly kind: 'not-allowed'; readonly status: ThemeStatus }
 
 export type ThemeTransitionOutcome = { readonly kind: 'done' } | ThemeLookupFailure
 

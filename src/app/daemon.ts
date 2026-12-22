@@ -1,7 +1,6 @@
 import type { DeliveryHub } from '@/app/delivery'
 import type { App, DaemonStartOptions, DaemonTask, DegradedItem } from '@/core/container'
 import type { Logger } from '@/core/logging/logger'
-import type { NoticeRow } from '@/persistence/api'
 import {
   type DaemonApi,
   type DaemonTaskState,
@@ -11,6 +10,7 @@ import {
 } from '@/app/daemon-subsystems'
 import '@/app/events'
 
+import { isDaemonNotice } from '@/app/activity/daemon-notice'
 import { retentionCutoffAt, runWorkspaceTmpRetention } from '@/app/retention'
 import { takeRestartMarker } from '@/app/update/restart-marker'
 import { BRAND } from '@/core/brand'
@@ -287,25 +287,10 @@ async function readEarlierRestartNotices(app: App): Promise<void> {
   const store = app.resolve('noticeStore')
   const rows = await store.list(undefined, RESTART_NOTICE_SCAN)
   const ids = rows
-    .filter((row) => row.readAt === undefined && isRestartDone(row))
+    .filter((row) => row.readAt === undefined && isDaemonNotice(row, RESTART_DONE))
     .map((row) => row.id)
 
   if (ids.length > 0) {
     await store.markRead(ids, Date.now())
   }
-}
-
-function isRestartDone(row: NoticeRow): boolean {
-  if (row.kind !== 'daemon_notice') {
-    return false
-  }
-
-  const event: unknown = JSON.parse(row.event)
-
-  return (
-    typeof event === 'object' &&
-    event !== null &&
-    'noticeKind' in event &&
-    event.noticeKind === RESTART_DONE
-  )
 }

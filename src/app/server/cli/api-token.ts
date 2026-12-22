@@ -11,8 +11,7 @@ import { BRAND } from '@/core/brand'
 import { bindLocale, t } from '@/i18n'
 
 type ApiTokenRead =
-  | { readonly ok: true; readonly token: string }
-  | { readonly ok: false; readonly message: string }
+  { readonly ok: true; readonly token: string } | { readonly ok: false; readonly message: string }
 
 /** Runs `show` with the token, or says why there is none: the API is off, or no token is set. */
 export async function withApiToken(app: CliApp, show: (token: string) => void): Promise<number> {

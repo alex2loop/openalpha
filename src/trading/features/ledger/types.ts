@@ -102,11 +102,7 @@ interface QuantityAdjustmentTxnDraft extends LedgerTxnDraftBase, HeldInstrument 
 }
 
 export type LedgerTxnDraft =
-  | CashTxnDraft
-  | TradeTxnDraft
-  | DividendTxnDraft
-  | QuantityAdjustmentTxnDraft
-  | TransferTxnDraft
+  CashTxnDraft | TradeTxnDraft | DividendTxnDraft | QuantityAdjustmentTxnDraft | TransferTxnDraft
 
 /** Closing out, where the size is the book's answer rather than the operator's. Stated as an
  *  instruction and resolved to a quantity before anything is stored, so a recorded row stays a plain

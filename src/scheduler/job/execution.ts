@@ -80,8 +80,7 @@ interface FinishRunNowThrownOptions {
 }
 
 export type ClaimedJobRunResult =
-  | { readonly kind: 'rejected' }
-  | { readonly kind: 'finished'; readonly completed: boolean }
+  { readonly kind: 'rejected' } | { readonly kind: 'finished'; readonly completed: boolean }
 
 // Owns the occurrence: it claims the slot for `job.nextRunAt` and finalizes it on every path.
 export async function runScheduledOccurrence(

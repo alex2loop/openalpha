@@ -9,13 +9,7 @@ import type { LogEntry } from '@/core/types/log-entry'
 
 /** The AI providers whose API answers a browser; the page offers them and the worker reads their keys. */
 export type BrowserAiProvider =
-  | 'openrouter'
-  | 'openai'
-  | 'deepseek'
-  | 'anthropic'
-  | 'gemini'
-  | 'xai'
-  | 'mistral'
+  'openrouter' | 'openai' | 'deepseek' | 'anthropic' | 'gemini' | 'xai' | 'mistral'
 
 /** The hosted search backends a page can use. */
 export type BrowserSearchProvider = 'tavily' | 'serper' | 'deepseek'
@@ -57,20 +51,11 @@ export type WorkerCall =
 
 /** Why the worker could not (or can no longer) serve the page. */
 export type WorkerRefusal =
-  | 'locked'
-  | 'taken-over'
-  | 'unsupported'
-  | 'newer-schema'
-  | 'storage-full'
+  'locked' | 'taken-over' | 'unsupported' | 'newer-schema' | 'storage-full'
 
 /** How `open-db` ended. Anything but `opened` left the database the page already had. */
 export type DbOpenOutcome =
-  | 'opened'
-  | 'invalid'
-  | 'newer-schema'
-  | 'from-installed'
-  | 'storage-full'
-  | 'failed'
+  'opened' | 'invalid' | 'newer-schema' | 'from-installed' | 'storage-full' | 'failed'
 
 /** Worker -> page. `ready` answers `start` with what this edition offers; `refused` says the
  *  database is not available and why. `db-exported` answers `export-db` with every committed page of

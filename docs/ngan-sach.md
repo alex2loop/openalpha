@@ -28,7 +28,7 @@ max_per_run_usd = 0
 | --- | ---: | --- |
 | `max_daily_usd` | `0` | Mức chi tối đa trong một ngày. `0` là không chặn. |
 | `max_monthly_usd` | `0` | Mức chi tối đa trong một tháng dương lịch. `0` là không chặn. |
-| `soft_warn_ratio` | `0.8` | Cảnh báo một lần mỗi tiến trình và mỗi chu kỳ, khi chi tiêu dự phóng chạm tỷ lệ này của hạn mức. |
+| `soft_warn_ratio` | `0.8` | Cảnh báo một lần mỗi tiến trình và mỗi chu kỳ, khi chi tiêu dự phóng chạm tỷ lệ này của hạn mức. Tỷ lệ này cũng quyết định khi nào một [khóa OpenRouter](#khóa-openrouter-của-bạn) bị coi là sắp hết hạn mức. |
 | `max_per_run_usd` | `0` | Mức chi tối đa của một phiên chạy gốc, cộng với toàn bộ việc nó ủy quyền. `0` là không chặn. |
 
 Một workflow chạy tính là một phiên chạy. Mọi bước và mọi lần thử lại của nó dùng chung một trần `max_per_run_usd`.
@@ -90,6 +90,23 @@ nhất để trả lời "đổi sang mô hình kia có đáng không?": chạy 
 Nó còn in một khối **Theo agent** trước các dòng theo mô hình, mỗi agent chịu chi phí một dòng kèm số đã tiêu. Với
 `--period day` mặc định, mỗi dòng còn cho thấy mức trần của agent ("0,0200 USD / 0,5000 USD hôm nay"). Một lượt gọi có tính phí nhưng quá nhỏ cho bốn chữ số thập phân thì giữ hai chữ số có nghĩa (0,000031 USD), nên không bao giờ hiện như miễn phí. Tuần hoặc tháng thì bỏ mức
 trần đi, vì mức trần ngày đặt cạnh chi phí cả tuần dễ gây hiểu lầm.
+
+### Khóa OpenRouter của bạn
+
+Một khóa OpenRouter có thể có hạn mức chi tiêu và ngày hết hạn riêng, đặt trên OpenRouter. Chúng chặn mọi lượt gọi mô
+hình dù `[budget]` đặt thế nào, nên `openalpha cost` kết thúc bằng một dòng cho mỗi khóa OpenRouter mà mô hình của bạn
+dùng: đã tiêu bao nhiêu trên hạn mức, và hết hạn lúc nào. `openalpha doctor --online` hiện cùng dòng đó.
+
+Dịch vụ nền hỏi OpenRouter lúc khởi động và mỗi sáu giờ. Nó báo vào chat của bạn và vào chuông, nhiều nhất mỗi ngày một
+lần, khi:
+
+- OpenRouter từ chối khóa: khóa đã hết hạn, bị thu hồi hoặc gõ sai;
+- khóa còn không quá bảy ngày là hết hạn;
+- khóa đã dùng tới `soft_warn_ratio` của hạn mức. Hạn mức tự đặt lại theo ngày, tuần hoặc tháng thì không nhắc, vì nó tự
+  đầy lại.
+
+Chưa ghép nối chat nào thì lời nhắc chỉ vào chuông. Việc hỏi này miễn phí và không gọi mô hình. Khóa dùng với một
+`base_url` khác không bao giờ bị gửi tới OpenRouter, và số dư của tài khoản đứng sau khóa thì không được đọc.
 
 `status` cũng hiện chi tiêu hôm nay. Một phiên chạy bị ngân sách dừng sẽ đi theo đường `budget` thông thường. Phần chi phí
 đã phát sinh vẫn được ghi lại.

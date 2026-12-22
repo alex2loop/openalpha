@@ -16,8 +16,7 @@ interface ConfigIssue {
 }
 
 export type ConfigCheck =
-  | { readonly ok: true }
-  | { readonly ok: false; readonly issues: readonly ConfigIssue[] }
+  { readonly ok: true } | { readonly ok: false; readonly issues: readonly ConfigIssue[] }
 
 export function validateConfigTree(
   tree: unknown,

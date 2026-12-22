@@ -119,16 +119,7 @@ export type ReactionKind = 'look' | 'greet' | 'busy-glance'
 
 /** Something a person holds besides a sheet. */
 export type HeldItem =
-  | 'card'
-  | 'calculator'
-  | 'pen'
-  | 'phone'
-  | 'headset'
-  | 'wallet'
-  | 'box'
-  | 'cup'
-  | 'bag'
-  | 'mop'
+  'card' | 'calculator' | 'pen' | 'phone' | 'headset' | 'wallet' | 'box' | 'cup' | 'bag' | 'mop'
 
 /** A sheet in hand; once stamped it carries the call's action, its stamp in the action's hue. */
 export interface SheetView {

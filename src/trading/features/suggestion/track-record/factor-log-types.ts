@@ -111,11 +111,7 @@ export interface FactorLogCaptureResult {
 }
 
 export type FactorLogSkipReason =
-  | 'already-captured'
-  | 'no-screen'
-  | 'evidence-lagging'
-  | 'universe-empty'
-  | 'capture-failed'
+  'already-captured' | 'no-screen' | 'evidence-lagging' | 'universe-empty' | 'capture-failed'
 
 export interface FactorLogResolveBatch {
   readonly resolved: number

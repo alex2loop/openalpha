@@ -265,8 +265,8 @@ export function labelOutsideFocus(
  *  to "retry in a few minutes", and only one of them ever clears. */
 const INCONCLUSIVE_HINT_KEYS = {
   setup: 'trading.render.suggestion.inconclusiveHintSetup',
-  auth: 'trading.render.suggestion.inconclusiveHintProvider',
-  billing: 'trading.render.suggestion.inconclusiveHintProvider',
+  auth: 'trading.render.suggestion.inconclusiveHintKeyRefused',
+  billing: 'trading.render.suggestion.inconclusiveHintProviderQuota',
   run_budget: 'trading.render.suggestion.inconclusiveHintCostCap',
   daily_cap: 'trading.render.suggestion.inconclusiveHintCostCap',
   monthly_cap: 'trading.render.suggestion.inconclusiveHintCostCap',

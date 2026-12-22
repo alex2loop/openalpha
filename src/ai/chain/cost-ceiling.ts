@@ -4,7 +4,7 @@ import type { ChainEntry } from '@/ai/types'
 import type { ResolvedLlm } from '@/core/config/resolve'
 import type { LLMRequest, ProviderChain, ReasoningMode } from '@/core/llm'
 import { cacheRatesOf, OPENROUTER_PROVIDER } from '@/ai/cost/pricing'
-import { MANDATORY_EFFORTS } from '@/ai/openrouter-feed'
+import { MANDATORY_EFFORTS } from '@/ai/openrouter/feed'
 import { resolveSourceReasoning, widenedMaxTokens } from '@/ai/reasoning/resolve'
 
 const CEILING_PER_MILLION = 1_000_000

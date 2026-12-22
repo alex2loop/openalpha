@@ -43,8 +43,7 @@ export async function beginOpenRouterConnect(isRemembered: boolean): Promise<voi
 
 /** The outcome of a page load that OpenRouter sent the visitor back to. */
 export type ConnectResult =
-  | { readonly key: string; readonly isRemembered: boolean }
-  | { readonly failed: true }
+  { readonly key: string; readonly isRemembered: boolean } | { readonly failed: true }
 
 /** Reads a callback out of the address, once, and leaves the address clean. Absent when this page
  *  load is not one. */

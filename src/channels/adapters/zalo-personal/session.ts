@@ -26,10 +26,7 @@ const REQUEST_TIMEOUT_MS = 15_000
 const LOGIN_COMMAND = `${BRAND.name} zalo login`
 
 type SessionEndReason =
-  | 'not_authenticated'
-  | 'login_failed'
-  | 'duplicate_connection'
-  | 'connection_closed'
+  'not_authenticated' | 'login_failed' | 'duplicate_connection' | 'connection_closed'
 
 interface SessionEnd {
   readonly reason: SessionEndReason

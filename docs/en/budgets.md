@@ -27,7 +27,7 @@ max_per_run_usd = 0
 | --- | ---: | --- |
 | `max_daily_usd` | `0` | Most you can spend in one day. `0` means uncapped. |
 | `max_monthly_usd` | `0` | Most you can spend in one calendar month. `0` means uncapped. |
-| `soft_warn_ratio` | `0.8` | One warning per process and period, when projected spend reaches this fraction of the cap. |
+| `soft_warn_ratio` | `0.8` | One warning per process and period, when projected spend reaches this fraction of the cap. The same fraction decides when an [OpenRouter key](#your-openrouter-key) is nearly spent. |
 | `max_per_run_usd` | `0` | Most one top-level run may spend, together with all the work it delegates. `0` means uncapped. |
 
 A workflow run counts as one run. All its steps and retries share one `max_per_run_usd` cap.
@@ -87,6 +87,22 @@ one is enabled. Week and custom ranges report the total only.
 It also prints a **By agent** block before the per-model rows, with one line for each billing agent and what it spent.
 On the default `--period day`, each line also shows the agent's cap ("openalpha: 0.0200 USD of 0.5000 USD today"). A billed call too small for four decimals keeps two significant digits (0.000031 USD), so it never reads as free. Week and month leave the
 cap out, because a daily cap beside a week's spend would mislead.
+
+### Your OpenRouter key
+
+An OpenRouter key can carry its own spending limit and expiry date, set on OpenRouter. They stop every model
+call whatever `[budget]` says, so `openalpha cost` ends with one line per OpenRouter key your models use: what it
+has spent of its limit, and when it expires. `openalpha doctor --online` shows the same line.
+
+The daemon asks OpenRouter at start and every six hours. It tells your chat and the bell, at most once a day, when:
+
+- OpenRouter refuses the key: it has expired, was revoked or is mistyped;
+- the key expires within seven days;
+- the key has used `soft_warn_ratio` of its limit. A limit that resets daily, weekly or monthly is not warned
+  about, because it comes back by itself.
+
+With no chat paired, the warning goes to the bell alone. Asking is free and makes no model call. A key used with
+another `base_url` is never sent to OpenRouter, and the balance of the account behind the key is not read.
 
 `status` shows today's spend too. A run stopped by budget halts through the normal `budget` path. The cost already
 incurred stays recorded.

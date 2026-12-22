@@ -48,10 +48,7 @@ export type ToolErrorCode =
   | 'superseded'
 
 export type ChannelErrorCode =
-  | 'not_initialized'
-  | 'get_updates_failed'
-  | 'send_failed'
-  | 'edit_failed'
+  'not_initialized' | 'get_updates_failed' | 'send_failed' | 'edit_failed'
 
 interface FailureTextSpec {
   readonly messageKey: string
@@ -66,11 +63,7 @@ interface HaltSpecEntry extends FailureTextSpec {
 // Which ceiling refused the call. One halt code cannot say whether the day, the month, or this run
 // ran out, and the caller's next action differs for each.
 export type BudgetHaltDetail =
-  | 'run_budget'
-  | 'daily_cap'
-  | 'monthly_cap'
-  | 'agent_daily_cap'
-  | 'ledger_unavailable'
+  'run_budget' | 'daily_cap' | 'monthly_cap' | 'agent_daily_cap' | 'ledger_unavailable'
 
 /** What a halt code alone cannot say. `llm_error` covers a blocked plan, bad credentials and a
  *  provider outage alike, and only the first two are pointless to retry, so the provider's own

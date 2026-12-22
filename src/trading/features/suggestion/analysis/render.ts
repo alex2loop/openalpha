@@ -43,13 +43,7 @@ const SIDE_ORDER = Object.freeze(['bull-researcher', 'bear-researcher'] as const
 const PERCENT_PER_UNIT = 100
 
 type MetricGroup =
-  | 'valuation'
-  | 'growth'
-  | 'quality'
-  | 'price'
-  | 'flows'
-  | 'positioning'
-  | 'premium'
+  'valuation' | 'growth' | 'quality' | 'price' | 'flows' | 'positioning' | 'premium'
 
 /** The groups with no metric of their own: the sector's medians, the name's dated events and the
  *  market's backdrop are read off their own fields. */

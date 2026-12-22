@@ -272,8 +272,7 @@ function scheduleRedrain(state: AcceptQueueState): void {
 }
 
 type PersistResult =
-  | { readonly persisted: true }
-  | { readonly persisted: false; readonly err: unknown }
+  { readonly persisted: true } | { readonly persisted: false; readonly err: unknown }
 
 async function persistWithRetry(
   options: AttachListenerOptions,

@@ -1,7 +1,9 @@
+import type { DaemonNoticeKind } from '@/app/events'
 import type { WireEvent } from '@/app/server/wire/events'
 import type { TradingNotice } from '@/trading/api'
 import { APP_SOURCE } from '@/app/server/channel'
 import { toInstrumentWire } from '@/app/server/mappers/trading'
+import { WIRE_NORMALIZERS } from '@/app/server/ws/wire-events'
 import { outcomeVerdictOf, parseExitLevel } from '@/trading/api'
 
 type Payload = TradingNotice['payload']
@@ -110,7 +112,16 @@ function noticeEvent(payload: Payload, text: string): WireEvent {
 export function toWireEvent(message: {
   readonly text: string
   readonly notice?: TradingNotice
+  readonly daemonNotice?: DaemonNoticeKind
 }): WireEvent | undefined {
+  if (message.daemonNotice !== undefined) {
+    return WIRE_NORMALIZERS.daemon_notice({
+      text: message.text,
+      at: Date.now(),
+      kind: message.daemonNotice,
+    })
+  }
+
   const payload = message.notice?.payload
 
   // A result with no typed notice is a scheduled run's: it pops up once and the bell keeps it.
