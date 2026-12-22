@@ -97,7 +97,7 @@ has spent of its limit, and when it expires. `openalpha doctor --online` shows t
 The daemon asks OpenRouter at start and every six hours. It tells your chat and the bell, at most once a day, when:
 
 - OpenRouter refuses the key: it has expired, was revoked or is mistyped;
-- the key expires within `[notices] key_expiry_days` (default `7`; `0` turns this one off);
+- the key expires within seven days;
 - the key has used `soft_warn_ratio` of its limit. A limit that resets daily, weekly or monthly is not warned
   about, because it comes back by itself.
 

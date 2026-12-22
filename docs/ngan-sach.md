@@ -101,7 +101,7 @@ Dịch vụ nền hỏi OpenRouter lúc khởi động và mỗi sáu giờ. Nó
 lần, khi:
 
 - OpenRouter từ chối khóa: khóa đã hết hạn, bị thu hồi hoặc gõ sai;
-- khóa hết hạn trong vòng `[notices] key_expiry_days` ngày (mặc định `7`; `0` là tắt lời nhắc này);
+- khóa còn không quá bảy ngày là hết hạn;
 - khóa đã dùng tới `soft_warn_ratio` của hạn mức. Hạn mức tự đặt lại theo ngày, tuần hoặc tháng thì không nhắc, vì nó tự
   đầy lại.
 

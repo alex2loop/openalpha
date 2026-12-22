@@ -10,6 +10,8 @@ import { formatInstant } from '@/trading/api'
 
 import type { DoctorFinding } from './commands/doctor/types'
 
+const KEY_EXPIRY_WARN_MS = 7 * MS_PER_DAY
+
 /** One finding per OpenRouter key the config uses: `fail` for a refused key, `warn` for one that is
  *  about to expire or has nearly spent its limit. Throws when OpenRouter cannot be asked. */
 export async function readKeyFindings(
@@ -57,7 +59,7 @@ function toKeyFinding(
     ...(isLimitLow(status.limit, config.budget.softWarnRatio)
       ? [t(locale, 'cli.openRouterKeyRaise')]
       : []),
-    ...(isExpiring(status.expiresAt, config.notices.keyExpiryDays) ? [renew] : []),
+    ...(isExpiring(status.expiresAt) ? [renew] : []),
   ]
 
   return {
@@ -98,6 +100,6 @@ function isLimitLow(limit: OpenRouterKeyLimit | undefined, warnRatio: number): b
   )
 }
 
-function isExpiring(expiresAt: number | undefined, warnDays: number): boolean {
-  return warnDays > 0 && expiresAt !== undefined && expiresAt - Date.now() <= warnDays * MS_PER_DAY
+function isExpiring(expiresAt: number | undefined): boolean {
+  return expiresAt !== undefined && expiresAt - Date.now() <= KEY_EXPIRY_WARN_MS
 }

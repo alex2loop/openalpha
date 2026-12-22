@@ -230,7 +230,6 @@ language = "en"                   # en | vi; every reply, brief and alert uses i
 
 # [notices]
 # chat = []                       # any of: call-scored, held-news, index-drop
-# key_expiry_days = 7             # warn this many days before an OpenRouter key expires; 0 = never
 
 
 # ---- Logging ----------------------------------------------------------------
