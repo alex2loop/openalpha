@@ -45,8 +45,8 @@
     "db:snapshot": "bun run src/app/main.ts db export --out ./.backup --force --config ./config.toml"
   },
   "dependencies": {
-    "@modelcontextprotocol/sdk": "1.32.2",
-    "@noble/hashes": "2.5.0",
+    "@modelcontextprotocol/sdk": "1.32.3",
+    "@noble/hashes": "2.5.1",
     "@preact/signals": "2.12.0",
     "@sqlite.org/sqlite-wasm": "3.54.1-build1",
     "pg": "8.23.1",
@@ -63,13 +63,13 @@
   },
   "devDependencies": {
     "@anthropic-ai/mcpb": "2.1.2",
-    "@biomejs/biome": "2.6.10",
+    "@biomejs/biome": "2.6.11",
     "@types/node": "26.6.12",
     "@types/pg": "8.23.1",
     "@types/three": "0.187.0",
     "@types/turndown": "5.0.6",
     "bun-types": "1.4.5",
     "motion": "14.14.0",
-    "typescript": "7.0.2"
+    "typescript": "7.1.2"
   }
 }
