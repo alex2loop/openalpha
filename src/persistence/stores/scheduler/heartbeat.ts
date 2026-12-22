@@ -33,8 +33,7 @@ interface CompleteTaskInput {
 }
 
 type CompleteTaskOutcome =
-  | { readonly kind: 'completed'; readonly inserted: number }
-  | { readonly kind: 'lease_lost' }
+  { readonly kind: 'completed'; readonly inserted: number } | { readonly kind: 'lease_lost' }
 
 interface ClaimTaskInput {
   readonly agentId: AgentId

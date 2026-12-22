@@ -38,8 +38,7 @@ export interface ResolvedInstrument {
 }
 
 type InstrumentResolution =
-  | ResolvedInstrument
-  | { readonly kind: 'unresolved'; readonly result: SourceUnavailable }
+  ResolvedInstrument | { readonly kind: 'unresolved'; readonly result: SourceUnavailable }
 
 interface ResolveInstrumentOptions {
   readonly ticker: Ticker

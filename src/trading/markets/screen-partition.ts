@@ -15,8 +15,7 @@ interface ScreenPartition<T> {
 }
 
 export type ScreenGateVerdict =
-  | { readonly kind: 'accepted' }
-  | { readonly kind: 'rejected'; readonly code: ScreenGateCode }
+  { readonly kind: 'accepted' } | { readonly kind: 'rejected'; readonly code: ScreenGateCode }
 
 /** Splitting rather than filtering is the whole point: a gate code is why a name is absent, and a
  *  screen that only returns survivors cannot answer why a name it rejected is missing. */

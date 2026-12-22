@@ -7,8 +7,7 @@ export interface AgentRegistry {
 }
 
 export type AgentModelChain =
-  | { readonly kind: 'primary' }
-  | { readonly kind: 'tier'; readonly name: string }
+  { readonly kind: 'primary' } | { readonly kind: 'tier'; readonly name: string }
 
 export interface AgentProfile {
   readonly id: AgentId

@@ -21,12 +21,7 @@ const FREE_PRICE: ModelPrice = Object.freeze({ inPerM: 0, outPerM: 0 })
 export const FALLBACK_PRICE: ModelPrice = Object.freeze({ inPerM: 15, outPerM: 75 })
 
 export type PriceSource =
-  | 'override'
-  | 'subscription'
-  | 'openrouter'
-  | 'models.dev'
-  | 'local'
-  | 'fallback'
+  'override' | 'subscription' | 'openrouter' | 'models.dev' | 'local' | 'fallback'
 
 export interface ModelPriceResolution {
   readonly price: ModelPrice

@@ -25,8 +25,7 @@ const RELEASE_PLATFORM_NAMES: Readonly<Partial<Record<NodeJS.Platform, string>>>
 const WINDOWS_EXECUTABLE_SUFFIX = '.exe'
 
 type LatestRead =
-  | { readonly reached: true; readonly latest: string | null }
-  | { readonly reached: false }
+  { readonly reached: true; readonly latest: string | null } | { readonly reached: false }
 
 function findChecksum(sums: string, asset: string): string | null {
   for (const line of sums.split('\n')) {

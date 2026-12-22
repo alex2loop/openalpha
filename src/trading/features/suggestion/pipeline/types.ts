@@ -91,8 +91,7 @@ export interface SuggestionSink {
 /** How deep this run argues, and — when that is the shallow depth — which rule picked it. One
  *  field rather than a mode beside an optional reason, so a lean run cannot exist without one. */
 export type DebateDepth =
-  | { readonly mode: 'full' }
-  | { readonly mode: 'lean'; readonly reason: LeanDebateReason }
+  { readonly mode: 'full' } | { readonly mode: 'lean'; readonly reason: LeanDebateReason }
 
 export interface DebateInput {
   readonly request: SuggestionRequest

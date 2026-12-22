@@ -71,8 +71,7 @@ interface HeldWeight {
 /** The first sale on a held name, as a share of what is held today - never a unit count, which
  *  would give away the size of the position. */
 type AgentHeldTakeProfit =
-  | { readonly kind: 'taken' }
-  | { readonly kind: 'sell'; readonly sellPct: number }
+  { readonly kind: 'taken' } | { readonly kind: 'sell'; readonly sellPct: number }
 
 /** The venue's band in percent, as a model reads every `Pct`; the floor and ceiling written as
  *  prices. */

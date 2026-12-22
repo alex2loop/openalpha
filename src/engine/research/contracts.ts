@@ -276,9 +276,7 @@ interface CancelledResearchResult {
 }
 
 export type ResearchResult =
-  | CompletedResearchResult
-  | FailedResearchResult
-  | CancelledResearchResult
+  CompletedResearchResult | FailedResearchResult | CancelledResearchResult
 
 export type ResearchPlanDecision =
   | { readonly kind: 'start' }

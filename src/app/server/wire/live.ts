@@ -100,8 +100,7 @@ export interface LiveRunWire extends RunStartWire {
  *  it is retracted by its `approval_resolved` event (or `expiresAt`). A question is retracted by
  *  the next agent run in `sessionId`. */
 export type PendingWire =
-  | { readonly kind: 'approval'; readonly event: WireEvent }
-  | QuestionPendingWire
+  { readonly kind: 'approval'; readonly event: WireEvent } | QuestionPendingWire
 
 export interface QuestionPendingWire {
   readonly kind: 'question'

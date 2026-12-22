@@ -5,16 +5,7 @@ import type { Look } from '@/web/scene/sprites/parts'
 import type { SheetView } from '@/web/scene/types'
 
 type FixedRamp =
-  | 'fur'
-  | 'shoe'
-  | 'horn'
-  | 'metal'
-  | 'visor'
-  | 'cap'
-  | 'apron'
-  | 'scarf'
-  | 'board'
-  | 'book'
+  'fur' | 'shoe' | 'horn' | 'metal' | 'visor' | 'cap' | 'apron' | 'scarf' | 'board' | 'book'
 
 /** What one sprite pixel is made of; the coloring pass turns it into a band of its ramp. */
 export type Material =

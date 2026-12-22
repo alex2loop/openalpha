@@ -37,13 +37,7 @@ export interface McpJobAnswer extends McpJobResume {
 }
 
 export type McpJobRefusal =
-  | 'full'
-  | 'unknown'
-  | 'busy'
-  | 'expired'
-  | 'closing'
-  | 'not_pending'
-  | 'too_large'
+  'full' | 'unknown' | 'busy' | 'expired' | 'closing' | 'not_pending' | 'too_large'
 
 export type McpJobReply =
   | { readonly kind: 'result'; readonly result: ToolResult }
